@@ -3,7 +3,7 @@
 model:
   # Claude model to use for all agents
   # Use claude-haiku-5-5 for cost efficiency; claude-sonnet-5-5 for higher quality
-  name: "claude-haiku-5-5"
+  name: "claude-sonnet-5-5"
   # Max tokens per response
   max_tokens: 8192
 

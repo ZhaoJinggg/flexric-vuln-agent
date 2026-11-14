@@ -1,0 +1,167 @@
+[
+  {
+    "candidate_id": "ABSENT-FIELD-001",
+    "pattern_id": "absent_field",
+    "entry_point": "e2ap_handle_subscription_request_agent (dispatched from e2ap_msg_handle_agent, src/agent/msg_handler_agent.c:119)",
+    "function_name": "kpm_dec_event_trigger_asn",
+    "file_path": "src/sm/kpm_sm/kpm_sm_v03.00/dec/kpm_dec_asn.c",
+    "description": "The RIC Subscription Request's RIC Event Trigger Definition is a mandatory IE. The E2AP decoder accepts an IE whose OCTET STRING size is 0 (copying size 0 bytes from ricEventTriggerDefinition.buf, which can be NULL) and passes the empty buffer into the KPM SM. The KPM SM calls kpm_dec_event_trigger_asn with len=0, which fails assert(len>0) and aborts the E2 agent. The sender is the near-RIC/xApp side, so a malicious subscription request with an empty event trigger causes a denial of service of the E2 node agent (the pattern's example, CVE-2026-37225). In a Release build the assert is removed, and the subsequent asn_decode on an empty buffer yields a zeroed event-trigger struct (report_period_ms=0), with the absence not handled; the agent then treats the subscription as aperiodic. The same unchecked decoding exists in the E42 path at e2ap_msg_dec_asn.c:550-553 (e2ap_dec_e42_subscription_request), so xApp-originated E42 subscription requests reach the same SM assert.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "ABSENT-FIELD-002",
+    "pattern_id": "absent_field",
+    "entry_point": "e2ap_handle_subscription_request_agent (dispatched from e2ap_msg_handle_agent, src/agent/msg_handler_agent.c:119)",
+    "function_name": "kpm_dec_action_def_asn",
+    "file_path": "src/sm/kpm_sm/kpm_sm_v03.00/dec/kpm_dec_asn.c",
+    "description": "The RIC Action Definition is optional in E2AP, and the agent correctly maps an absent definition to a NULL pointer with length 0. The KPM SM, however, treats the action definition as mandatory and calls kpm_dec_action_def_asn with that NULL pointer. The assertions at lines 84-85 abort the E2 agent in the default Debug build when a RIC Subscription Request omits the RIC Action Definition. This is the same absent-field pattern applied to an optional IE that the SM depends on. The attacker is the xApp or near-RIC sending the subscription request. Severity is medium because the absent field is an optional IE rather than a mandatory one, and the impact is an agent abort rather than memory corruption.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "75c18d57",
+    "pattern_id": "unchecked_reference",
+    "entry_point": "unknown",
+    "function_name": "unknown",
+    "file_path": "unknown",
+    "description": "I found several candidates where an ID from a message is used for a lookup or dereference with no existence check that holds in every build. The main issue is that most of these checks are `assert`-only.\n\nTwo caveats on the build:\n- `CMakeLists.txt` defaults to Debug, so the asserts are active in default builds. There they abort the process, which is a denial of service. In Release builds (`-DNDEBUG`) the asserts are compiled out, and the same code dereferences NULL or uses uninitialized data.\n- The `-O3` branch in `CMakeLists.txt` tests `$default_build_type` without a variable reference, so it is never taken. Build flags are the only difference between the two outcomes.\n\nI did not find a message handler named `e2ap_handle_subscription_request_agent_ric`, nor a function called `msg_handler_ric` in the source. The RIC-side indication handler is `e2ap_handle_indication_ric`. I did not trace the SCTP callback that feeds `e2ap_msg_handle_ric`.\n\n```json\n[\n  {\n    \"candidate_id\": \"UCR-01\",\n    \"pattern_id\": \"unchecked_reference\",\n    \"entry_point\": \"e2ap_handle_indication_ric (dispatched via e2ap_msg_handle_ric, src/ric/msg_handler_ric.c:88-97)\",\n    \"file_path\": \"src/ric/msg_handler_ric.c\",\n    \"function_name\": \"e2ap_handle_indication_ric\",\n    \"line_number\": 214,\n    \"ie_field\": \"ric_ind->ric_id.ran_func_id\",\n    \"execution_path\": [\n      \"e2ap_msg_handle_ric\",\n      \"e2ap_handle_indication_ric\",\n      \"sm_plugin_ric (src/ric/plugin_ric.c:196)\",\n      \"sm->proc.on_indication (line 227)\"\n    ],\n    \"missing_validation\": \"No check that ran_func_id is registered in ric->plugin.sm_ds before sm_plugin_ric() is called. sm_plugin_ric() only asserts (plugin_ric.c:204), and its return value is used unconditionally.\",\n    \"description\": \"A RIC Indication from a RAN node carries a RAN function ID. The handler calls sm_plugin_ric() with that ID and immediately dereferences the returned sm_ric_t* through sm->proc.on_indication. For an unregistered ID, Debug builds abort on the asser",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "MIA-001",
+    "pattern_id": "missing_identity_validation",
+    "entry_point": "e2ap_msg_handle_iapp -> e2ap_handle_e42_ric_subscription_delete_request_iapp (E42, xApp -> RIC)",
+    "function_name": "e2ap_handle_e42_ric_subscription_delete_request_iapp",
+    "file_path": "src/ric/iApp/msg_handler_iapp.c",
+    "description": "An xApp can send an E42 subscription delete naming a subscription that belongs to a different xApp. Because the owner check is effectively absent, find_ric_req_map_ric_id returns the victim's E2-node/RIC request mapping, and the iApp forwards a RIC_SUBSCRIPTION_DELETE_REQUEST to the E2 node with the victim's RIC request ID. The RIC request IDs are small sequential values from add_act_proc, so they are guessable. This lets a malicious xApp tear down another xApp's subscriptions. Note that find_ric_req_map_ric_id only asserts on a miss, so a non-matching ID causes an abort rather than a clean rejection.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "MIA-002",
+    "pattern_id": "missing_identity_validation",
+    "entry_point": "e2ap_msg_handle_iapp -> e2ap_handle_e42_ric_subscription_request_iapp (E42, xApp -> RIC)",
+    "function_name": "e2ap_handle_e42_ric_subscription_request_iapp",
+    "file_path": "src/ric/iApp/msg_handler_iapp.c",
+    "description": "An xApp can claim to be another xApp ID (for example, a victim's ID such as 7 or any other registered ID). The iApp then records the subscription under the victim's xapp_id. All RIC indications and subscription responses for that subscription are then routed to the victim's socket. The attacker can therefore receive the victim's data, or cause the victim to receive unsolicited data and control acks, and can impersonate the victim in the RIC's routing state.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "MIA-003",
+    "pattern_id": "missing_identity_validation",
+    "entry_point": "e2ap_msg_handle_iapp -> e2ap_handle_e42_ric_control_request_iapp (E42, xApp -> RIC)",
+    "function_name": "e2ap_handle_e42_ric_control_request_iapp",
+    "file_path": "src/ric/iApp/msg_handler_iapp.c",
+    "description": "An xApp can submit a RIC Control Request while asserting another xApp's ID. The iApp forwards the control to the E2 node and records the resulting ric_req_id under the victim's xapp_id. The E2 node's RIC Control Acknowledge is then routed to the victim, and the control's authority is attributed to the victim in the RIC's state. Control actions are therefore performed under a forged identity, and the victim receives acks for commands it never issued.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "MIA-004",
+    "pattern_id": "missing_identity_validation",
+    "entry_point": "e2ap_msg_handle_iapp -> e2ap_handle_ric_indication_iapp (dispatched from xApp-facing SCTP socket)",
+    "function_name": "e2ap_handle_ric_indication_iapp",
+    "file_path": "src/ric/iApp/msg_handler_iapp.c",
+    "description": "Since RIC_INDICATION is accepted from any connected xApp socket (check_valid_msg_type allows it and the dispatch table maps it), an xApp can forge indications and inject them into another xApp's subscription stream by naming a victim's ric_req_id. The IDs are small and sequential, so they can be guessed. The victim xApp receives forged telemetry. Any state derived from it is then unreliable, and a forged indication can also be used to trigger logic in the victim.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "MIA-005",
+    "pattern_id": "missing_identity_validation",
+    "entry_point": "e2ap_msg_handle_iapp -> e2ap_handle_subscription_delete_response_iapp (dispatched from xApp-facing SCTP socket)",
+    "function_name": "e2ap_handle_subscription_delete_response_iapp",
+    "file_path": "src/ric/iApp/msg_handler_iapp.c",
+    "description": "A malicious xApp can send a RIC_SUBSCRIPTION_DELETE_RESPONSE naming another xApp's ric_req_id. The iApp removes the victim's mapping (rm_map_ric_id) and forwards the response to the victim, which can break the victim's subscription bookkeeping and cause later indications to be dropped or misrouted. The same pattern exists for RIC_SUBSCRIPTION_RESPONSE (line 94) and RIC_CONTROL_ACKNOWLEDGE (line 169).",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "MOC-001",
+    "pattern_id": "missing_ownership_check",
+    "entry_point": "e42_iapp_t event loop (src/ric/iApp/e42_iapp.c:197-204) -> e2ap_msg_handle_iapp -> e2ap_handle_e42_ric_subscription_delete_request_iapp (the brief's e2ap_handle_subscription_delete_request_agent, E42)",
+    "function_name": "e2ap_handle_e42_ric_subscription_delete_request_iapp",
+    "file_path": "src/ric/iApp/msg_handler_iapp.c",
+    "description": "Any connected xApp can delete another xApp's RIC subscription. The delete handler looks up the target subscription by the xApp-chosen ric_id tuple, without checking ownership, and then forwards the delete to the E2 node with the RIC-assigned ric_req_id substituted (line 323). The victim's subscription is torn down on the E2 node, and the E2 node's delete response is routed to the victim (msg_handler_iapp.c:147, uses x.xapp_id from the map), so the attacker's action is silent to the victim. The ric_req_id is a sequential registry index (act_proc.c:87: assoc_reg_push_back), so it is predictable. The xApp-side ID comparison bug (xapp_ric_id.c:29) removes the only chance of an xapp_id match. This is the same class as CVE-2026-37233 (cross-xApp subscription deletion).",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "UA-001",
+    "pattern_id": "unbounded_allocation",
+    "entry_point": "e2ap_handle_subscription_request_agent",
+    "function_name": "e2ap_handle_subscription_request_agent",
+    "file_path": "src/agent/msg_handler_agent.c",
+    "description": "Every RIC_SUBSCRIPTION_REQUEST that passes decoding causes a new periodic timerfd (for t.ms > 0) or an aperiodic map entry (t.ms == 0) to be created and inserted into the ind_event bi_map, plus a calloc'd admitted-action response. The subscription count is never bounded. A peer that can send subscription requests (an xApp acting through the near-RT RIC) can repeat the request with fresh ric_req_id/ran_func_id values until the process runs out of file descriptors or memory, denying service to the E2 node. The stop_ind_event path only frees entries on explicit delete, so flooding without deletes accumulates indefinitely. The agent also uses assert for the timer-value check, which is compiled out in release builds.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "UA-002",
+    "pattern_id": "unbounded_allocation",
+    "entry_point": "e2ap_handle_subscription_request_agent (E42 relay path) / e2ap_handle_e42_ric_subscription_request_iapp",
+    "function_name": "e2ap_handle_e42_ric_subscription_request_iapp",
+    "file_path": "src/ric/iApp/msg_handler_iapp.c",
+    "description": "Each E42 subscription request from a registered xApp creates a new RIC-side 3-second pending timerfd and a pending-events bi_map entry, forwards an encoded subscription to the E2 node, and inserts a new map_ric_id bimap record. Nothing limits how many subscriptions one xApp (or all xApps together) may hold, so a single registered xApp can flood the iApp with requests to exhaust file descriptors and heap memory. The fwd path also uses ric->req_id++ as uint16_t with no exhaustion handling. Note that add_map_ric_id only checks for duplicate ric_req_id with an assert, which is disabled in release builds, so the map also has no collision guard.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "UA-003",
+    "pattern_id": "unbounded_allocation",
+    "entry_point": "e2ap_handle_subscription_request_agent (E42 relay)",
+    "function_name": "fwd_ric_subscription_request",
+    "file_path": "src/ric/near_ric.c",
+    "description": "Pending subscriptions are kept until the E2 node responds or the 3-second timer fires. Each pending entry consumes a timerfd and a bi_map node. Because nothing caps the number of outstanding pending events, an xApp that floods requests while the E2 node is slow or silent accumulates pending timers and map entries without limit. This is the RIC-side resource-exhaustion companion to UA-002 and gives a second allocation site on the same request path.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "RS-001",
+    "pattern_id": "residual_state",
+    "entry_point": "e2ap_handle_e42_setup_request_iapp (via e2_event_loop_iapp SCTP_MSG_ARRIVED_EVENT, dispatched by e2ap_msg_handle_iapp)",
+    "function_name": "e2_event_loop_iapp",
+    "file_path": "src/ric/iApp/e42_iapp.c",
+    "description": "add_map_xapps_sad() only asserts that the *xApp ID* is unused (map_xapps_sockaddr.c:141-142), which always holds because xApp IDs come from a monotonic counter. It never checks whether the *SCTP connection* (addr:port, the only effective key since cmp_sctp_sndrcvinfo always returns 0 in lib/ep/sctp_msg.c:65-84) is already bound. One connection can therefore send E42 SETUP-REQUEST repeatedly and acquire many xApp IDs, all mapped to the same sockaddr. The RB tree insert (assoc_rb_tree.c:258-273) places equal keys to the right, so the reverse map holds duplicate sctp_info_t entries. On disconnect, find_map_xapps_xid (map_xapps_sockaddr.c:217-220) returns only one xApp ID, and rm_if_pending_subs (e42_iapp.c:174-184) removes subscriptions only for that ID. Subscriptions in map_ric_id belonging to the other IDs bound to the same connection are orphaned: they stay registered at the E2 node, keep consuming RAN resources, and their RIC indications are still routed (find_map_xapps_sad, msg_handler_iapp.c:108/147) to the dead connection's sockaddr. An xApp can grow this residual state without bound by repeating setup requests.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "RS-002",
+    "pattern_id": "residual_state",
+    "entry_point": "e2ap_handle_e42_ric_subscription_request_iapp (E42 subscription request from xApp via E42 connection)",
+    "function_name": "e2ap_handle_e42_ric_subscription_request_iapp",
+    "file_path": "src/ric/iApp/msg_handler_iapp.c",
+    "description": "The owner xApp ID of a subscription is taken from the message payload, not from the transport identity. An xApp connection B can create subscriptions (and control requests) under another live xApp A's ID. When B disconnects, the shutdown handler (e42_iapp.c:237-244) looks up B's own xApp ID via find_map_xapps_xid, so the subscriptions registered under A's ID are not cleaned up by B's disconnect. Conversely, they are attached to A and their indications are forwarded to A, so state created by one identity outlives its creator and is attributed to another. This is the identity-rebind residual-state pattern: the binding between connection and identity is not enforced before the state is created, and cleanup is keyed on the wrong identity.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  },
+  {
+    "candidate_id": "RS-003",
+    "pattern_id": "residual_state",
+    "entry_point": "e2_event_loop_iapp SCTP_CONNECTION_SHUTDOWN_EVENT (connection teardown for an xApp)",
+    "function_name": "rm_map_xapps_sad",
+    "file_path": "src/ric/iApp/map_xapps_sockaddr.c",
+    "description": "When an xApp disconnects, only its pending subscriptions are removed. The xApp-ID-to-socket binding in map_xapps_sad is never removed, so every xApp ID ever issued stays mapped to a stale sctp_info_t. Combined with RS-001, this means stale bindings accumulate for each reconnect. Any later code that resolves such an ID (find_map_xapps_sad, msg_handler_iapp.c:108, 147, 186; endpoint_iapp.c:121) sends RIC indications or responses to the old connection address instead of failing. The cleanup helper exists but is intentionally disabled, so the rebind/teardown lifecycle leaves orphaned identity bindings.",
+    "feasible": true,
+    "verdict_type": "",
+    "poc_description": ""
+  }
+]

@@ -21,11 +21,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 import yaml
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
 from .agents.discovery import DiscoveryAgent
 from .agents.vetting import VettingAgent
@@ -71,7 +78,7 @@ def flatten_entry_points(ep_dict: dict) -> list[dict]:
 def run_full_pipeline(
     source_dir: str,
     config: dict,
-    model: str = "claude-haiku-5-5",
+    model: str = "claude-sonnet-5-5",
 ) -> list[Candidate]:
     """Run the full three-agent pipeline."""
     patterns = config["patterns"]
@@ -145,7 +152,7 @@ def run_single_pattern(
     source_dir: str,
     config: dict,
     pattern_id: str,
-    model: str = "claude-haiku-5-5",
+    model: str = "claude-sonnet-5-5",
 ) -> list[Candidate]:
     """Run the pipeline for a single pattern."""
     patterns = config["patterns"]
@@ -200,7 +207,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--model",
-        default="claude-haiku-5-5",
+        default="claude-sonnet-5-5",
         help="Claude model to use",
     )
     parser.add_argument(
@@ -244,7 +251,11 @@ def main() -> None:
                 "description": c.description,
                 "feasible": c.feasible,
                 "verdict_type": c.verdict_type,
-                "poc_description": c.poc_description[:500] if c.poc_description else "",
+                "poc_description": c.poc_description or "",
+                "confirmed": c.confirmed,
+                "log_evidence": c.log_evidence or "",
+                "matched_cve": c.matched_cve,
+                "stage_produced": c.stage_produced,
             }
             for c in candidates
         ]

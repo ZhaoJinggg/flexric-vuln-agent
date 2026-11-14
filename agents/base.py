@@ -25,8 +25,8 @@ class TokenUsage:
 
     @property
     def estimated_cost_usd(self) -> float:
-        # Pricing for Claude Haiku 5.5: $0.10/1M input, $0.50/1M output
-        return (self.input_tokens * 0.10 + self.output_tokens * 0.50) / 1_000_000
+        # Pricing for Claude Sonnet 5.5: $2/1M input, $10/1M output
+        return (self.input_tokens * 2.0 + self.output_tokens * 10.0) / 1_000_000
 
     def record(self, response: anthropic.types.Message) -> None:
         self.input_tokens += response.usage.input_tokens
@@ -220,7 +220,7 @@ class BaseAgent:
     def __init__(
         self,
         name: str,
-        model: str = "claude-haiku-5-5",
+        model: str = "claude-sonnet-5-5",
         max_tokens: int = 8192,
         source_dir: str = "",
     ):
