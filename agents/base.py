@@ -252,6 +252,10 @@ class BaseAgent:
             )
             self.usage.record(response)
 
+            if response.stop_reason == "refusal":
+                print(f"    [WARNING] Model refused to respond (stop_reason=refusal)")
+                return "[Model declined to analyze this candidate]"
+
             # Check if the model wants to use tools
             tool_use_blocks = [
                 b for b in response.content if b.type == "tool_use"

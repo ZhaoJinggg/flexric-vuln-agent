@@ -124,7 +124,7 @@ def run_full_pipeline(
     ea = ExploitationAgent(
         source_dir,
         testbed_config=testbed_cfg,
-        model=model,
+        model="claude-opus-4-8",
     )
     all_candidates = ea.run(all_candidates)
     print(f"  Tokens: {ea.usage.total_tokens:,} (${ea.usage.estimated_cost_usd:.2f})")
