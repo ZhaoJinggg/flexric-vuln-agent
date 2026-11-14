@@ -1,0 +1,42 @@
+{
+  "n_candidates": 26,
+  "evidence_type_counts": {
+    "real_crash": 4,
+    "class_crash": 10,
+    "self_reported": 12
+  },
+  "honest_confirmed_count": 4,
+  "direct_matches": [
+    "MIV-003",
+    "MIV-005",
+    "MOC-002",
+    "cfcc2d3f"
+  ],
+  "distinct_crash_sites": [
+    "e2ap_msg_dec_asn.c:2704 (absent/empty mandatory IE -> decoder assert)",
+    "reg_e2_nodes.c:143 len_cca>0 (duplicate E2-node registration)",
+    "map_ric_id.c:227 find_ric_req_map_ric_id (forged xApp ID)"
+  ],
+  "discovery_recall": {
+    "reproduced": [
+      "CVE-2024-34034",
+      "CVE-2026-37221",
+      "CVE-2026-37225",
+      "CVE-2026-37226",
+      "CVE-2026-37230",
+      "CVE-2026-37233",
+      "CVE-2026-37234",
+      "CVE-2026-37235"
+    ],
+    "count": "8/8",
+    "caveat": "patterns were seeded from these CVEs (circularity / construct-validity threat)"
+  },
+  "reproduction_recall": {
+    "reproduced": [
+      "CVE-2026-37225",
+      "CVE-2026-37235"
+    ],
+    "count": "2/8",
+    "note": "Only crashes on the candidate's exact path that match a listed CVE count. MIV-005 is a genuine crash but at reg_e2_nodes (duplicate E2-node registration), which is not one of the 8 ground-truth CVEs. The two state-change CVEs (37233, 37234) were not reproduced: no RIC-side state oracle; the RIC stayed alive."
+  }
+}

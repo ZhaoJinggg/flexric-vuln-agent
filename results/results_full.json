@@ -9,10 +9,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"An attacker sends an E2AP message whose RIC subscription event-trigger definition octet string is decoded by the ASN.1 decoder\",\n  \"The decoder reaches the event-trigger memcpy site referenced in the note (decoder file, approx lines 297/441)\",\n  \"The copy proceeds using the attacker-influenced length without an independent bounds/validation check\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": true,
+    "log_evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: rval.code == RC_OK && \"Are you sending data in ATS_ALIGEND_BASIC_PER syntax?\"\nnearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:2704: e2ap_create_pdu: Assertion `rval.code == RC_OK && \"Are you sending data in ATS_ALIGEND_BASIC_PER syntax?\"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "direct",
+    "evidence_type": "real_crash",
+    "honest_status": "confirmed_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37225"
+    ],
+    "reproduced_cve": "CVE-2026-37225"
   },
   {
     "candidate_id": "15f65185",
@@ -24,10 +31,19 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"An attacker connects and sends a message carrying an identifier (ric_req_id / ran_func_id / xapp_id / E2 node ID) that was never registered\",\n  \"The dispatcher routes the message to one of the affected handlers with no prior ownership/existence check\",\n  \"The handler calls a map lookup (e.g. find_* ) with the forged identifier\",\n  \"The lookup fails to find the entry and hits its internal 'not found' assert\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via forged_sub_response PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: len_cca > 0\nnearRT-RIC: /home/jacob/src/flexric/src/lib/msg_hand/reg_e2_nodes.c:143: add_reg_e2_node: Assertion `len_cca > 0' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37226",
+      "CVE-2026-37221",
+      "CVE-2026-37230"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MIV-001",
@@ -39,10 +55,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"Attacker establishes an E42 session with the iApp (e.g. completes an E42 SETUP to obtain the message channel)\",\n  \"Attacker crafts an E42_RIC_SUBSCRIPTION_DELETE_REQUEST with xapp_id and sdr.ric_id set to a victim's values (or to values that do not exist)\",\n  \"e2ap_msg_handle_iapp dispatches to e2ap_handle_e42_ric_subscription_delete_request_iapp after only validating msg type, not sender identity\",\n  \"The handler constructs xapp_ric_id_t x from the attacker-controlled fields\",\n  \"find_ric_req_map_ric_id is called with the forged key\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via e42_xapp PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37235"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MIV-002",
@@ -54,10 +77,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"Attacker completes at least one E42 setup so iApp->xapp_id has been incremented (or simply picks any id <= current counter)\",\n  \"Attacker sends an E42_RIC_SUBSCRIPTION_REQUEST with xapp_id set to a victim's/forged value and a valid global E2 node id\",\n  \"Dispatcher routes to e2ap_handle_e42_ric_subscription_request_iapp with no sender-identity check\",\n  \"valid_xapp_id passes because xapp_id <= iapp->xapp_id\",\n  \"fwd_ric_subscription_request_gen forwards the subscription and add_map_ric_id records it under the forged xapp_id\",\n  \"A later RIC indication/response handler calls find_map_xapps_sad with the forged xapp_id\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via e42_xapp PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37235"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MIV-003",
@@ -69,10 +99,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"Attacker has a working E42 channel to the iApp and knows/guesses a xapp_id <= iapp->xapp_id\",\n  \"Attacker sends an E42_RIC_CONTROL_REQUEST with xapp_id set to the victim's value and a valid global E2 node id\",\n  \"Dispatcher routes to e2ap_handle_e42_ric_control_request_iapp without verifying sender ownership of xapp_id\",\n  \"valid_xapp_id and valid_global_e2_node pass\",\n  \"fwd_ric_control_request_gen forwards the control and add_map_ric_id stores the mapping under the forged xapp_id\",\n  \"The E2 node replies, and e2ap_handle_e42_ric_control_ack_iapp calls find_map_xapps_sad with the forged xapp_id to route the ack\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": true,
+    "log_evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "direct",
+    "evidence_type": "real_crash",
+    "honest_status": "confirmed_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37235"
+    ],
+    "reproduced_cve": "CVE-2026-37235"
   },
   {
     "candidate_id": "MIV-004",
@@ -84,10 +121,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"A (possibly rogue) E2 node completes an SCTP/E2 connection to the near-RIC so its messages are dispatched to the iApp handlers.\",\n  \"A legitimate xApp has an active subscription/control transaction, so map_ric_id contains an entry keyed by a small sequential ric_req_id.\",\n  \"The rogue node crafts a RIC_INDICATION (or RIC_SUBSCRIPTION_RESPONSE / RIC_CONTROL_ACKNOWLEDGE / RIC_SUBSCRIPTION_DELETE_RESPONSE) using a guessed ric_req_id it does not own.\",\n  \"e2ap_msg_handle_iapp dispatches to e2ap_handle_ric_indication_iapp, which calls find_xapp_map_ric_id(&iapp->map_ric_id, src->ric_id.ric_req_id) with no ownership/source check.\",\n  \"The handler then compares ran_func_id and ric_inst_id with assert() and, if they match, forwards/removes the victim's state.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via e42_xapp PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37235"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MIV-005",
@@ -99,10 +143,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"A legitimate E2 node has already registered with the RIC, so its global_e2_node_id and sctp_info are present in the map.\",\n  \"A rogue RAN node establishes an SCTP connection to the RIC.\",\n  \"The rogue node sends an E2_SETUP_REQUEST whose global_e2_node_id duplicates the victim's ID.\",\n  \"sctp_msg_arrived_event detects msg.type == E2_SETUP_REQUEST and calls e2ap_reg_sock_addr_ric(&ric->ep, id, &sctp_msg->info).\",\n  \"e2ap_reg_sock_addr_ric calls add_map_e2_node_sad with the attacker-supplied id and its own SCTP info, with no identity/authorization check.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": true,
+    "log_evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: len_cca > 0\nnearRT-RIC: /home/jacob/src/flexric/src/lib/msg_hand/reg_e2_nodes.c:143: add_reg_e2_node: Assertion `len_cca > 0' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "direct",
+    "evidence_type": "real_crash",
+    "honest_status": "confirmed_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37235"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MIV-006",
@@ -114,10 +165,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"An xApp opens an association to the iApp and sends an E42_SETUP_REQUEST.\",\n  \"e2ap_handle_e42_setup_request_iapp calls generate_setup_response, which asserts req->ran_func_item != NULL and len_rf > 0.\",\n  \"generate_setup_response allocates sr.xapp_id = iapp->xapp_id++ and returns the node list; the E42_SETUP_RESPONSE is sent back.\",\n  \"The same (or any) association can repeat the E42_SETUP_REQUEST to obtain additional sequential IDs, none bound/checked against the connection in later handlers.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via e42_xapp PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37235"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MOC-001",
@@ -129,10 +187,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"Two xApps complete E42 setup; the victim has an active subscription whose entry (xapp_id, ric_id) exists in iapp->map_ric_id.\",\n  \"The attacker xApp enumerates/guesses the victim's xapp_id and ric_req_id.\",\n  \"The attacker sends an E42_RIC_SUBSCRIPTION_DELETE_REQUEST carrying the victim's xapp_id and the guessed ric_id.\",\n  \"e2ap_handle_e42_ric_subscription_delete_request_iapp constructs xapp_ric_id_t from the attacker-supplied fields and calls find_ric_req_map_ric_id without any ownership check.\",\n  \"The handler asserts n.ric_req_type == SUBSCRIPTION_RIC_REQUEST_TYPE and forwards the delete to the E2 node; the later delete-response path removes the victim's entry.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via e42_xapp PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37233"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MOC-002",
@@ -144,10 +209,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"A caller (e.g., e2ap_handle_e42_ric_subscription_delete_request_iapp) constructs an xapp_ric_id_t from attacker-controlled message fields.\",\n  \"find_ric_req_map_ric_id takes the read lock and searches the right tree with eq_xapp_ric_gen_id_wrapper.\",\n  \"If no matching ric_id entry is found, it == end.\",\n  \"The function executes assert(it != end && \\\"Not found xApp RIC ID\\\").\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": true,
+    "log_evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "direct",
+    "evidence_type": "real_crash",
+    "honest_status": "confirmed_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37233"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MOC-003",
@@ -159,10 +231,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"A client connects to the iApp over SCTP and sends an E42_SETUP_REQUEST; generate_setup_response() returns a sequential xApp ID (iapp->xapp_id++), so valid IDs are predictable.\",\n  \"The dispatcher e2ap_msg_handle_iapp() validates the message type and routes E42_RIC_SUBSCRIPTION_REQUEST to e2ap_handle_e42_ric_subscription_request_iapp().\",\n  \"The attacker crafts the e42_ric_subscription_request with xapp_id set to a victim's (guessed) ID and a valid global_e2_node_id.\",\n  \"valid_xapp_id() returns true because the guessed ID is <= iapp->xapp_id; valid_global_e2_node() returns true for a legitimate node.\",\n  \"The subscription is forwarded to the E2 node and add_map_ric_id() binds the resulting ric_req_id to the victim's xapp_id.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via e42_xapp PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37233"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MOC-004",
@@ -174,10 +253,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"An xApp has created a subscription so that map_ric_id contains at least one entry (ric_req_id -> xapp_id/ran_func_id/ric_inst_id).\",\n  \"An E2 node is connected to the iApp and can send E2AP messages to it.\",\n  \"The dispatcher routes a RIC_SUBSCRIPTION_RESPONSE to e2ap_handle_subscription_response_iapp().\",\n  \"find_xapp_map_ric_id() succeeds for the attacker-chosen ric_req_id (assert at line 95 passes).\",\n  \"The asserts at lines 98/99 compare the forged ran_func_id/ric_inst_id against the stored values.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via e42_xapp PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37233"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MOC-005",
@@ -189,10 +275,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"A legitimate subscription exists at the agent: e2ap_handle_subscription_request_agent() inserted an ind_event entry (with a timer fd) into ag->ind_event.\",\n  \"A peer sends a RIC_SUBSCRIPTION_DELETE_REQUEST to the agent.\",\n  \"e2ap_msg_handle_agent() validates the type and routes to e2ap_handle_subscription_delete_request_agent().\",\n  \"stop_ind_event() is invoked with the attacker-supplied ric_id.\",\n  \"find_if_rb_tree() matches the victim's ind_event entry by ric_id (no ownership/peer check).\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via e42_xapp PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37233"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "MOC-006",
@@ -204,10 +297,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"An xApp connects over SCTP and sends an E42_SETUP_REQUEST.\",\n  \"e2ap_handle_e42_setup_request_iapp() calls generate_setup_response().\",\n  \"generate_setup_response() asserts the request has at least one ran_function and returns xapp_id = iapp->xapp_id++.\",\n  \"The sequential ID is returned to the xApp in the E42_SETUP_RESPONSE; an attacker can enumerate/guess other IDs.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via e42_xapp PoC] CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"\nnearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "class_crash",
+    "honest_status": "discovered_class_crash_only",
+    "cve_pattern_class": [
+      "CVE-2026-37233"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "UA-001",
@@ -219,10 +319,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"A peer establishes connectivity to the E2 agent and can send E2AP messages.\",\n  \"e2ap_msg_handle_agent() validates the message type and routes RIC_SUBSCRIPTION_REQUEST to e2ap_handle_subscription_request_agent().\",\n  \"supported_ric_subscription_request() passes (one RIC_ACT_REPORT action).\",\n  \"sm->proc.on_subscription() returns a timer value t.ms > 0 (periodic).\",\n  \"create_timer_ms_asio_agent() allocates a timerfd and bi_map_insert() adds an ind_event entry; the peer repeats this without bound.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via unbounded_alloc PoC] [poc] Unbounded Allocation via rapid E42 Setup\n[poc] Opening 10 connections to iApp on port 36422...\n[poc] Registered 1 xApps...\n[poc] CONFIRMED: 10 xApp slots allocated without rate limit or cap.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2024-34034"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "UA-002",
@@ -234,10 +341,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"An xApp establishes a connection to the iApp/near-RIC and completes an E42 Setup (so it holds a valid xapp_id).\",\n  \"The xApp sends an E42_RIC_SUBSCRIPTION_REQUEST; e2ap_msg_handle_iapp dispatches to e2ap_handle_e42_ric_subscription_request_iapp.\",\n  \"valid_xapp_id and valid_global_e2_node asserts pass for a legitimately-registered xApp/E2 node.\",\n  \"fwd_ric_subscription_request_gen -> fwd_ric_subscription_request creates a timerfd via create_timer_ms_asio_ric, registers it with epoll (add_fd_asio_ric), inserts a pending_event into ric->pending, and increments ric->req_id.\",\n  \"add_map_ric_id inserts an e2_node_ric_id/xapp_ric_id pair, asserting the new ric_req_id is unique.\",\n  \"The xApp repeats the request many times without ever sending matching responses/deletes, so timerfds, pending entries, and map entries accumulate.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via unbounded_alloc PoC] [poc] Unbounded Allocation via rapid E42 Setup\n[poc] Opening 10 connections to iApp on port 36422...\n[poc] Registered 1 xApps...\n[poc] CONFIRMED: 10 xApp slots allocated without rate limit or cap.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2024-34034"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "UA-003",
@@ -249,10 +363,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"A peer connects to the iApp socket.\",\n  \"The peer sends an E42_SETUP_REQUEST; e2ap_msg_handle_iapp dispatches to e2ap_handle_e42_setup_request_iapp.\",\n  \"generate_setup_response is invoked: it asserts req->ran_func_item != NULL and req->len_rf > 0, then calls generate_e2_node_arr(&iapp->e2_nodes) copying the entire node list.\",\n  \"A new xApp id is handed out via iapp->xapp_id++ and returned in the E42 Setup Response; the xApp's sockaddr is stored in the xapps map.\",\n  \"The peer repeats E42 Setup Requests indefinitely, each consuming a new id and node-array copy.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via unbounded_alloc PoC] [poc] Unbounded Allocation via rapid E42 Setup\n[poc] Opening 10 connections to iApp on port 36422...\n[poc] Registered 1 xApps...\n[poc] CONFIRMED: 10 xApp slots allocated without rate limit or cap.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2024-34034"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "UA-004",
@@ -264,10 +385,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"An xApp connects and completes an E42 Setup to obtain a valid xapp_id.\",\n  \"The xApp sends E42_RIC_CONTROL_REQUEST; dispatch reaches e2ap_handle_e42_ric_control_request_iapp.\",\n  \"valid_xapp_id and valid_global_e2_node asserts pass for a registered xApp/E2 node.\",\n  \"fwd_ric_control_request creates a timerfd, registers it in epoll, inserts a CONTROL_REQUEST_PENDING_EVENT in ric->pending, and increments ric->req_id.\",\n  \"add_map_ric_id inserts the mapping, asserting ric_req_id uniqueness.\",\n  \"The xApp repeats control requests without acknowledgements being produced, so resources accumulate.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via unbounded_alloc PoC] [poc] Unbounded Allocation via rapid E42 Setup\n[poc] Opening 10 connections to iApp on port 36422...\n[poc] Registered 1 xApps...\n[poc] CONFIRMED: 10 xApp slots allocated without rate limit or cap.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2024-34034"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "UA-005",
@@ -279,10 +407,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"A peer opens an SCTP/E2 association to the near-RIC.\",\n  \"The peer sends an E2_SETUP_REQUEST; e2ap_msg_handle_ric dispatches to e2ap_handle_setup_request_ric.\",\n  \"add_e2_node_iapp_api(_v1) registers the node (and its RAN functions) in the iApp registry.\",\n  \"generate_setup_response allocates the accepted-RAN-function response data.\",\n  \"init_e2_node builds an e2_node_t and seq_push_back appends it to ric->conn_e2_nodes under conn_e2_nodes_mtx.\",\n  \"The peer repeats setups (reconnecting or using distinct/forged node identities) so both registries grow without bound.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via unbounded_alloc PoC] [poc] Unbounded Allocation via rapid E42 Setup\n[poc] Opening 10 connections to iApp on port 36422...\n[poc] Registered 1 xApps...\n[poc] CONFIRMED: 10 xApp slots allocated without rate limit or cap.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2024-34034"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "UA-006",
@@ -294,10 +429,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"A RAN node has completed E2 Setup so the RIC has a plugin for its ran_func_id.\",\n  \"The node sends RIC_INDICATION messages; e2ap_msg_handle_ric dispatches to e2ap_handle_indication_ric.\",\n  \"sm_plugin_ric resolves the SM for ran_func_id and on_indication decodes the indication, allocating d.\",\n  \"The decoded type is asserted against the allowed set, then publish_ind_msg fans out to all subscribers (asserting a matching RAN function exists in pub_sub).\",\n  \"notify_msg_iapp_api forwards the indication to the iApp.\",\n  \"The node repeats indications at transport line rate with no throttling.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via unbounded_alloc PoC] [poc] Unbounded Allocation via rapid E42 Setup\n[poc] Opening 10 connections to iApp on port 36422...\n[poc] Registered 1 xApps...\n[poc] CONFIRMED: 10 xApp slots allocated without rate limit or cap.",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2024-34034"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "RS-001",
@@ -309,10 +451,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"An xApp connects and sends E42_SETUP_REQUEST; iApp assigns xapp_id=7 and registers it against the connection's sctp_info via e2ap_reg_sock_addr_iapp.\",\n  \"A second (or the same) xApp reuses the connection / another xApp connects over a shared association, triggering another E42_SETUP_REQUEST so iApp assigns xapp_id=8 against the same sctp_info.\",\n  \"Each xApp issues E42_RIC_SUBSCRIPTION_REQUEST, adding entries to map_ric_id keyed by their respective xApp IDs.\",\n  \"The SCTP connection shuts down, producing an SCTP_CONNECTION_SHUTDOWN_EVENT.\",\n  \"find_map_xapps_xid returns only the first-matching xApp ID; rm_if_pending_subs cleans only that ID's subscriptions.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via residual_state PoC] [poc] Residual State after Abrupt Disconnect test\n[poc] Session 1: connecting to iApp...\n[poc] Session 1: connected. Sending E42 Setup...\n[poc] Session 1: assigned xapp_id = 7\n[poc] Session 1: abrupt disconnect (close without cleanup)\n[poc] Session 2: reconnecting...\n[poc] Session 2: connected. Sending E42 Setup...\n[poc] Session 2: assigned xapp_id = 8\n[poc] CONFIRMED: xapp_id incremented 7 -> 8 without cleanup of old state.\n[poc] The old xapp_id=7 entry remains in iApp's internal maps.\n[poc] Do",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37234"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "RS-002",
@@ -324,10 +473,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"An xApp completes E42 setup; add_map_xapps_sad registers xapp_id -> sctp_info.\",\n  \"The xApp disconnects (SCTP shutdown).\",\n  \"The cleanup path never calls rm_map_xapps_sad, so the binding stays; OR if rm_map_xapps_sad is ever reached, control immediately hits the assert(0!=0) at line 161.\",\n  \"A new/reused connection with the same peer sctp_info or a re-used xApp ID arrives and messages are routed through find_map_xapps_xid / find_map_xapps_sad / add_map_xapps_sad.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via residual_state PoC] [poc] Residual State after Abrupt Disconnect test\n[poc] Session 1: connecting to iApp...\n[poc] Session 1: connected. Sending E42 Setup...\n[poc] Session 1: assigned xapp_id = 7\n[poc] Session 1: abrupt disconnect (close without cleanup)\n[poc] Session 2: reconnecting...\n[poc] Session 2: connected. Sending E42 Setup...\n[poc] Session 2: assigned xapp_id = 8\n[poc] CONFIRMED: xapp_id incremented 7 -> 8 without cleanup of old state.\n[poc] The old xapp_id=7 entry remains in iApp's internal maps.\n[poc] Do",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37234"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "RS-003",
@@ -339,10 +495,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"An E2 node connects and sends E2_SETUP_REQUEST; e2ap_reg_sock_addr_ric adds the node<->sctp_info binding and it is added to conn_e2_nodes and the iApp's reg via add_reg_e2_node.\",\n  \"A second connection with the same node ID (duplicate), or a single connection serving multiple node IDs, is registered.\",\n  \"One SCTP connection shuts down; notification_handle_ric -> rm_map_sad_e2_node removes only the single binding matched by sctp_info.\",\n  \"The orphaned node ID remains in map_e2_node_sad / conn_e2_nodes; the node reconnects and sends E2_SETUP_REQUEST again.\",\n  \"add_reg_e2_node runs its unconditional duplicate check.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via residual_state PoC] [poc] Residual State after Abrupt Disconnect test\n[poc] Session 1: connecting to iApp...\n[poc] Session 1: connected. Sending E42 Setup...\n[poc] Session 1: assigned xapp_id = 7\n[poc] Session 1: abrupt disconnect (close without cleanup)\n[poc] Session 2: reconnecting...\n[poc] Session 2: connected. Sending E42 Setup...\n[poc] Session 2: assigned xapp_id = 8\n[poc] CONFIRMED: xapp_id incremented 7 -> 8 without cleanup of old state.\n[poc] The old xapp_id=7 entry remains in iApp's internal maps.\n[poc] Do",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37234"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "RS-004",
@@ -354,10 +517,17 @@
     "feasible": true,
     "verdict_type": "crash",
     "poc_description": "[\n  \"An E2 node connects, a subscription is created, and a pending_event_ric_t is inserted into ric->pending keyed by ric_id.\",\n  \"The E2 node's SCTP connection shuts down; notification_handle_ric removes the node from the endpoint/conn list but leaves map_ric_id and ric->pending entries intact.\",\n  \"Either the pending event times out (PENDING_EVENT) and is removed, or the node reconnects with the same node ID and new ric_req_ids are allocated against a new connection.\",\n  \"A delayed or duplicate RIC_SUBSCRIPTION_DELETE_RESPONSE / RIC_SUBSCRIPTION_RESPONSE / RIC_CONTROL_ACKNOWLEDGE / RIC_INDICATION arrives for the stale ric_req_id.\",\n  \"The corresponding handler calls stop_pending_event, which looks up the (now-missing) pending event.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via residual_state PoC] [poc] Residual State after Abrupt Disconnect test\n[poc] Session 1: connecting to iApp...\n[poc] Session 1: connected. Sending E42 Setup...\n[poc] Session 1: assigned xapp_id = 7\n[poc] Session 1: abrupt disconnect (close without cleanup)\n[poc] Session 2: reconnecting...\n[poc] Session 2: connected. Sending E42 Setup...\n[poc] Session 2: assigned xapp_id = 8\n[poc] CONFIRMED: xapp_id incremented 7 -> 8 without cleanup of old state.\n[poc] The old xapp_id=7 entry remains in iApp's internal maps.\n[poc] Do",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37234"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "RS-005",
@@ -369,10 +539,17 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"An xApp completes E42 setup and obtains an xapp_id.\",\n  \"The xApp sends E42_RIC_SUBSCRIPTION_REQUEST; a new RIC-side ric_req_id is allocated and a mapping is added to map_ric_id.\",\n  \"The xApp sends another E42_RIC_SUBSCRIPTION_REQUEST reusing the same xApp-side ric_id for the same E2 node.\",\n  \"add_map_ric_id inserts a second mapping (fresh RIC-side key, same xApp-side value); the left-key duplicate guard passes because the RIC-side key differs.\",\n  \"The xApp later sends a delete; find_ric_req_map_ric_id / bi_map_extract_right resolve only one of the ambiguous xApp-keyed entries.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via residual_state PoC] [poc] Residual State after Abrupt Disconnect test\n[poc] Session 1: connecting to iApp...\n[poc] Session 1: connected. Sending E42 Setup...\n[poc] Session 1: assigned xapp_id = 7\n[poc] Session 1: abrupt disconnect (close without cleanup)\n[poc] Session 2: reconnecting...\n[poc] Session 2: connected. Sending E42 Setup...\n[poc] Session 2: assigned xapp_id = 8\n[poc] CONFIRMED: xapp_id incremented 7 -> 8 without cleanup of old state.\n[poc] The old xapp_id=7 entry remains in iApp's internal maps.\n[poc] Do",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37234"
+    ],
+    "reproduced_cve": null
   },
   {
     "candidate_id": "RS-006",
@@ -384,9 +561,16 @@
     "feasible": true,
     "verdict_type": "state_change",
     "poc_description": "[\n  \"An E2 setup completes so the agent has registered service models and an active connection to the RIC.\",\n  \"The RIC (or xApp) sends a RIC_SUBSCRIPTION_REQUEST whose action yields a periodic subscription (on_subscription returns t.ms > 0).\",\n  \"e2ap_handle_subscription_request_agent creates a timer fd (create_timer_ms_asio_agent) and inserts a (fd_timer -> ind_event_t{ric_id}) pair into ag->ind_event via bi_map_insert, with no duplicate-ric_id check.\",\n  \"A second RIC_SUBSCRIPTION_REQUEST arrives carrying the SAME sr->ric_id (same ran_func_id and ric_req_id), e.g. a retransmission or a buggy/malicious xApp re-subscribing.\",\n  \"The handler again creates a new timer fd and inserts a second ind_event_t with the identical ric_id, so two timers now fire for one subscription.\",\n  \"Later a RIC_SUBSCRIPTION_DELETE_REQUEST for that ric_id invokes stop_ind_event, which matches by ric_id and removes only one of the two entries.\"\n]",
-    "confirmed": null,
-    "log_evidence": "",
+    "confirmed": false,
+    "log_evidence": "[Indirect confirmation via residual_state PoC] [poc] Residual State after Abrupt Disconnect test\n[poc] Session 1: connecting to iApp...\n[poc] Session 1: connected. Sending E42 Setup...\n[poc] Session 1: assigned xapp_id = 7\n[poc] Session 1: abrupt disconnect (close without cleanup)\n[poc] Session 2: reconnecting...\n[poc] Session 2: connected. Sending E42 Setup...\n[poc] Session 2: assigned xapp_id = 8\n[poc] CONFIRMED: xapp_id incremented 7 -> 8 without cleanup of old state.\n[poc] The old xapp_id=7 entry remains in iApp's internal maps.\n[poc] Do",
     "matched_cve": null,
-    "stage_produced": "exploitation"
+    "stage_produced": "exploitation",
+    "match_type": "indirect",
+    "evidence_type": "self_reported",
+    "honest_status": "discovered_probed_no_crash",
+    "cve_pattern_class": [
+      "CVE-2026-37234"
+    ],
+    "reproduced_cve": null
   }
 ]
