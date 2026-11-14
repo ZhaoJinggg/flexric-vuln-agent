@@ -1,0 +1,111 @@
+# Ground-truth CVE set for evaluation
+# All CVEs are publicly disclosed and assigned. FlexRIC v2.0.0 (2023-12-07).
+
+cves:
+  - id: "CVE-2026-37225"
+    flow_stage: "Subscription request"
+    issue: "Empty event-trigger definition causes crash"
+    attacker: "xApp"
+    verdict: "crash"
+    pattern: "absent_field"
+    protocol_path: "E42"
+    entry_point: "e2ap_handle_subscription_request_agent"
+    description: >
+      An xApp sends a RIC Subscription Request via E42 with an empty
+      RIC-Event-Trigger-Definition IE. The RIC dereferences the
+      zero-length buffer without checking, triggering an assertion
+      failure (SIGABRT) in the Debug build.
+
+  - id: "CVE-2026-37226"
+    flow_stage: "Subscription request"
+    issue: "Reference to non-existent E2 node; null-pointer crash"
+    attacker: "xApp"
+    verdict: "crash"
+    pattern: "unchecked_reference"
+    protocol_path: "E42"
+    entry_point: "e2ap_handle_subscription_request_agent"
+    description: >
+      An xApp sends a subscription request referencing an E2 node ID
+      that does not exist in the RIC's connected-node table. The lookup
+      returns NULL and is dereferenced, causing SIGSEGV.
+
+  - id: "CVE-2024-34034"
+    flow_stage: "Subscription request"
+    issue: "Volume of valid subscription requests overwhelms RIC (DoS)"
+    attacker: "xApp"
+    verdict: "crash"
+    pattern: "unbounded_allocation"
+    protocol_path: "E42"
+    entry_point: "e2ap_handle_subscription_request_agent"
+    description: >
+      Repeated valid subscription requests from one or more xApps
+      exhaust the RIC's subscription table or memory, causing denial
+      of service. No per-xApp quota is enforced.
+
+  - id: "CVE-2026-37221"
+    flow_stage: "Subscription response"
+    issue: "Unknown subscription response causes crash"
+    attacker: "RAN node"
+    verdict: "crash"
+    pattern: "unchecked_reference"
+    protocol_path: "E2AP"
+    entry_point: "e2ap_handle_subscription_response"
+    description: >
+      An E2 node sends a RIC Subscription Response with a RIC Request ID
+      that does not match any pending subscription. The RIC looks up the
+      request, gets NULL, and crashes on dereference.
+
+  - id: "CVE-2026-37230"
+    flow_stage: "Data report (indication)"
+    issue: "Function ID not found causes crash (downstream)"
+    attacker: "RAN node"
+    verdict: "crash"
+    pattern: "unchecked_reference"
+    protocol_path: "E2AP"
+    entry_point: "e2ap_handle_ric_indication"
+    description: >
+      An E2 node sends a RIC Indication with a RAN Function ID that
+      is not registered. The downstream handler dereferences the
+      lookup result without a NULL check, causing a crash.
+
+  - id: "CVE-2026-37233"
+    flow_stage: "Subscription deletion"
+    issue: "Identity-comparison error allows deleting another xApp's subscription"
+    attacker: "xApp"
+    verdict: "state_change"
+    pattern: "missing_ownership_check"
+    protocol_path: "E42"
+    entry_point: "e2ap_handle_subscription_delete_request_agent"
+    description: >
+      The RIC processes subscription delete requests without verifying
+      that the requesting xApp owns the target subscription. An xApp
+      can delete another xApp's subscription by supplying its RIC
+      Request ID.
+    note: "FlexRIC's delete-subscription log does not record the initiator; confirmation from logs alone is limited."
+
+  - id: "CVE-2026-37234"
+    flow_stage: "State management"
+    issue: "One connection bound to multiple IDs, leaving residual state"
+    attacker: "xApp"
+    verdict: "state_change"
+    pattern: "residual_state"
+    protocol_path: "E42"
+    entry_point: "e2ap_handle_e42_setup_request"
+    description: >
+      When an xApp reconnects or sends a second E42 setup with a different
+      ID on the same SCTP association, the RIC binds the new ID without
+      cleaning up subscriptions and state from the prior identity.
+
+  - id: "CVE-2026-37235"
+    flow_stage: "Identity validation"
+    issue: "xApp ID can be forged, so responses are misrouted"
+    attacker: "xApp"
+    verdict: "either"
+    pattern: "missing_identity_validation"
+    protocol_path: "E42"
+    entry_point: "e2ap_handle_e42_setup_request"
+    description: >
+      The RIC accepts the xApp ID asserted in the E42 Setup Request
+      without checking it against any connection-level credential.
+      An xApp can claim any ID, causing responses and indications
+      to be misrouted.

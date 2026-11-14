@@ -1,0 +1,75 @@
+# FlexRIC v2.0.0 entry points for the E2AP subscription flow
+# These are the C function names where incoming messages are dispatched.
+
+entry_points:
+  # --- E2AP path (messages from E2 nodes / RAN) ---
+  e2ap:
+    - function: "e2ap_handle_subscription_request_agent_ric"
+      file_hint: "src/ric/"
+      direction: "RAN -> RIC"
+      protocol: "E2AP"
+      description: "Handles RIC Subscription Request from Near-RT RIC to E2 node (agent side)"
+
+    - function: "e2ap_handle_subscription_response"
+      file_hint: "src/ric/"
+      direction: "RAN -> RIC"
+      protocol: "E2AP"
+      description: "Handles RIC Subscription Response from E2 node"
+
+    - function: "e2ap_handle_subscription_delete_request"
+      file_hint: "src/ric/"
+      direction: "RAN -> RIC"
+      protocol: "E2AP"
+      description: "Handles RIC Subscription Delete Request"
+
+    - function: "e2ap_handle_subscription_delete_response"
+      file_hint: "src/ric/"
+      direction: "RAN -> RIC"
+      protocol: "E2AP"
+      description: "Handles RIC Subscription Delete Response from E2 node"
+
+    - function: "e2ap_handle_ric_indication"
+      file_hint: "src/ric/"
+      direction: "RAN -> RIC"
+      protocol: "E2AP"
+      description: "Handles RIC Indication message from E2 node"
+
+  # --- E42 path (messages from xApps, FlexRIC-private protocol) ---
+  e42:
+    - function: "e2ap_handle_subscription_request_agent"
+      file_hint: "src/ric/"
+      direction: "xApp -> RIC"
+      protocol: "E42"
+      description: "Handles subscription request from xApp via E42"
+
+    - function: "e2ap_handle_subscription_delete_request_agent"
+      file_hint: "src/ric/"
+      direction: "xApp -> RIC"
+      protocol: "E42"
+      description: "Handles subscription delete request from xApp via E42"
+
+    - function: "e2ap_handle_e42_setup_request"
+      file_hint: "src/ric/"
+      direction: "xApp -> RIC"
+      protocol: "E42"
+      description: "Handles E42 setup request (xApp registration)"
+
+    - function: "e2ap_handle_subscription_response_agent"
+      file_hint: "src/ric/"
+      direction: "xApp -> RIC"
+      protocol: "E42"
+      description: "Handles subscription response forwarding to xApp"
+
+  # --- General message dispatch ---
+  dispatch:
+    - function: "e2ap_msg_handler_ric"
+      file_hint: "src/ric/"
+      direction: "any"
+      protocol: "E2AP/E42"
+      description: "Top-level E2AP message dispatcher at the RIC"
+
+    - function: "msg_handler_ric"
+      file_hint: "src/ric/"
+      direction: "any"
+      protocol: "E2AP/E42"
+      description: "Message handler callback registered with SCTP layer"

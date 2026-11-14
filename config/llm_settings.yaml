@@ -1,0 +1,32 @@
+# LLM configuration for the agent pipeline
+
+model:
+  # Claude model to use for all agents
+  # Use claude-haiku-5-5 for cost efficiency; claude-sonnet-5-5 for higher quality
+  name: "claude-haiku-5-5"
+  # Max tokens per response
+  max_tokens: 8192
+
+# Per-agent overrides (optional)
+agents:
+  discovery:
+    max_tokens: 8192
+  vetting:
+    max_tokens: 8192
+  exploitation:
+    max_tokens: 8192
+
+# Token budget per pipeline run (input + output)
+budget:
+  max_tokens_per_run: 500000
+  max_refinement_iterations: 3
+
+# FlexRIC source code path (set before running)
+flexric_source_path: ""
+
+# FlexRIC testbed configuration
+testbed:
+  ric_host: "127.0.0.1"
+  ric_e2_port: 36421
+  ric_e42_port: 36422
+  sctp_enabled: true
