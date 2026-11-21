@@ -1,0 +1,85 @@
+{
+  "summary": {
+    "candidates": 28,
+    "feasible": 28,
+    "candidates_reaching_a_crash": 13,
+    "real_distinct_crashes": 3,
+    "state_confirmed_by_oracle": 0,
+    "unconfirmed": 15
+  },
+  "distinct_crash_sites": [
+    "e2ap_msg_dec_asn.c:2704",
+    "map_ric_id.c:227",
+    "reg_e2_nodes.c:143"
+  ],
+  "exact_path_mapped_ids": [],
+  "crash_detail": [
+    {
+      "candidate_id": "e59fca0d",
+      "site": "e2ap_msg_dec_asn.c:2704",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "b03ba9a5",
+      "site": "reg_e2_nodes.c:143",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MIV-001",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MIV-002",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MIV-003",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MIV-004",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MIV-005",
+      "site": "reg_e2_nodes.c:143",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MIV-006",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MOC-001",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MOC-002",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MOC-003",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MOC-004",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    },
+    {
+      "candidate_id": "MOC-005",
+      "site": "map_ric_id.c:227",
+      "exact_path": false
+    }
+  ],
+  "state_confirmed_ids": [],
+  "note": "real_distinct_crashes is the honest crash count (one per distinct assert site); candidates_reaching_a_crash can be larger because several candidates share one PoC that crashes at the same site. exact_path_mapped = the crash site matches the candidate's recorded site. No stdout-string confirmation."
+}

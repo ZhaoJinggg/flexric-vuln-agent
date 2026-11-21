@@ -134,9 +134,15 @@ echo "@@DONE@@"
 """
 
 
+import platform
+
+_ON_LINUX = platform.system() == "Linux"
+
+
 def _wsl_run(cmd: str, timeout: int = 60) -> subprocess.CompletedProcess:
-    """Run a command in WSL Ubuntu-22.04."""
-    full_cmd = ["wsl", "-d", "Ubuntu-22.04", "--", "bash", "-c", cmd]
+    """Run a shell command against the FlexRIC host. When already on Linux (the
+    pipeline running inside WSL), run bash directly; on Windows, bridge via wsl.exe."""
+    full_cmd = ["bash", "-c", cmd] if _ON_LINUX else ["wsl", "-d", "Ubuntu-22.04", "--", "bash", "-c", cmd]
     return subprocess.run(
         full_cmd,
         capture_output=True,
@@ -148,7 +154,12 @@ def _wsl_run(cmd: str, timeout: int = 60) -> subprocess.CompletedProcess:
 
 
 def _wsl_write_file(wsl_path: str, content: str, timeout: int = 15) -> subprocess.CompletedProcess:
-    """Write content to a file in WSL via a temp Windows file."""
+    """Write content to a file on the FlexRIC host."""
+    if _ON_LINUX:
+        # Running inside WSL: write directly to the local filesystem.
+        with open(wsl_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(content)
+        return subprocess.CompletedProcess(args=["write"], returncode=0, stdout="", stderr="")
     import tempfile
     with tempfile.NamedTemporaryFile(mode="wb", suffix=".tmp", delete=False) as f:
         f.write(content.encode("utf-8"))

@@ -75,6 +75,61 @@ def flatten_entry_points(ep_dict: dict) -> list[dict]:
     return flat
 
 
+def build_honest_ledger(candidates) -> dict:
+    """Honest accounting over the exploited candidates.
+
+    A real crash is counted ONCE per DISTINCT observed assert site; candidates that
+    share one PoC and crash at the same site are not separate confirmations. Per
+    candidate, exact_path = its recorded file matches the observed crash site.
+    """
+    import re as _re
+    from pathlib import Path as _P
+
+    crashes = [c for c in candidates if c.verdict_type == "crash"]
+    state_ok = [c for c in candidates if c.verdict_type == "state_change" and c.confirmed]
+    unconfirmed = [c for c in candidates if not c.confirmed]
+
+    def _site(c) -> str:
+        if getattr(c, "crash_site", ""):
+            return c.crash_site
+        m = _re.search(r"([\w.\-]+\.c):(\d+)", c.log_evidence or "")
+        return f"{_P(m.group(1)).name}:{m.group(2)}" if m else ""
+
+    def _exact(c, site: str) -> bool:
+        if not site or not c.file_path:
+            return False
+        base = _P(c.file_path).name.lower()
+        return base in site.lower() or base.rsplit(".", 1)[0] in site.lower()
+
+    per = []
+    for c in crashes:
+        s = _site(c)
+        per.append((c.candidate_id, s, _exact(c, s)))
+    distinct_sites = sorted({s for _, s, _ in per if s})
+    exact_ids = sorted(cid for cid, _, ex in per if ex)
+
+    return {
+        "summary": {
+            "candidates": len(candidates),
+            "feasible": sum(1 for c in candidates if c.feasible),
+            "candidates_reaching_a_crash": len(crashes),
+            "real_distinct_crashes": len(distinct_sites),
+            "state_confirmed_by_oracle": len(state_ok),
+            "unconfirmed": len(unconfirmed),
+        },
+        "distinct_crash_sites": distinct_sites,
+        "exact_path_mapped_ids": exact_ids,
+        "crash_detail": [{"candidate_id": cid, "site": s, "exact_path": ex} for cid, s, ex in per],
+        "state_confirmed_ids": sorted(c.candidate_id for c in state_ok),
+        "note": (
+            "real_distinct_crashes is the honest crash count (one per distinct assert "
+            "site); candidates_reaching_a_crash can be larger because several candidates "
+            "share one PoC that crashes at the same site. exact_path_mapped = the crash "
+            "site matches the candidate's recorded site. No stdout-string confirmation."
+        ),
+    }
+
+
 def run_full_pipeline(
     source_dir: str,
     config: dict,
@@ -117,16 +172,33 @@ def run_full_pipeline(
     print(f"Feasible: {len(feasible)} / {len(all_candidates)}")
     print(f"  Tokens: {va.usage.total_tokens:,} (${va.usage.estimated_cost_usd:.2f})")
 
-    # --- Stage 3: Exploitation ---
+    # --- Stage 3: Exploitation (per-candidate refine loop on the live testbed) ---
     print("\n" + "=" * 60)
-    print("STAGE 3: EXPLOITATION AGENT")
+    print("STAGE 3: EXPLOITATION AGENT (refine loop)")
     print("=" * 60)
+    from .agents.oracle import LogJudge
+    from .confirmation.crash_detector import CrashDetector
+    from .testbed.runner import TestbedRunner
+
     ea = ExploitationAgent(
         source_dir,
         testbed_config=testbed_cfg,
         model="claude-opus-4-8",
     )
-    all_candidates = ea.run(all_candidates)
+    feasible = [c for c in all_candidates if c.feasible]
+    if feasible:
+        runner = TestbedRunner()
+        detector = CrashDetector()
+        judge = LogJudge(model=ea.model)
+        for i, c in enumerate(feasible, 1):
+            print(f"  [{i}/{len(feasible)}] {c.candidate_id} ({c.pattern_id})")
+            o = ea.exploit_candidate(
+                c, runner=runner, detector=detector, judge=judge,
+            )
+            print(f"      -> confirmed={o.confirmed} type={o.verdict_type} "
+                  f"exact_path={o.exact_path} site={o.crash_site or '-'} attempts={o.attempts}")
+    else:
+        print("  (no feasible candidates to exploit)")
     print(f"  Tokens: {ea.usage.total_tokens:,} (${ea.usage.estimated_cost_usd:.2f})")
 
     # --- Summary ---
@@ -253,6 +325,9 @@ def main() -> None:
                 "verdict_type": c.verdict_type,
                 "poc_description": c.poc_description or "",
                 "confirmed": c.confirmed,
+                "exact_path": c.exact_path,
+                "crash_site": c.crash_site,
+                "attempts": c.attempts,
                 "log_evidence": c.log_evidence or "",
                 "matched_cve": c.matched_cve,
                 "stage_produced": c.stage_produced,
@@ -261,7 +336,13 @@ def main() -> None:
         ]
         with open(out_dir / "results_full.json", "w", encoding="utf-8") as f:
             json.dump(results, f, indent=2)
+        # Honest ledger: a crash counts once per DISTINCT observed site; multiple
+        # candidates sharing one PoC crash are NOT counted as separate confirmations.
+        ledger = build_honest_ledger(candidates)
+        with open(out_dir / "honest_ledger_full.json", "w", encoding="utf-8") as f:
+            json.dump(ledger, f, indent=2)
         print(f"\nResults saved to {out_dir / 'results_full.json'}")
+        print("HONEST LEDGER:", json.dumps(ledger["summary"], indent=2))
 
     elif args.mode == "single":
         if not args.pattern:

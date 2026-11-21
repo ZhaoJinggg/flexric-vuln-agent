@@ -224,7 +224,14 @@ class DiscoveryAgent(BaseAgent):
 Apply this detection pattern to the FlexRIC v2.0.0 source code. \
 Start by locating code that matches the dangerous operation, then trace \
 backward to the entry points. Check whether the required validation exists \
-anywhere along the path. Report all candidates as a JSON array.{coverage_instr}
+anywhere along the path.{coverage_instr}
+
+## Required Output (do this last, always)
+After your analysis, your response MUST end with a single ```json code block \
+containing a JSON ARRAY of all candidate objects (the schema above). This array is \
+REQUIRED on every run even if you also write explanation, and even if it is empty \
+(output []). Do not describe candidates only in prose -- every candidate you found \
+must appear as an object in that JSON array.
 
 Begin your analysis now. Use the tools to read and search the source code.
 """
