@@ -1,0 +1,112 @@
+{
+  "note": "Structured procedure-dependency knowledge base for the FlexRIC subscription flow, the analogue of iFinder's per-protocol procedure JSON. Keyed by ASN.1 message name (see message_ie_catalog.json); 'aliases' maps FlexRIC internal message-type enums / handler triggers to the canonical key. For each procedure the Vetting agent walks 'prerequisites' in order and inspects every handler in 'trigger_handlers' in BOTH directions. Handler names verified against src/ric/iApp/ in FlexRIC v2.0.0.",
+  "shared_state": {
+    "map_ric_id": "RIC Request ID <-> xApp identity bimap; src/ric/iApp/map_ric_id.c. The subscription-delete ownership check (CVE-2026-37233) and the forged-ID lookup (map_ric_id.c:227) both live here."
+  },
+  "aliases": {
+    "RIC_SUBSCRIPTION_REQUEST": "RICsubscriptionRequest",
+    "RIC_SUBSCRIPTION_RESPONSE": "RICsubscriptionRequest",
+    "RIC_SUBSCRIPTION_DELETE_REQUEST": "RICsubscriptionDeleteRequest",
+    "RIC_SUBSCRIPTION_DELETE_RESPONSE": "RICsubscriptionDeleteRequest",
+    "RIC_INDICATION": "RICindication",
+    "E42_SETUP_REQUEST": "E42setupRequest",
+    "E42_RIC_SUBSCRIPTION_REQUEST": "E42RICsubscriptionRequest",
+    "E42_RIC_SUBSCRIPTION_DELETE_REQUEST": "E42RICsubscriptionDeleteRequest",
+    "E42_RIC_CONTROL_REQUEST": "E42RICcontrolRequest",
+    "E2_SETUP_REQUEST": "E2setupRequest"
+  },
+  "procedures": {
+    "E2setupRequest": {
+      "procedure": "E2 Setup",
+      "attacker": "RAN node",
+      "trigger_handlers": [
+        {"function": "e2ap_handle_setup_request_iapp", "direction": "request", "role": "E2 node registration; parses RAN function list"},
+        {"function": "e2ap_handle_setup_failure_iapp", "direction": "response", "role": "setup failure path"}
+      ],
+      "prerequisites": []
+    },
+    "E42setupRequest": {
+      "procedure": "E42 Setup (xApp registration)",
+      "attacker": "xApp",
+      "trigger_handlers": [
+        {"function": "e2ap_handle_e42_setup_request_iapp", "direction": "request", "role": "xApp registration over E42; assigns xApp identity"}
+      ],
+      "prerequisites": [
+        {"message": "E2setupRequest", "reason": "at least one E2 node must be registered before an xApp can be served"}
+      ]
+    },
+    "E42RICsubscriptionRequest": {
+      "procedure": "RIC Subscription (E42/xApp path)",
+      "attacker": "xApp",
+      "trigger_handlers": [
+        {"function": "e2ap_handle_e42_ric_subscription_request_iapp", "direction": "request", "role": "xApp-facing subscription; inserts the RIC-Req-ID <-> xApp map entry"},
+        {"function": "e2ap_handle_subscription_request_iapp", "direction": "request", "role": "downstream subscription forwarded to the E2 node"},
+        {"function": "e2ap_handle_subscription_response_iapp", "direction": "response", "role": "subscription response routed back by RIC-Req-ID"}
+      ],
+      "prerequisites": [
+        {"message": "E2setupRequest", "reason": "the target E2 node must be registered"},
+        {"message": "E42setupRequest", "reason": "the xApp must be registered so an xApp identity exists"}
+      ]
+    },
+    "RICsubscriptionRequest": {
+      "procedure": "RIC Subscription (E2 path)",
+      "attacker": "RAN node",
+      "trigger_handlers": [
+        {"function": "e2ap_handle_subscription_request_iapp", "direction": "request", "role": "subscription on the E2 interface"},
+        {"function": "e2ap_handle_subscription_response_iapp", "direction": "response", "role": "subscription response"}
+      ],
+      "prerequisites": [
+        {"message": "E2setupRequest", "reason": "the E2 node must be registered"}
+      ]
+    },
+    "E42RICsubscriptionDeleteRequest": {
+      "procedure": "RIC Subscription Delete (E42/xApp path) -- CVE-2026-37233 site",
+      "attacker": "xApp",
+      "trigger_handlers": [
+        {"function": "e2ap_handle_e42_ric_subscription_delete_request_iapp", "direction": "request", "role": "xApp-facing delete; THIS is where sender==owner should be checked (37233)"},
+        {"function": "e2ap_handle_subscription_delete_request_iapp", "direction": "request", "role": "downstream delete forwarded to the E2 node"},
+        {"function": "e2ap_handle_subscription_delete_response_iapp", "direction": "response", "role": "delete response; rm_map_ric_id removes the map entry, routed by RIC-Req-ID not sender"}
+      ],
+      "prerequisites": [
+        {"message": "E2setupRequest", "reason": "the E2 node must be registered"},
+        {"message": "E42setupRequest", "reason": "the xApp must be registered"},
+        {"message": "E42RICsubscriptionRequest", "reason": "the subscription (RIC-Req-ID -> xApp map entry) must exist to be deleted; the ownership check must tie the requesting xApp to this entry"}
+      ]
+    },
+    "RICsubscriptionDeleteRequest": {
+      "procedure": "RIC Subscription Delete (E2 path)",
+      "attacker": "RAN node",
+      "trigger_handlers": [
+        {"function": "e2ap_handle_subscription_delete_request_iapp", "direction": "request", "role": "delete on the E2 interface"},
+        {"function": "e2ap_handle_subscription_delete_response_iapp", "direction": "response", "role": "delete response"}
+      ],
+      "prerequisites": [
+        {"message": "E2setupRequest", "reason": "the E2 node must be registered"},
+        {"message": "RICsubscriptionRequest", "reason": "a subscription must exist to be deleted"}
+      ]
+    },
+    "RICindication": {
+      "procedure": "RIC Indication (data report)",
+      "attacker": "RAN node",
+      "trigger_handlers": [
+        {"function": "e2ap_handle_ric_indication_iapp", "direction": "request", "role": "E2 node -> RIC indication; looked up by RIC-Req-ID and forwarded to the owning xApp"}
+      ],
+      "prerequisites": [
+        {"message": "E2setupRequest", "reason": "the E2 node must be registered"},
+        {"message": "E42RICsubscriptionRequest", "reason": "a subscription must exist for the indication to be forwarded (RIC-Req-ID -> xApp)"}
+      ]
+    },
+    "E42RICcontrolRequest": {
+      "procedure": "RIC Control (E42/xApp path)",
+      "attacker": "xApp",
+      "trigger_handlers": [
+        {"function": "e2ap_handle_e42_ric_control_request_iapp", "direction": "request", "role": "xApp control; forged-ID lookup reaches map_ric_id.c:227"},
+        {"function": "e2ap_handle_e42_ric_control_ack_iapp", "direction": "response", "role": "control acknowledge"}
+      ],
+      "prerequisites": [
+        {"message": "E2setupRequest", "reason": "the E2 node must be registered"},
+        {"message": "E42setupRequest", "reason": "the xApp must be registered"}
+      ]
+    }
+  }
+}

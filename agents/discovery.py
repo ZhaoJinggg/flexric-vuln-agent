@@ -9,10 +9,81 @@ Implements iFinder's Discovery Agent (DA) adapted for the RIC:
 from __future__ import annotations
 
 import json
+import re
 import uuid
+from pathlib import Path
 from typing import Any
 
 from .base import BaseAgent, Candidate
+
+# Generated message x IE catalog (produced by schema/gen_catalog.py from FlexRIC's
+# E2AP/E42 ASN.1). This is the coverage map the DA must audit, replacing reliance on
+# the hand-written entry_points list alone.
+DEFAULT_CATALOG = Path(__file__).resolve().parent.parent / "config" / "message_ie_catalog.json"
+
+
+def load_catalog(path: Path = DEFAULT_CATALOG) -> dict | None:
+    """Load the generated message x IE catalog, or None if it hasn't been generated."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def coverage_map_text(catalog: dict) -> str:
+    """Render the subscription-flow message x IE audit space for the DA prompt."""
+    msgs = catalog.get("messages", {})
+    flow = catalog.get("subscription_flow", list(msgs.keys()))
+    lines: list[str] = []
+    for m in flow:
+        ies = msgs.get(m, [])
+        ie_str = ", ".join(f"{ie['ie']}(id={ie['id']},{ie['presence']})" for ie in ies)
+        lines.append(f"- {m}: {ie_str or '(no IEs)'}")
+    return "\n".join(lines)
+
+
+def catalog_audit_pairs(catalog: dict) -> list[tuple[str, str]]:
+    """Every (message, IE) pair in the subscription-flow audit space."""
+    msgs = catalog.get("messages", {})
+    flow = catalog.get("subscription_flow", list(msgs.keys()))
+    return [(m, ie["ie"]) for m in flow for ie in msgs.get(m, [])]
+
+
+def _balanced_end(text: str, start: int, open_ch: str, close_ch: str) -> int:
+    """Index just past the close that balances the open at `start`, or -1."""
+    depth = 0
+    for j in range(start, len(text)):
+        if text[j] == open_ch:
+            depth += 1
+        elif text[j] == close_ch:
+            depth -= 1
+            if depth == 0:
+                return j + 1
+    return -1
+
+
+def _first_candidate_array(text: str) -> list | None:
+    """Return the first brace/bracket-balanced top-level JSON array that parses to a
+    list of candidate objects. Robust to a trailing/leading "coverage" object that a
+    greedy ``[...]`` match would otherwise swallow into invalid JSON."""
+    i = 0
+    while i < len(text):
+        if text[i] == "[":
+            end = _balanced_end(text, i, "[", "]")
+            if end != -1:
+                try:
+                    arr = json.loads(text[i:end])
+                except json.JSONDecodeError:
+                    arr = None
+                if isinstance(arr, list) and any(
+                    isinstance(x, dict) and ("candidate_id" in x or "pattern_id" in x)
+                    for x in arr
+                ):
+                    return arr
+                i = end
+                continue
+        i += 1
+    return None
 
 DISCOVERY_SYSTEM_PROMPT = """\
 You are a security-focused code analysis agent examining FlexRIC v2.0.0, \
@@ -89,8 +160,12 @@ hallucinate file contents. Use absolute paths.
 class DiscoveryAgent(BaseAgent):
     """Applies vulnerability patterns to FlexRIC source via backward analysis."""
 
-    def __init__(self, source_dir: str, **kwargs: Any):
+    def __init__(self, source_dir: str, catalog: dict | None = None, **kwargs: Any):
         super().__init__(name="discovery", source_dir=source_dir, **kwargs)
+        # Generated coverage map (message x IE audit space). Loaded once; falls back
+        # to None (entry-points-only) if the catalog has not been generated.
+        self.catalog = catalog if catalog is not None else load_catalog()
+        self.coverage_reports: list[dict] = []  # one per run(), for aggregation
 
     def run(
         self,
@@ -112,6 +187,23 @@ class DiscoveryAgent(BaseAgent):
             for ep in entry_points
         )
 
+        # Real coverage map from the generated ASN.1 catalog (iFinder-style): the DA
+        # is handed the full subscription-flow message x IE audit space and must report
+        # which pairs it covered.
+        coverage_section = ""
+        coverage_instr = ""
+        if self.catalog:
+            coverage_section = (
+                "\n## Coverage Map (message x IE audit space, generated from E2AP/E42 "
+                f"ASN.1)\nAudit every (message, IE) pair below for this pattern:\n"
+                f"{coverage_map_text(self.catalog)}\n"
+            )
+            coverage_instr = (
+                '\nAlso output a "coverage" object: {"audited": [[message, ie], ...], '
+                '"skipped": [[message, ie, reason], ...]} listing which (message, IE) '
+                "pairs from the coverage map you examined for this pattern."
+            )
+
         user_message = f"""\
 ## Source Code Directory
 {self.source_dir}
@@ -127,12 +219,12 @@ class DiscoveryAgent(BaseAgent):
 
 ## Entry Points to Analyze
 {entry_point_text}
-
+{coverage_section}
 ## Instructions
 Apply this detection pattern to the FlexRIC v2.0.0 source code. \
 Start by locating code that matches the dangerous operation, then trace \
 backward to the entry points. Check whether the required validation exists \
-anywhere along the path. Report all candidates as a JSON array.
+anywhere along the path. Report all candidates as a JSON array.{coverage_instr}
 
 Begin your analysis now. Use the tools to read and search the source code.
 """
@@ -144,8 +236,35 @@ Begin your analysis now. Use the tools to read and search the source code.
             max_rounds=25,
         )
 
+        if self.catalog:
+            self._record_coverage(response_text, pattern["id"])
+
         # Parse candidates from the response
         return self._parse_candidates(response_text, pattern)
+
+    def _record_coverage(self, response_text: str, pattern_id: str) -> None:
+        """Extract the agent's coverage report and score it against the catalog."""
+        audited: list = []
+        m = re.search(r'"coverage"\s*:\s*\{', response_text)
+        if m:
+            brace = response_text.index("{", m.end() - 1)
+            end = _balanced_end(response_text, brace, "{", "}")
+            if end != -1:
+                try:
+                    cov = json.loads(response_text[brace:end])
+                    audited = cov.get("audited", []) or []
+                except json.JSONDecodeError:
+                    pass
+        total = len(catalog_audit_pairs(self.catalog))
+        audited_set = {(a[0], a[1]) for a in audited if isinstance(a, (list, tuple)) and len(a) >= 2}
+        self.coverage_reports.append(
+            {
+                "pattern_id": pattern_id,
+                "audited_pairs": len(audited_set),
+                "total_pairs": total,
+                "coverage_fraction": round(len(audited_set) / total, 3) if total else 0.0,
+            }
+        )
 
     def _parse_candidates(
         self, response_text: str, pattern: dict[str, Any]
@@ -153,34 +272,33 @@ Begin your analysis now. Use the tools to read and search the source code.
         """Extract Candidate objects from the agent's JSON response."""
         candidates = []
 
-        # Try to find a JSON array in the response
-        import re
-
-        json_match = re.search(r"\[[\s\S]*\]", response_text)
-        if json_match:
-            try:
-                raw_list = json.loads(json_match.group())
-                for item in raw_list:
-                    cid = item.get("candidate_id", str(uuid.uuid4())[:8])
-                    c = Candidate(
-                        candidate_id=cid,
-                        pattern_id=pattern["id"],
-                        entry_point=item.get("entry_point", ""),
-                        file_path=item.get("file_path", ""),
-                        function_name=item.get("function_name", ""),
-                        line_number=item.get("line_number"),
-                        description=item.get("description", ""),
-                        execution_path=item.get("execution_path", []),
-                        ie_field=item.get("ie_field", ""),
-                        missing_validation=item.get("missing_validation", ""),
-                        severity=item.get("severity", ""),
-                        attacker=item.get("attacker", ""),
-                        protocol_path=item.get("protocol_path", ""),
-                        stage_produced="discovery",
-                    )
-                    candidates.append(c)
-            except json.JSONDecodeError:
-                pass
+        # Find the candidates array via brace-balanced parsing so a sibling "coverage"
+        # object in the same response can't corrupt a greedy [...] match.
+        raw_list = _first_candidate_array(response_text)
+        if raw_list:
+            for item in raw_list:
+                if not isinstance(item, dict):
+                    continue
+                cid = item.get("candidate_id", str(uuid.uuid4())[:8])
+                c = Candidate(
+                    candidate_id=cid,
+                    pattern_id=pattern["id"],
+                    entry_point=item.get("entry_point", ""),
+                    file_path=item.get("file_path", ""),
+                    function_name=item.get("function_name", ""),
+                    line_number=item.get("line_number"),
+                    description=item.get("description", ""),
+                    trigger_message=item.get("trigger_message", ""),
+                    # DA output spec uses "call_chain"; keep execution_path as fallback.
+                    execution_path=item.get("call_chain", item.get("execution_path", [])),
+                    ie_field=item.get("ie_field", ""),
+                    missing_validation=item.get("missing_validation", ""),
+                    severity=item.get("severity", ""),
+                    attacker=item.get("attacker", ""),
+                    protocol_path=item.get("protocol_path", ""),
+                    stage_produced="discovery",
+                )
+                candidates.append(c)
 
         # If JSON parsing failed, create a single candidate from the text
         if not candidates and "candidate" in response_text.lower():

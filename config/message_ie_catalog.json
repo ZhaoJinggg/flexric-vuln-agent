@@ -1,0 +1,943 @@
+{
+  "generated_from": [
+    "/home/jacob/src/flexric/src/lib/e2ap/v2_03/ie/e2ap_v2_03.asn",
+    "/home/jacob/src/flexric/src/lib/e2ap/v2_03/ie/e42ap_v2_03.asn"
+  ],
+  "counts": {
+    "messages": 35,
+    "ie_ids": 62,
+    "message_ie_pairs": 130,
+    "subscription_flow_messages": 12
+  },
+  "subscription_flow": [
+    "E2setupRequest",
+    "E42RICsubscriptionDeleteRequest",
+    "E42RICsubscriptionRequest",
+    "E42setupRequest",
+    "RICindication",
+    "RICsubscriptionDeleteFailure",
+    "RICsubscriptionDeleteRequest",
+    "RICsubscriptionDeleteRequired",
+    "RICsubscriptionDeleteResponse",
+    "RICsubscriptionFailure",
+    "RICsubscriptionRequest",
+    "RICsubscriptionResponse"
+  ],
+  "messages": {
+    "RICsubscriptionRequest": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICsubscriptionDetails",
+        "id": 30,
+        "type": "RICsubscriptionDetails",
+        "presence": "mandatory"
+      }
+    ],
+    "RICsubscriptionResponse": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICactions-Admitted",
+        "id": 17,
+        "type": "RICaction-Admitted-List",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICactions-NotAdmitted",
+        "id": 18,
+        "type": "RICaction-NotAdmitted-List",
+        "presence": "optional"
+      }
+    ],
+    "RICsubscriptionFailure": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "RICsubscriptionDeleteRequest": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      }
+    ],
+    "RICsubscriptionDeleteResponse": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      }
+    ],
+    "RICsubscriptionDeleteFailure": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "RICsubscriptionDeleteRequired": [
+      {
+        "ie": "id-RICsubscriptionToBeRemoved",
+        "id": 60,
+        "type": "RICsubscription-List-withCause",
+        "presence": "mandatory"
+      }
+    ],
+    "RICindication": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICactionID",
+        "id": 15,
+        "type": "RICactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICindicationSN",
+        "id": 27,
+        "type": "RICindicationSN",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RICindicationType",
+        "id": 28,
+        "type": "RICindicationType",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICindicationHeader",
+        "id": 25,
+        "type": "RICindicationHeader",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICindicationMessage",
+        "id": 26,
+        "type": "RICindicationMessage",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcallProcessID",
+        "id": 20,
+        "type": "RICcallProcessID",
+        "presence": "optional"
+      }
+    ],
+    "RICcontrolRequest": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcallProcessID",
+        "id": 20,
+        "type": "RICcallProcessID",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RICcontrolHeader",
+        "id": 22,
+        "type": "RICcontrolHeader",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcontrolMessage",
+        "id": 23,
+        "type": "RICcontrolMessage",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcontrolAckRequest",
+        "id": 21,
+        "type": "RICcontrolAckRequest",
+        "presence": "optional"
+      }
+    ],
+    "RICcontrolAcknowledge": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcallProcessID",
+        "id": 20,
+        "type": "RICcallProcessID",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RICcontrolOutcome",
+        "id": 32,
+        "type": "RICcontrolOutcome",
+        "presence": "optional"
+      }
+    ],
+    "RICcontrolFailure": [
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcallProcessID",
+        "id": 20,
+        "type": "RICcallProcessID",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcontrolOutcome",
+        "id": 32,
+        "type": "RICcontrolOutcome",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "ErrorIndication": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "E2setupRequest": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-GlobalE2node-ID",
+        "id": 3,
+        "type": "GlobalE2node-ID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionsAdded",
+        "id": 10,
+        "type": "RANfunctions-List",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-E2nodeComponentConfigAddition",
+        "id": 50,
+        "type": "E2nodeComponentConfigAddition-List",
+        "presence": "mandatory"
+      }
+    ],
+    "E2setupResponse": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-GlobalRIC-ID",
+        "id": 4,
+        "type": "GlobalRIC-ID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionsAccepted",
+        "id": 9,
+        "type": "RANfunctionsID-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RANfunctionsRejected",
+        "id": 13,
+        "type": "RANfunctionsIDcause-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2nodeComponentConfigAdditionAck",
+        "id": 52,
+        "type": "E2nodeComponentConfigAdditionAck-List",
+        "presence": "mandatory"
+      }
+    ],
+    "E2setupFailure": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-TimeToWait",
+        "id": 31,
+        "type": "TimeToWait",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-TNLinformation",
+        "id": 48,
+        "type": "TNLinformation",
+        "presence": "optional"
+      }
+    ],
+    "E2connectionUpdate": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-E2connectionUpdateAdd",
+        "id": 44,
+        "type": "E2connectionUpdate-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2connectionUpdateRemove",
+        "id": 46,
+        "type": "E2connectionUpdateRemove-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2connectionUpdateModify",
+        "id": 45,
+        "type": "E2connectionUpdate-List",
+        "presence": "optional"
+      }
+    ],
+    "E2connectionUpdateAck": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-E2connectionSetup",
+        "id": 39,
+        "type": "E2connectionUpdate-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2connectionSetupFailed",
+        "id": 40,
+        "type": "E2connectionSetupFailed-List",
+        "presence": "optional"
+      }
+    ],
+    "E2connectionUpdateFailure": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-TimeToWait",
+        "id": 31,
+        "type": "TimeToWait",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "E2nodeConfigurationUpdate": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-GlobalE2node-ID",
+        "id": 3,
+        "type": "GlobalE2node-ID",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2nodeComponentConfigAddition",
+        "id": 50,
+        "type": "E2nodeComponentConfigAddition-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2nodeComponentConfigUpdate",
+        "id": 33,
+        "type": "E2nodeComponentConfigUpdate-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2nodeComponentConfigRemoval",
+        "id": 54,
+        "type": "E2nodeComponentConfigRemoval-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2nodeTNLassociationRemoval",
+        "id": 58,
+        "type": "E2nodeTNLassociationRemoval-List",
+        "presence": "optional"
+      }
+    ],
+    "E2nodeConfigurationUpdateAcknowledge": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-E2nodeComponentConfigAdditionAck",
+        "id": 52,
+        "type": "E2nodeComponentConfigAdditionAck-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2nodeComponentConfigUpdateAck",
+        "id": 35,
+        "type": "E2nodeComponentConfigUpdateAck-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-E2nodeComponentConfigRemovalAck",
+        "id": 56,
+        "type": "E2nodeComponentConfigRemovalAck-List",
+        "presence": "optional"
+      }
+    ],
+    "E2nodeConfigurationUpdateFailure": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-TimeToWait",
+        "id": 31,
+        "type": "TimeToWait",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "ResetRequest": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "mandatory"
+      }
+    ],
+    "ResetResponse": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "RICserviceUpdate": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionsAdded",
+        "id": 10,
+        "type": "RANfunctions-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RANfunctionsModified",
+        "id": 12,
+        "type": "RANfunctions-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RANfunctionsDeleted",
+        "id": 11,
+        "type": "RANfunctionsID-List",
+        "presence": "optional"
+      }
+    ],
+    "RICserviceUpdateAcknowledge": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionsAccepted",
+        "id": 9,
+        "type": "RANfunctionsID-List",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RANfunctionsRejected",
+        "id": 13,
+        "type": "RANfunctionsIDcause-List",
+        "presence": "optional"
+      }
+    ],
+    "RICserviceUpdateFailure": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-TimeToWait",
+        "id": 31,
+        "type": "TimeToWait",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "RICserviceQuery": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionsAccepted",
+        "id": 9,
+        "type": "RANfunctionsID-List",
+        "presence": "optional"
+      }
+    ],
+    "E2RemovalRequest": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      }
+    ],
+    "E2RemovalResponse": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "E2RemovalFailure": [
+      {
+        "ie": "id-TransactionID",
+        "id": 49,
+        "type": "TransactionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-Cause",
+        "id": 1,
+        "type": "Cause",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-CriticalityDiagnostics",
+        "id": 2,
+        "type": "CriticalityDiagnostics",
+        "presence": "optional"
+      }
+    ],
+    "E42RICsubscriptionRequest": [
+      {
+        "ie": "id-XAPP-ID",
+        "id": 62,
+        "type": "XAPP-ID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-GlobalE2node-ID",
+        "id": 3,
+        "type": "GlobalE2node-ID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICsubscriptionDetails",
+        "id": 30,
+        "type": "RICsubscriptionDetails",
+        "presence": "mandatory"
+      }
+    ],
+    "E42RICsubscriptionDeleteRequest": [
+      {
+        "ie": "id-XAPP-ID",
+        "id": 62,
+        "type": "XAPP-ID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      }
+    ],
+    "E42RICcontrolRequest": [
+      {
+        "ie": "id-XAPP-ID",
+        "id": 62,
+        "type": "XAPP-ID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-GlobalE2node-ID",
+        "id": 3,
+        "type": "GlobalE2node-ID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICrequestID",
+        "id": 29,
+        "type": "RICrequestID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RANfunctionID",
+        "id": 5,
+        "type": "RANfunctionID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcallProcessID",
+        "id": 20,
+        "type": "RICcallProcessID",
+        "presence": "optional"
+      },
+      {
+        "ie": "id-RICcontrolHeader",
+        "id": 22,
+        "type": "RICcontrolHeader",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcontrolMessage",
+        "id": 23,
+        "type": "RICcontrolMessage",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-RICcontrolAckRequest",
+        "id": 21,
+        "type": "RICcontrolAckRequest",
+        "presence": "optional"
+      }
+    ],
+    "E42setupRequest": [
+      {
+        "ie": "id-RANfunctionsAdded",
+        "id": 10,
+        "type": "RANfunctions-List",
+        "presence": "mandatory"
+      }
+    ],
+    "E42setupResponse": [
+      {
+        "ie": "id-XAPP-ID",
+        "id": 62,
+        "type": "XAPP-ID",
+        "presence": "mandatory"
+      },
+      {
+        "ie": "id-E2nodesConnected",
+        "id": 63,
+        "type": "E2nodeConnected-List",
+        "presence": "mandatory"
+      }
+    ]
+  },
+  "ie_ids": {
+    "id-Cause": 1,
+    "id-CriticalityDiagnostics": 2,
+    "id-GlobalE2node-ID": 3,
+    "id-GlobalRIC-ID": 4,
+    "id-RANfunctionID": 5,
+    "id-RANfunctionID-Item": 6,
+    "id-RANfunctionIEcause-Item": 7,
+    "id-RANfunction-Item": 8,
+    "id-RANfunctionsAccepted": 9,
+    "id-RANfunctionsAdded": 10,
+    "id-RANfunctionsDeleted": 11,
+    "id-RANfunctionsModified": 12,
+    "id-RANfunctionsRejected": 13,
+    "id-RICaction-Admitted-Item": 14,
+    "id-RICactionID": 15,
+    "id-RICaction-NotAdmitted-Item": 16,
+    "id-RICactions-Admitted": 17,
+    "id-RICactions-NotAdmitted": 18,
+    "id-RICaction-ToBeSetup-Item": 19,
+    "id-RICcallProcessID": 20,
+    "id-RICcontrolAckRequest": 21,
+    "id-RICcontrolHeader": 22,
+    "id-RICcontrolMessage": 23,
+    "id-RICcontrolStatus": 24,
+    "id-RICindicationHeader": 25,
+    "id-RICindicationMessage": 26,
+    "id-RICindicationSN": 27,
+    "id-RICindicationType": 28,
+    "id-RICrequestID": 29,
+    "id-RICsubscriptionDetails": 30,
+    "id-TimeToWait": 31,
+    "id-RICcontrolOutcome": 32,
+    "id-E2nodeComponentConfigUpdate": 33,
+    "id-E2nodeComponentConfigUpdate-Item": 34,
+    "id-E2nodeComponentConfigUpdateAck": 35,
+    "id-E2nodeComponentConfigUpdateAck-Item": 36,
+    "id-E2connectionSetup": 39,
+    "id-E2connectionSetupFailed": 40,
+    "id-E2connectionSetupFailed-Item": 41,
+    "id-E2connectionFailed-Item": 42,
+    "id-E2connectionUpdate-Item": 43,
+    "id-E2connectionUpdateAdd": 44,
+    "id-E2connectionUpdateModify": 45,
+    "id-E2connectionUpdateRemove": 46,
+    "id-E2connectionUpdateRemove-Item": 47,
+    "id-TNLinformation": 48,
+    "id-TransactionID": 49,
+    "id-E2nodeComponentConfigAddition": 50,
+    "id-E2nodeComponentConfigAddition-Item": 51,
+    "id-E2nodeComponentConfigAdditionAck": 52,
+    "id-E2nodeComponentConfigAdditionAck-Item": 53,
+    "id-E2nodeComponentConfigRemoval": 54,
+    "id-E2nodeComponentConfigRemoval-Item": 55,
+    "id-E2nodeComponentConfigRemovalAck": 56,
+    "id-E2nodeComponentConfigRemovalAck-Item": 57,
+    "id-E2nodeTNLassociationRemoval": 58,
+    "id-E2nodeTNLassociationRemoval-Item": 59,
+    "id-RICsubscriptionToBeRemoved": 60,
+    "id-RICsubscription-withCause-Item": 61,
+    "id-XAPP-ID": 62,
+    "id-E2nodesConnected": 63,
+    "id-NODEfunctionID-Item": 64
+  },
+  "note": "Auto-generated message x IE audit space from FlexRIC's E2AP/E42 ASN.1. Discovery must audit every (message, IE) pair in the subscription_flow set and report coverage, as iFinder's DA does with its generated coverage map."
+}

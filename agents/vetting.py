@@ -10,12 +10,68 @@ from __future__ import annotations
 
 import json
 import logging
+from pathlib import Path
 from typing import Any
 
 from .base import BaseAgent, Candidate
 from ..spec_loader import get_procedure_name, get_spec_sections, load_specs
 
 logger = logging.getLogger(__name__)
+
+# Structured procedure-dependency KB (analogue of iFinder's per-protocol procedure JSON).
+DEFAULT_PROC_DEPS = Path(__file__).resolve().parent.parent / "config" / "procedure_deps.json"
+
+
+def load_procedure_deps(path: Path = DEFAULT_PROC_DEPS) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def resolve_procedure(deps: dict, candidate: Candidate) -> tuple[str, dict] | None:
+    """Map a candidate to its procedure entry via trigger_message (direct or alias)
+    or by matching its entry_point/function against the known handler names."""
+    procs = deps.get("procedures", {})
+    aliases = deps.get("aliases", {})
+    # 1) by trigger message, direct then via alias (enum -> canonical key)
+    tm = (candidate.trigger_message or "").strip()
+    if tm in procs:
+        return tm, procs[tm]
+    if tm in aliases and aliases[tm] in procs:
+        return aliases[tm], procs[aliases[tm]]
+    # 2) by handler function. Exact match first across ALL procedures (so a partial
+    # needle can't shadow an exact one); only then fall back to substring.
+    needle = (candidate.entry_point or candidate.function_name or "").strip()
+    if needle:
+        for key, p in procs.items():
+            for h in p.get("trigger_handlers", []):
+                if h["function"] == needle:
+                    return key, p
+        for key, p in procs.items():
+            for h in p.get("trigger_handlers", []):
+                if needle in h["function"]:
+                    return key, p
+    return None
+
+
+def render_dependency_chain(deps: dict, key: str, proc: dict) -> str:
+    """Render the resolved prerequisite chain + handlers-to-check for the prompt."""
+    lines = [f"Procedure: {proc['procedure']} (attacker: {proc.get('attacker','?')})"]
+    prereqs = proc.get("prerequisites", [])
+    if prereqs:
+        lines.append("Prerequisite messages to establish state (in order):")
+        for pr in prereqs:
+            lines.append(f"  {pr['message']} — {pr['reason']}")
+    else:
+        lines.append("Prerequisite messages: none (entry procedure).")
+    lines.append("Handlers to inspect in BOTH directions:")
+    for h in proc.get("trigger_handlers", []):
+        lines.append(f"  [{h['direction']}] {h['function']} — {h['role']}")
+    shared = deps.get("shared_state", {})
+    if shared:
+        lines.append("Shared state: " + "; ".join(f"{k}: {v}" for k, v in shared.items()))
+    return "\n".join(lines)
 
 VETTING_SYSTEM_PROMPT = """\
 You are a security vetting agent for FlexRIC v2.0.0, an open-source \
@@ -108,6 +164,8 @@ class VettingAgent(BaseAgent):
     ):
         super().__init__(name="vetting", source_dir=source_dir, **kwargs)
         self.spec_dir = spec_dir
+        # Structured procedure-dependency KB (prerequisite chains + handlers per procedure).
+        self.proc_deps = load_procedure_deps()
         # Pre-load specs so the cost is paid once, not per-candidate.
         try:
             load_specs(spec_dir)
@@ -131,8 +189,18 @@ class VettingAgent(BaseAgent):
         # with per-candidate spec excerpts.
         candidate_descriptions = []
         spec_blocks: list[str] = []
+        dep_blocks: list[str] = []
 
         for c in candidates:
+            # Resolve the candidate's procedure-dependency chain from the KB.
+            if self.proc_deps:
+                resolved = resolve_procedure(self.proc_deps, c)
+                if resolved:
+                    key, proc = resolved
+                    dep_blocks.append(
+                        f"--- Dependency chain for candidate {c.candidate_id} "
+                        f"({key}) ---\n{render_dependency_chain(self.proc_deps, key, proc)}"
+                    )
             desc = {
                 "candidate_id": c.candidate_id,
                 "pattern_id": c.pattern_id,
@@ -170,6 +238,11 @@ class VettingAgent(BaseAgent):
                 unique_spec_blocks.append(block)
 
         spec_section = "\n\n".join(unique_spec_blocks) if unique_spec_blocks else ""
+        dep_section = (
+            "\n\n".join(dep_blocks)
+            if dep_blocks
+            else "(No procedure-dependency KB match; use the generic chain above.)"
+        )
 
         user_message = f"""\
 ## Source Code Directory
@@ -178,17 +251,13 @@ class VettingAgent(BaseAgent):
 ## Candidates to Vet
 {json.dumps(candidate_descriptions, indent=2)}
 
-## O-RAN Procedure Context
-The FlexRIC subscription flow involves these procedures:
-- E2 Setup: E2 node registers with the RIC, advertising RAN functions
-- E42 Setup: xApp registers with the RIC via the E42 (FlexRIC-private) interface
-- RIC Subscription: xApp requests data from an E2 node via the RIC
-- RIC Indication: E2 node sends data to the RIC for forwarding to xApps
-- RIC Subscription Delete: xApp or RIC removes a subscription
+## Resolved Procedure-Dependency Chains (from the generated KB)
+For each candidate below, the exact prerequisite messages and the handlers you must
+inspect (BOTH request and response directions) are resolved from the procedure
+knowledge base. Walk every prerequisite and check every listed handler before
+concluding a validation is absent.
 
-Each procedure has prerequisite state. For example, a subscription request \
-requires a prior E2 Setup (so the E2 node is known) and a prior E42 Setup \
-(so the xApp is registered).
+{dep_section}
 
 ## O-RAN Specification Excerpts
 The following excerpts from the O-RAN E2AP specification (WG3) and \

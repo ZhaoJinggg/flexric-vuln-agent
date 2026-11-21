@@ -25,7 +25,9 @@ class TokenUsage:
 
     @property
     def estimated_cost_usd(self) -> float:
-        # Pricing for Claude Sonnet 5.5: $2/1M input, $10/1M output
+        # APPROXIMATE only, assuming Sonnet-5.5 rates ($2/1M in, $10/1M out). The
+        # exploitation stage runs a different model (Opus 4.8), so treat this as a
+        # rough order-of-magnitude figure, not an exact bill.
         return (self.input_tokens * 2.0 + self.output_tokens * 10.0) / 1_000_000
 
     def record(self, response: anthropic.types.Message) -> None:
@@ -45,6 +47,7 @@ class Candidate:
     function_name: str
     line_number: int | None = None
     description: str = ""
+    trigger_message: str = ""  # protocol message the candidate is triggered by
     execution_path: list[str] = field(default_factory=list)
     ie_field: str = ""
     missing_validation: str = ""
