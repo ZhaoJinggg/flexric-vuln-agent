@@ -183,7 +183,7 @@ def run_full_pipeline(
     ea = ExploitationAgent(
         source_dir,
         testbed_config=testbed_cfg,
-        model="claude-opus-4-8",
+        model=model,  # use the (cheap by default) pipeline model; was hardcoded Opus
     )
     feasible = [c for c in all_candidates if c.feasible]
     if feasible:
@@ -279,8 +279,9 @@ def main() -> None:
     )
     parser.add_argument(
         "--model",
-        default="claude-sonnet-5-5",
-        help="Claude model to use",
+        default="claude-haiku-5-5",
+        help="Claude model to use (default: claude-haiku-5-5, cheapest; a full run on "
+             "sonnet/opus cost ~$23). Pass claude-sonnet-5-5 for higher quality.",
     )
     parser.add_argument(
         "--output",
