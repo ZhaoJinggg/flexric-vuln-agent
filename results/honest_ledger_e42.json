@@ -1,0 +1,27 @@
+{
+  "n_candidates": 2,
+  "evidence_type_counts": {
+    "real_crash": 2,
+    "state_confirmed_by_oracle": 0,
+    "unconfirmed": 0
+  },
+  "real_crash_ids": [
+    "MIV-003",
+    "MOC-002"
+  ],
+  "distinct_crash_sites": [
+    "map_ric_id.c:227"
+  ],
+  "exact_path_mapped": {
+    "count": 1,
+    "ids": [
+      "MOC-002"
+    ],
+    "site_unmapped_ids": [
+      "MIV-003"
+    ]
+  },
+  "state_confirmed_ids": [],
+  "unconfirmed_ids": [],
+  "note": "real_crash = the RIC genuinely aborted on this candidate's PoC (ground truth from the RIC's own log). distinct_crash_sites are the observed assert sites. exact_path_mapped is the SECONDARY, weaker claim that a crash's site maps to the candidate's recorded site; it is conservative and can be lower than real_crash when discovery recorded an imprecise site. Non-crash confirmations require a quoted RIC log line via LogJudge. No class-mapping, no stdout-string confirmation."
+}

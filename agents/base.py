@@ -59,6 +59,11 @@ class Candidate:
     verdict_type: str = ""  # "crash" | "state_change" | "not_confirmed"
     poc_description: str = ""
     log_evidence: str = ""
+    # Filled by the per-candidate refine loop
+    attempts: int = 0
+    exact_path: bool = False  # crash/evidence maps to THIS candidate's own site
+    crash_site: str = ""      # OBSERVED assert site from the RIC log, e.g. "foo.c:123"
+    refinements: list[str] = field(default_factory=list)
     # Metadata
     matched_cve: str | None = None
     stage_produced: str = ""  # "discovery" | "vetting" | "exploitation"

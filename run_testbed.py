@@ -1,7 +1,11 @@
 """Batch testbed execution: run PoC templates against FlexRIC and update results.
 
-Runs each distinct PoC template once (not per-candidate), then maps crash
-results to candidates based on their pattern and vulnerable code path.
+LEGACY driver, superseded by ``run_testbed_refine.py`` (per-candidate refine loop +
+strict LogJudge oracle). Kept for the class-template smoke runs. It now confirms a
+candidate ONLY on an exact-path (DIRECT_MATCH) crash: a template that crashes at
+another site of the same pattern class is recorded as class-only / NOT confirmed, and
+non-crash signals are never confirmed here. Crash evidence is scanned from the RIC's
+own log only, never the PoC's stdout.
 """
 
 from __future__ import annotations
@@ -71,9 +75,8 @@ def analyze_result(
         return False, "not_confirmed", result.error or "PoC did not execute"
 
     ric_exit = result.ric_exit_code
-    combined_log = "\n".join(filter(None, [result.ric_stdout, result.poc_stdout]))
-
-    crash = detector.check(ric_exit, combined_log)
+    # Scan the RIC's OWN log only. The PoC's stdout is never crash evidence.
+    crash = detector.check(ric_exit, result.ric_stdout or "")
 
     if crash.crashed:
         evidence_parts = [crash.summary]
@@ -81,11 +84,11 @@ def analyze_result(
             evidence_parts.extend(crash.evidence_lines[:5])
         return True, "crash", "\n".join(evidence_parts)
 
-    # For state-change PoCs (unbounded_alloc, residual_state), check PoC output
-    if state_change_poc and result.poc_stdout:
-        poc_out = result.poc_stdout
-        if "CONFIRMED" in poc_out or "without bound" in poc_out or "without cleanup" in poc_out:
-            return True, "state_change", poc_out[:500]
+    # NOTE: non-crash (state-change) confirmation is NOT decided here. A PoC printing
+    # its own status string is never evidence. Non-crash verdicts go through the strict
+    # LogJudge oracle in the per-candidate loop (run_testbed_refine.py); this legacy
+    # class-template driver reports crash-or-not only.
+    _ = state_change_poc  # retained for signature compatibility; intentionally unused
 
     # RIC survived -- check if it was alive
     if ric_exit == 0 or ric_exit is None:
@@ -246,13 +249,15 @@ def main() -> None:
                 confirmed_count += 1
                 print(f"  {cid}: CONFIRMED (direct match via {tpl_name})")
             else:
-                cand["confirmed"] = True
+                # Class-only: the template crashed, but at another site of the same
+                # pattern class, NOT this candidate's exact path. Not a confirmation.
+                # (Was an "indirect confirmation" that inflated the count — removed.)
+                cand["confirmed"] = False
                 cand["log_evidence"] = (
-                    f"[Indirect confirmation via {tpl_name} PoC] "
-                    f"{tpl_evidence}"
+                    f"[class-only: {tpl_name} crashed at another site of this pattern; "
+                    f"not an exact-path confirmation of {cid}] {tpl_evidence}"
                 )
-                confirmed_count += 1
-                print(f"  {cid}: CONFIRMED (indirect via {tpl_name})")
+                print(f"  {cid}: NOT CONFIRMED (class-only via {tpl_name}, not exact path)")
         else:
             cand["confirmed"] = False
             cand["log_evidence"] = (

@@ -1,0 +1,22 @@
+[
+  {
+    "candidate_id": "MIV-003",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \" | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MOC-002",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": true,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \" | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  }
+]

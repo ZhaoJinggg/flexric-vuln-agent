@@ -1,0 +1,15 @@
+[
+  {
+    "candidate_id": "UA-001",
+    "confirmed": false,
+    "verdict_type": "not_confirmed",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 2,
+    "evidence": "budget exhausted; last RIC log tail:\n",
+    "refinements": [
+      "attempt 1: not triggered, revised PoC",
+      "attempt 2: compile error"
+    ]
+  }
+]

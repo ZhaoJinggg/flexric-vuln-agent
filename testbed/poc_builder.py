@@ -1282,25 +1282,27 @@ def get_poc_for_candidate(candidate: dict[str, Any]) -> tuple[str, str, bool, bo
     candidate_id = candidate.get("candidate_id", "")
     verdict_type = candidate.get("verdict_type", "")
 
-    # E42 xApp path: MIV-001 to MIV-004, MIV-006
+    # E42 xApp path: MIV-001 to MIV-004, MIV-006. needs_agent=True so an E2 node is
+    # connected; otherwise the RIC aborts early at the "No global node connected"
+    # assertion before the forged-ID map lookup (map_ric_id.c) is ever reached.
     if candidate_id in ("MIV-001", "MIV-002", "MIV-003", "MIV-004", "MIV-006"):
-        return build_e42_xapp_poc(), "poc_e42_xapp", False, True
+        return build_e42_xapp_poc(), "poc_e42_xapp", True, True
 
     # Duplicate E2 setup: MIV-005
     if candidate_id == "MIV-005":
         return build_duplicate_e2_setup_poc(), "poc_dup_e2", True, True
 
-    # Missing ownership check: E42 path
+    # Missing ownership check: E42 path (needs a connected E2 node, see above)
     if pattern_id == "missing_ownership_check":
-        return build_e42_xapp_poc(), "poc_e42_xapp", False, True
+        return build_e42_xapp_poc(), "poc_e42_xapp", True, True
 
-    # Unbounded allocation
+    # Unbounded allocation (needs a connected E2 node, as above)
     if pattern_id == "unbounded_allocation":
-        return build_unbounded_alloc_poc(), "poc_unbounded", False, True
+        return build_unbounded_alloc_poc(), "poc_unbounded", True, True
 
-    # Residual state
+    # Residual state (needs a connected E2 node, as above)
     if pattern_id == "residual_state":
-        return build_residual_state_poc(), "poc_residual", False, True
+        return build_residual_state_poc(), "poc_residual", True, True
 
     # Unchecked reference
     if pattern_id == "unchecked_reference":
