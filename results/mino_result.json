@@ -1,0 +1,17 @@
+{
+  "cve": "CVE-2026-37233",
+  "control_indications": 645,
+  "test_indications": 24,
+  "window_s": 35,
+  "ric_alive": true,
+  "victim_xapp_aborted": true,
+  "verdict": {
+    "confirmed": true,
+    "victim_rate_control": 18.429,
+    "victim_rate_attack": 0.686,
+    "drop_ratio": 0.963,
+    "reasoning": "victim stream collapsed under the attacker's operation (18.43 -> 0.69 ind/s, 96% lost) while the control stayed steady and the RIC remained alive -> cross-principal interference confirmed"
+  },
+  "note": "Differential non-interference confirmation. Both xApps use legitimate operations; the second principal's unsubscribe removes the victim's subscription (shared RIC Request ID 1, flawed ownership check). Confirmed by the victim's observed indication-rate collapse with the RIC alive -- a state change FlexRIC's logs cannot witness. victim_xapp_aborted is a secondary client-side availability impact.",
+  "_raw": "CONTROL_IND=645\nRIC_ALIVE=1\nTEST_IND=24\nVICTIM_ABORT=1\nWINDOW=35\n"
+}

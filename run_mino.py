@@ -1,0 +1,157 @@
+"""MINO runner: differential non-interference measurement on the live FlexRIC testbed.
+
+Reproduces the CVE-2026-37233 confirmation via the NonInterferenceOracle. Two runs on
+the same stack (nearRT-RIC + one emulated E2 node), both using only legitimate xApp
+operations:
+
+  * CONTROL: one long-lived KPM monitor xApp (the victim). Measures its steady
+    indication count over the window.
+  * TEST: the same victim, plus a short-lived second xApp that subscribes and then
+    unsubscribes early. Measures the victim's indication count over the same window.
+
+Both xApps are assigned RIC Request ID 1 (per-xApp, client-side), so the iApp map must
+disambiguate them by xApp identity. If that ownership check is flawed (37233), the second
+principal's delete removes the victim's subscription: the victim's observable stream
+collapses while the RIC stays alive -- a cross-principal state change that FlexRIC's logs
+cannot witness. The oracle confirms interference only from this differential (control
+steady, test collapsed, RIC alive), reading the victim's real indication rate.
+
+The victim xApp's run duration is read from the env var XAPP_DUR (a one-line, revertible
+test instrumentation of examples/xApp/c/monitor/xapp_kpm_moni.c; backup at *.orig).
+
+Usage (driver runs on Windows; the testbed is in WSL):
+    python -m agent_pipeline.run_mino --victim-dur 35 --wsl-distro Ubuntu-22.04
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+from pathlib import Path
+
+from agent_pipeline.confirmation.noninterference_oracle import NonInterferenceOracle
+
+DEFAULT_OUT = Path(__file__).resolve().parent / "results" / "mino_result.json"
+
+# Bash orchestration run inside WSL. {DUR} is the victim's run length; the second
+# principal is short-lived. INDICATION markers are the victim's per-report prints.
+_SCRIPT = r"""
+F=/home/jacob/src/flexric
+RIC=$F/build/examples/ric/nearRT-RIC
+AG=$F/build/examples/emulator/agent/emu_agent_gnb
+XAPP=$F/build/examples/xApp/c/monitor/xapp_kpm_moni
+clean() {{ for p in nearRT-RIC emu_agent_gnb xapp_kpm_moni; do pkill -9 -x $p 2>/dev/null; done; sleep 1; }}
+
+# ---- CONTROL: victim alone ----
+clean
+$RIC > /tmp/mino_ric_c.log 2>&1 & RP=$!
+sleep 3; $AG > /tmp/mino_ag_c.log 2>&1 & AP=$!
+sleep 4
+XAPP_DUR={DUR} timeout $(({DUR}+20)) $XAPP > /tmp/mino_victim_c.log 2>&1 & VP=$!
+wait $VP; kill -9 $AP $RP 2>/dev/null
+echo "CONTROL_IND=$(grep -cE 'RRU.Prb|UE ID' /tmp/mino_victim_c.log)"
+
+sleep 2
+# ---- TEST: victim + short-lived second principal ----
+clean
+$RIC > /tmp/mino_ric_t.log 2>&1 & RP=$!
+sleep 3; $AG > /tmp/mino_ag_t.log 2>&1 & AP=$!
+sleep 4
+XAPP_DUR={DUR} timeout $(({DUR}+20)) $XAPP > /tmp/mino_victim_t.log 2>&1 & VP=$!
+sleep 2
+XAPP_DUR=2 timeout 20 $XAPP > /tmp/mino_B.log 2>&1 & BP=$!
+wait $BP
+sleep 10
+if kill -0 $RP 2>/dev/null; then echo "RIC_ALIVE=1"; else echo "RIC_ALIVE=0"; fi
+wait $VP 2>/dev/null; kill -9 $AP $RP 2>/dev/null
+echo "TEST_IND=$(grep -cE 'RRU.Prb|UE ID' /tmp/mino_victim_t.log)"
+echo "VICTIM_ABORT=$(grep -cE 'Assertion|Aborted' /tmp/mino_victim_t.log)"
+echo "WINDOW={DUR}"
+"""
+
+
+def run(victim_dur: int, wsl_distro: str) -> dict:
+    script = _SCRIPT.format(DUR=victim_dur)
+    # Write the script to a WSL file and execute it. Backgrounding (& / wait) is
+    # unreliable when WSL bash reads the script from piped stdin (-s), so we run a
+    # real file instead (same approach as testbed/runner.py).
+    subprocess.run(
+        ["wsl", "-d", wsl_distro, "--", "bash", "-c",
+         "cat > /tmp/mino_run.sh && sed -i 's/\\r$//' /tmp/mino_run.sh"],
+        input=script, text=True, encoding="utf-8", errors="replace", timeout=30,
+    )
+    proc = subprocess.run(
+        ["wsl", "-d", wsl_distro, "--", "bash", "/tmp/mino_run.sh"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=400,
+    )
+    out = proc.stdout
+
+    def _int(key: str, default: int = 0) -> int:
+        m = re.search(rf"{key}=(\d+)", out)
+        return int(m.group(1)) if m else default
+
+    control_ind = _int("CONTROL_IND")
+    test_ind = _int("TEST_IND")
+    ric_alive = _int("RIC_ALIVE") == 1
+    victim_abort = _int("VICTIM_ABORT") > 0
+    window = _int("WINDOW", victim_dur)
+
+    oracle = NonInterferenceOracle()
+    verdict = oracle.judge(
+        control_indications=control_ind, control_window_s=window,
+        attack_indications=test_ind, attack_window_s=window, ric_alive=ric_alive,
+    )
+    return {
+        "cve": "CVE-2026-37233",
+        "control_indications": control_ind,
+        "test_indications": test_ind,
+        "window_s": window,
+        "ric_alive": ric_alive,
+        "victim_xapp_aborted": victim_abort,
+        "verdict": {
+            "confirmed": verdict.confirmed,
+            "victim_rate_control": verdict.victim_rate_control,
+            "victim_rate_attack": verdict.victim_rate_attack,
+            "drop_ratio": verdict.drop_ratio,
+            "reasoning": verdict.reasoning,
+        },
+        "note": (
+            "Differential non-interference confirmation. Both xApps use legitimate "
+            "operations; the second principal's unsubscribe removes the victim's "
+            "subscription (shared RIC Request ID 1, flawed ownership check). Confirmed by "
+            "the victim's observed indication-rate collapse with the RIC alive -- a "
+            "state change FlexRIC's logs cannot witness. victim_xapp_aborted is a "
+            "secondary client-side availability impact."
+        ),
+        "_raw": out,
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--victim-dur", type=int, default=35)
+    ap.add_argument("--wsl-distro", default="Ubuntu-22.04")
+    ap.add_argument("--out", default=str(DEFAULT_OUT))
+    args = ap.parse_args()
+
+    result = run(args.victim_dur, args.wsl_distro)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+
+    v = result["verdict"]
+    print("=" * 60)
+    print(f"MINO / CVE-2026-37233 confirmation")
+    print(f"  control: {result['control_indications']} ind | test: {result['test_indications']} ind "
+          f"| window: {result['window_s']}s | RIC alive: {result['ric_alive']}")
+    print(f"  victim rate {v['victim_rate_control']} -> {v['victim_rate_attack']} ind/s "
+          f"({v['drop_ratio']*100:.0f}% drop)")
+    print(f"  CONFIRMED: {v['confirmed']}")
+    print(f"  (victim xApp also aborted: {result['victim_xapp_aborted']})")
+    print(f"  -> {out}")
+
+
+if __name__ == "__main__":
+    main()
