@@ -1443,6 +1443,10 @@ def get_poc_for_candidate(candidate: dict[str, Any]) -> tuple[str, str, bool, bo
     if candidate_id == "MIV-005":
         return build_duplicate_e2_setup_poc(), "poc_dup_e2", True, True
 
+    # Remaining missing_identity_validation candidates (same E42 xApp path)
+    if pattern_id == "missing_identity_validation":
+        return build_e42_xapp_poc(), "poc_e42_xapp", True, True
+
     # Missing ownership check: E42 path (needs a connected E2 node, see above)
     if pattern_id == "missing_ownership_check":
         return build_e42_xapp_poc(), "poc_e42_xapp", True, True
