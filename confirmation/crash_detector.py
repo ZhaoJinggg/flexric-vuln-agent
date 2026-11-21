@@ -106,6 +106,11 @@ class CrashDetector:
                         signal = f"Signal {match.group(1)}"
                     elif label == "assertion":
                         assertion = match.group(1) if match.lastindex else line.strip()
+                        loc_match = re.search(
+                            r"([\w.\-]+\.c):(\d+):\s*\w+:\s*[Aa]ssertion", line
+                        )
+                        if loc_match and location is None:
+                            location = f"{loc_match.group(1)}:{loc_match.group(2)}"
                     elif label in ("segfault", "abort"):
                         signal = label.upper()
 
@@ -137,6 +142,8 @@ class CrashDetector:
                 log_result = self.check_logs(log_text)
                 if log_result.assertion_text:
                     code_result.assertion_text = log_result.assertion_text
+                if log_result.crash_location:
+                    code_result.crash_location = log_result.crash_location
                 if log_result.evidence_lines:
                     code_result.evidence_lines = log_result.evidence_lines
                 return code_result
