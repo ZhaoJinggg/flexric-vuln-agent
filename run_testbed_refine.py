@@ -85,6 +85,11 @@ def main() -> None:
     parser.add_argument("--iterations", type=int, default=3)
     parser.add_argument("--model", default="claude-opus-4-8")
     parser.add_argument("--poc-timeout", type=int, default=15)
+    parser.add_argument(
+        "--poc-mode", choices=["llm", "template", "hybrid"], default="hybrid",
+        help="llm = LLM generates PoCs; template = existing templates; "
+             "hybrid = LLM first, template fallback (default)",
+    )
     args = parser.parse_args()
 
     candidates = _load_candidates(Path(args.candidates))
@@ -104,7 +109,8 @@ def main() -> None:
     measurement_oracle = MeasurementOracle()
     agent_source = args.agent_source or args.source
     ea = ExploitationAgent(
-        source_dir=agent_source, max_refinements=args.iterations, model=args.model
+        source_dir=agent_source, max_refinements=args.iterations, model=args.model,
+        poc_mode=args.poc_mode,
     )
 
     outcomes: list[ExploitOutcome] = []
@@ -120,6 +126,8 @@ def main() -> None:
             f"    -> confirmed={outcome.confirmed} type={outcome.verdict_type} "
             f"exact_path={outcome.exact_path} attempts={outcome.attempts}"
         )
+        if outcome.poc_provenance:
+            print(f"    poc_provenance: {outcome.poc_provenance}")
         if outcome.evidence:
             print(f"    evidence: {outcome.evidence[:160]}")
 
@@ -150,6 +158,10 @@ def main() -> None:
         "state_confirmed_ids": sorted(o.candidate_id for o in state_ok),
         "dos_confirmed_ids": sorted(o.candidate_id for o in dos_ok),
         "unconfirmed_ids": sorted(o.candidate_id for o in unconfirmed),
+        "poc_provenance_counts": {
+            prov: len([o for o in outcomes if o.poc_provenance == prov])
+            for prov in sorted({o.poc_provenance for o in outcomes if o.poc_provenance})
+        },
         "note": (
             "real_crash = RIC aborted (Layer 1 CrashDetector). "
             "state_confirmed = non-crash effect confirmed by log oracle (Layer 2 "
@@ -173,6 +185,7 @@ def main() -> None:
                     "attempts": o.attempts,
                     "evidence": o.evidence,
                     "refinements": o.refinements,
+                    "poc_provenance": o.poc_provenance,
                 }
                 for o in outcomes
             ],
