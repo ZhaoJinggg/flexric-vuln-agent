@@ -1,0 +1,19 @@
+{
+  "cve": "CVE-2024-34034",
+  "type": "dos_unbounded_allocation",
+  "num_connections_requested": 50,
+  "ric_started": true,
+  "ric_alive_after": true,
+  "fd_before": 8,
+  "fd_after": 8,
+  "connections_accepted": 50,
+  "responses_received": 5,
+  "min_xapp_id": 7,
+  "max_xapp_id": 11,
+  "confirmed": true,
+  "partial": false,
+  "poc_output": "@@DOS_START@@\n[dos] Unbounded xApp Allocation test: 50 connections\n[dos] Registered 25/50 xApps...\n[dos] Registered 50/50 xApps...\n[dos] Connected: 50/50\n@@DOS_CONNECTED=50@@\n@@DOS_CONFIRMED@@\n[dos] CONFIRMED: 50/50 connections accepted without rate limit or cap.\n@@DOS_RESPONSES=5@@\n@@DOS_MIN_ID=7@@\n@@DOS_MAX_ID=11@@\n[dos] Sampled xapp_ids: 7 to 11\n@@DOS_END@@",
+  "ric_log_tail": "",
+  "evidence": "iApp accepted 50/50 E42 Setup connections without rate limiting or connection cap. xapp_id range: 7-11 (monotonic=?). RIC alive after flood=True. FDs: 8 -> 8.",
+  "vulnerability": "msg_handler_iapp.c:215 \u2014 generate_setup_response increments xapp_id without bounds check; no rate limit or max-xApp cap."
+}
