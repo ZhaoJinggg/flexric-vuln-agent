@@ -1,14 +1,24 @@
-"""Layer-2 confirmation: a strict, tool-less log oracle (LogJudge).
+"""Confirmation oracles for the pipeline.
 
-Adapted from iFinder's LogJudge (``iFinder_upstream/src/ifinder/agents/oracle.py``).
-A single-turn LLM that reads ONLY the target's runtime log text and decides whether
-it evidences the candidate's non-crash effect (a state change or anomalous behavior).
+Evidence taxonomy (four valid tiers, one excluded):
 
-Two guards make this honest, replacing the earlier stdout-string heuristic that a PoC
-could satisfy just by printing a fixed word:
+  Valid target-side evidence:
+    Layer 1 (CrashDetector): target's exit code / signal (e.g. SIGABRT).
+    Layer 2 (LogJudge, this module): target's own log text, quoted verbatim.
+    Layer 3 (MeasurementOracle): target's protocol responses, captured by the
+        PoC via structured @@-delimited markers. The oracle, not the PoC,
+        makes the confirmation decision.
+    Layer 4 (MINO / NonInterferenceOracle): differential measurement of the
+        target's effect on another client's observable stream.
+
+  NOT evidence:
+    A test program's own status print ("CONFIRMED", "SUCCESS", etc.) is never
+    evidence. Only the target's own behavior counts.
+
+LogJudge implements Layer 2. Two guards make this honest:
   1. The judge must quote a verbatim line from the provided logs as evidence.
-  2. ``judge()`` rejects any confirmed=True verdict whose quoted evidence is not an
-     actual substring of the logs. A test program's own status print is never evidence.
+  2. ``judge()`` rejects any confirmed=True verdict whose quoted evidence is not
+     an actual substring of the logs.
 """
 
 from __future__ import annotations

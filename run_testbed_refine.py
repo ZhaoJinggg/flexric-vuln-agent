@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agent_pipeline.agents.base import Candidate
 from agent_pipeline.agents.exploitation import ExploitationAgent, ExploitOutcome
 from agent_pipeline.agents.oracle import LogJudge
+from agent_pipeline.confirmation.measurement_oracle import MeasurementOracle
 from agent_pipeline.confirmation.crash_detector import CrashDetector
 from agent_pipeline.testbed.runner import TestbedRunner
 
@@ -100,6 +101,7 @@ def main() -> None:
     runner = TestbedRunner(flexric_src=args.source, poc_timeout=args.poc_timeout)
     detector = CrashDetector()
     judge = LogJudge(model=args.model)
+    measurement_oracle = MeasurementOracle()
     agent_source = args.agent_source or args.source
     ea = ExploitationAgent(
         source_dir=agent_source, max_refinements=args.iterations, model=args.model
@@ -110,6 +112,7 @@ def main() -> None:
         print(f"\n[{i}/{len(candidates)}] {cand.candidate_id} ({cand.pattern_id})")
         outcome = ea.exploit_candidate(
             cand, runner=runner, detector=detector, judge=judge,
+            measurement_oracle=measurement_oracle,
             max_iterations=args.iterations,
         )
         outcomes.append(outcome)
@@ -125,38 +128,34 @@ def main() -> None:
     exact = [o for o in crashes if o.exact_path]
     site_unmapped = [o for o in crashes if not o.exact_path]
     state_ok = [o for o in outcomes if o.verdict_type == "state_change" and o.confirmed]
+    dos_ok = [o for o in outcomes if o.verdict_type == "dos" and o.confirmed]
     unconfirmed = [o for o in outcomes if not o.confirmed]
     distinct_sites = sorted({o.crash_site for o in crashes if o.crash_site})
 
     ledger = {
         "n_candidates": len(outcomes),
         "evidence_type_counts": {
-            # PRIMARY, certain: the RIC genuinely aborted on this candidate's PoC.
             "real_crash": len(crashes),
-            # Non-crash effect confirmed by a quoted RIC log line via LogJudge.
             "state_confirmed_by_oracle": len(state_ok),
+            "dos_confirmed_by_measurement": len(dos_ok),
             "unconfirmed": len(unconfirmed),
         },
         "real_crash_ids": sorted(o.candidate_id for o in crashes),
         "distinct_crash_sites": distinct_sites,
-        # SECONDARY, weaker, conservative: does a crash's OBSERVED site map to the
-        # candidate's RECORDED site? Can be < real_crash when discovery recorded an
-        # imprecise site (e.g. "unknown"); such crashes are real but site-unmapped.
         "exact_path_mapped": {
             "count": len(exact),
             "ids": sorted(o.candidate_id for o in exact),
             "site_unmapped_ids": sorted(o.candidate_id for o in site_unmapped),
         },
         "state_confirmed_ids": sorted(o.candidate_id for o in state_ok),
+        "dos_confirmed_ids": sorted(o.candidate_id for o in dos_ok),
         "unconfirmed_ids": sorted(o.candidate_id for o in unconfirmed),
         "note": (
-            "real_crash = the RIC genuinely aborted on this candidate's PoC (ground "
-            "truth from the RIC's own log). distinct_crash_sites are the observed assert "
-            "sites. exact_path_mapped is the SECONDARY, weaker claim that a crash's site "
-            "maps to the candidate's recorded site; it is conservative and can be lower "
-            "than real_crash when discovery recorded an imprecise site. Non-crash "
-            "confirmations require a quoted RIC log line via LogJudge. No class-mapping, "
-            "no stdout-string confirmation."
+            "real_crash = RIC aborted (Layer 1 CrashDetector). "
+            "state_confirmed = non-crash effect confirmed by log oracle (Layer 2 "
+            "LogJudge) or protocol-response measurement (Layer 3 MeasurementOracle). "
+            "dos_confirmed = unbounded resource acceptance confirmed by measurement "
+            "(Layer 3). No PoC self-assessment is evidence."
         ),
     }
 
