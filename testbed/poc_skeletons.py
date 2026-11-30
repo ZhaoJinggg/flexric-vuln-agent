@@ -619,6 +619,8 @@ ATTACK_SPECS: dict[str, str] = {
 
 def get_skeleton(pattern_id: str) -> str:
     """Return the appropriate skeleton template for the given pattern."""
+    from .poc_builder import engine_key
+    pattern_id = engine_key(pattern_id)
     e42_patterns = {
         "missing_identity_validation",
         "missing_ownership_check",
@@ -642,6 +644,8 @@ def get_attack_spec(pattern_id: str) -> str:
 
 def get_protocol_path(pattern_id: str) -> str:
     """Return 'E42' or 'E2' depending on the pattern's protocol path."""
+    from .poc_builder import engine_key
+    pattern_id = engine_key(pattern_id)
     e42_patterns = {
         "missing_identity_validation",
         "missing_ownership_check",
@@ -653,6 +657,8 @@ def get_protocol_path(pattern_id: str) -> str:
 
 def infer_poc_metadata(pattern_id: str) -> tuple[bool, bool]:
     """Return (needs_agent, needs_asn) for a given pattern."""
+    from .poc_builder import engine_key
+    pattern_id = engine_key(pattern_id)
     e42_patterns = {
         "missing_identity_validation",
         "missing_ownership_check",

@@ -41,8 +41,12 @@ class MeasurementOracle:
     """Confirms non-crash CVEs from structured @@-markers in PoC stdout."""
 
     def judge(
-        self, *, pattern_id: str, poc_stdout: str, ric_alive: bool
+        self, *, pattern_id: str, poc_stdout: str, ric_alive: bool,
+        _translate: bool = True
     ) -> MeasurementVerdict:
+        if _translate:
+            from ..testbed.poc_builder import engine_key
+            pattern_id = engine_key(pattern_id)
         method_name = _STRATEGIES.get(pattern_id)
         if method_name is None:
             return MeasurementVerdict(False, "none", "", f"no strategy for {pattern_id}")

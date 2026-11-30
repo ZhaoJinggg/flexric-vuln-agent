@@ -1,78 +1,207 @@
-# Vulnerability detection patterns for FlexRIC Near-RT RIC
-# Adapted from iFinder's implicit-trust-error (iTrue) taxonomy for the RIC context.
-# Each pattern is a triple: <element, dangerous_operation, missing_validation>
-
+# FlexRIC detection patterns — v2 (iFinder strict superset + Class D authorization).
+# id = new pattern id (PA1/PA2/PB1/PB2/PB3/PC1/PD1/PD2/PD3).
+# engine_pattern = downstream PoC/oracle dispatch key (see engine_key() in poc_builder).
+# forward_looking patterns have no confirmable FlexRIC v2.0.0 instance (not counted).
+# Converted from patterns_v2_proposal.yaml.
 patterns:
-  - id: absent_field
-    name: "Absent Field"
-    description: >
-      A mandatory Information Element (IE) is accessed without checking
-      that it is actually present in the decoded message. In ASN.1-decoded
-      E2AP structures the IE pointer may be NULL when the sender omits it.
-    element: "mandatory IE in E2AP/E42 message"
-    dangerous_operation: "dereference or memcpy of IE pointer/value"
-    missing_validation: "NULL / presence check before access"
-    examples:
-      - "Empty RIC-Event-Trigger-Definition in subscription request (CVE-2026-37225)"
-
-  - id: unchecked_reference
-    name: "Unchecked Cross-Reference"
-    description: >
-      A message references an entity (E2 node, subscription, RAN function)
-      by identifier, but the handler uses the identifier without verifying
-      that the referenced entity exists in the RIC's current state.
-    element: "entity reference ID (e2_node_id, ran_func_id, ric_req_id)"
-    dangerous_operation: "lookup / array index / pointer chase using ID"
-    missing_validation: "existence check against RIC state table"
-    examples:
-      - "Subscription request to non-existent E2 node (CVE-2026-37226)"
-      - "Indication with unknown function ID (CVE-2026-37230)"
-      - "Subscription response for unknown request (CVE-2026-37221)"
-
-  - id: missing_identity_validation
-    name: "Missing Identity Validation"
-    description: >
-      The handler accepts a caller-supplied identity (xApp ID, E2 node ID)
-      without verifying it against the authenticated connection or previously
-      negotiated state. Allows identity forgery or impersonation.
-    element: "caller-asserted identity field"
-    dangerous_operation: "use of identity for routing, authorization, or state lookup"
-    missing_validation: "comparison of asserted identity against connection-level identity"
-    examples:
-      - "Forged xApp ID in E42 messages (CVE-2026-37235)"
-
-  - id: missing_ownership_check
-    name: "Missing Ownership Check"
-    description: >
-      A state-modifying operation (delete subscription, modify policy) does
-      not verify that the requesting principal owns the target resource.
-      Enables cross-principal interference.
-    element: "subscription or policy resource identifier"
-    dangerous_operation: "delete / modify of resource"
-    missing_validation: "ownership comparison (requesting xApp == resource owner)"
-    examples:
-      - "Cross-xApp subscription deletion (CVE-2026-37233)"
-
-  - id: unbounded_allocation
-    name: "Unbounded Resource Allocation"
-    description: >
-      The handler allocates resources (subscriptions, connections, buffers)
-      in response to incoming requests without enforcing a per-principal or
-      global limit. Enables resource-exhaustion denial of service.
-    element: "resource allocation request"
-    dangerous_operation: "allocation without capacity or rate check"
-    missing_validation: "per-principal quota or global capacity bound"
-    examples:
-      - "Unlimited subscription requests causing DoS (CVE-2024-34034)"
-
-  - id: residual_state
-    name: "Residual State on Rebind"
-    description: >
-      When a connection or identity binding is replaced (e.g., a new
-      connection for an already-bound xApp ID), the old state (subscriptions,
-      pending indications) is not cleaned up, leaving orphaned resources.
-    element: "connection or identity binding"
-    dangerous_operation: "rebind / replace without cleanup"
-    missing_validation: "cleanup of prior state before rebind"
-    examples:
-      - "One connection bound to multiple IDs, residual state (CVE-2026-37234)"
+- id: PA1
+  name: Malformed Field
+  engine_pattern: ''
+  validation_class: syntactic
+  element: A length/size/count field carried in a protocol message or embedded structure (e.g., IE, TLV,
+    filter)
+  dangerous_operation: Memory or string operations driven by the untrusted length/size (e.g., buffer copy,
+    indexing, or reading a network buffer as a null-terminated string)
+  missing_validation: Validation of the length/size against the actual payload size and buffer capacity
+    before the operation
+  security_impact: Buffer overflow or out-of-bounds read/write, or a fatal error path (assertion failure,
+    panic) -> DoS or other security impact
+  forward_looking: true
+  description: 'Protocol messages or embedded structures (e.g., IE, TLV, filters) carry length/size/count
+    fields that the implementation blindly trusts for memory operations without validating against actual
+    payload size or buffer capacity. This leads to: (1) memory operations with untrusted size causing
+    buffer overflow or OOB read/write, (2) fatal error paths (assertion failure, panic) instead of graceful
+    error handling when length validation fails, (3) string operations assuming null termination on network
+    data causing OOB read. Crafted inputs with malformed length fields can crash the component, leading
+    to DoS or other security impact.'
+  examples:
+  - '(none confirmed in FlexRIC v2.0.0; review target: E2AP IE/ASN.1 length-driven memcpy and string reads)'
+- id: PA2
+  name: Absent Field
+  engine_pattern: absent_field
+  validation_class: syntactic
+  element: A mandatory information element (IE) defined by the protocol specification
+  dangerous_operation: Direct dereference or access of the element (reading its value or indexing into
+    it)
+  missing_validation: Presence check that the mandatory element exists, appears the required number of
+    times, and actually carries the required field values
+  security_impact: Null pointer dereference or out-of-bounds indexing on empty lists -> DoS or other security
+    impact
+  forward_looking: false
+  description: Protocol messages have mandatory information elements (fields) defined by specification.
+    The code directly dereferences the corresponding element without first checking that the mandatory
+    element is actually present, appears the required number of times, and actually carries the mandatory
+    field values required by the protocol specification. In ASN.1-decoded E2AP/E42 structures the IE pointer
+    may be NULL (or the list empty) when the sender omits it. These unchecked accesses can lead to null
+    pointer dereferences or out-of-bounds indexing on empty lists, leading to DoS or other security impact.
+  examples:
+  - 'CVE-2026-37225: empty RIC-Event-Trigger-Definition IE in E42 subscription request dereferenced without
+    presence check (assertion failure / SIGABRT)'
+- id: PB1
+  name: Invalid Value
+  engine_pattern: ''
+  validation_class: semantic
+  element: A syntactically well-formed element whose semantic value may be invalid or out of range (e.g.,
+    unsupported enum/spare value, ID outside valid range, conflicting flag combination)
+  dangerous_operation: Directly using the field value (e.g., as an index, lookup key, or control-flow
+    selector)
+  missing_validation: Semantic/range validation of the value (supported enum, in-range ID, non-conflicting
+    flags) before use
+  security_impact: Assertion failure, panic, null pointer dereference, or out-of-bounds access -> DoS
+    or other security impact
+  forward_looking: true
+  description: 'Protocol messages have syntactically well-formed elements, but the semantic value is invalid
+    or out of range. This includes: (1) unsupported enum values (e.g., spare/reserved values), (2) IDs
+    outside valid range, (3) conflicting flag combinations. The implementation assumes peers send valid
+    values, performs no semantic validation, and directly uses these fields (e.g., as an array index or
+    switch selector). Crafted messages with invalid values can cause assertion failure, panic, null pointer
+    dereference, or out-of-bounds access, leading to DoS or other security impact.'
+  examples:
+  - '(none confirmed in FlexRIC v2.0.0; review target: E2SM/E2AP enum and ID fields used directly as array
+    indices or switch selectors)'
+- id: PB2
+  name: Invalid State
+  engine_pattern: duplicate_e2_node
+  validation_class: semantic
+  element: An incoming message (its version/type/stage) received in the current protocol state
+  dangerous_operation: Dispatching the message into state-dependent handlers that assume preconditions
+    hold (e.g., session must exist, node must not already be registered, transaction must be initialized)
+  missing_validation: State validation that the message is allowed in the current protocol state before
+    it reaches state-dependent handlers
+  security_impact: Crash or unexpected behavior when the assumed preconditions are violated -> DoS or
+    other security impact
+  forward_looking: false
+  description: The protocol state machine does not strictly validate that an incoming message (version/type/stage)
+    is allowed in the current protocol state before passing it to state-dependent handlers. A crafted
+    or out-of-sequence message is dispatched into code that assumes certain preconditions hold (e.g.,
+    "session must exist", "the E2 node is not already registered", "transaction must be initialized").
+    When these assumptions are violated it can cause a crash or unexpected behavior, leading to DoS or
+    other security impact.
+  examples:
+  - 'reg_e2_nodes.c:143 finding (beyond ground truth): a malicious RAN node registers a duplicate E2-node
+    ID; the registration path asserts the node is not already present, so re-registration in the already-registered
+    state trips an assertion crash'
+- id: PB3
+  name: Invalid Reference
+  engine_pattern: unchecked_reference
+  validation_class: semantic
+  element: 'An object reference derived from a message: an object identifier used as a key into an internal
+    table, or a stored object pointer held by an asynchronous callback'
+  dangerous_operation: Dereferencing or operating on the referenced object (table lookup or pointer use)
+  missing_validation: Validation that the referenced object exists, belongs to the current scope, and
+    is still alive before use
+  security_impact: Use-after-free, null pointer dereference, or operations on the wrong entries -> DoS
+    or other security impact
+  forward_looking: false
+  description: Protocol messages carry object identifiers (e2_node_id, ran_func_id, ric_req_id) used as
+    keys into internal tables. Asynchronous callbacks may also store object pointers that become stale
+    when freed. The code does not validate that referenced objects exist, belong to the current scope,
+    and are still alive before use. A crafted message referencing a non-existent or cross-scope object,
+    or a race where an object is freed while a callback holds its pointer, can cause use-after-free, null
+    pointer dereference, or operations on wrong entries, leading to DoS or other security impact.
+  examples:
+  - 'CVE-2026-37226: E42 subscription request references a non-existent E2 node; table lookup returns
+    NULL and is dereferenced (SIGSEGV)'
+  - 'CVE-2026-37221: E2AP subscription response carries a RIC Request ID matching no pending subscription;
+    lookup returns NULL and is dereferenced'
+  - 'CVE-2026-37230: E2AP RIC indication carries an unregistered RAN Function ID; downstream lookup result
+    dereferenced without a NULL check'
+- id: PC1
+  name: Resource Exhaustion
+  engine_pattern: unbounded_allocation
+  validation_class: resource
+  element: A bounded protocol-related resource / object pool with a fixed upper limit (e.g., subscriptions,
+    sessions)
+  dangerous_operation: Allocating the resource on a resource-creating request, and the handling path taken
+    when the limit is reached (e.g., fatal error on count >= MAX, or dereferencing a failed allocation)
+  missing_validation: Availability/capacity handling that treats resource exhaustion as a normal error
+    case (reject with an appropriate error cause) instead of crashing, plus any per-principal quota
+  security_impact: Crash or denial of service when the resource pool is exhausted by resource-creating
+    requests -> DoS or other security impact
+  forward_looking: false
+  description: The component enforces (or should enforce) fixed upper bounds on protocol-related resources
+    (e.g., subscription tables, sessions), but the message-handling path does not correctly treat resource
+    exhaustion as a normal error case. Instead of rejecting the request with an appropriate error cause,
+    the implementation crashes or degrades when a resource limit is hit (e.g., fatal error on count >=
+    MAX, dereferencing a failed allocation), and no per-principal quota bounds how much one caller can
+    consume. An attacker can exhaust these object pools by sending resource-creating protocol requests,
+    leading to DoS or other security impact.
+  examples:
+  - 'CVE-2024-34034: repeated valid E42 subscription requests exhaust the RIC subscription table / memory
+    with no per-xApp quota, causing DoS'
+- id: PD1
+  name: Forged Identity
+  engine_pattern: missing_identity_validation
+  validation_class: authorization
+  element: A caller-asserted identity field (e.g., xApp ID in an E42 setup/message) used as the principal
+  dangerous_operation: Using the asserted identity for routing, authorization, or state lookup as if it
+    were authenticated
+  missing_validation: Comparison of the asserted identity against a connection-level credential or previously
+    negotiated binding (identity authentication)
+  security_impact: Impersonation / misrouting of responses and indications to the wrong principal -> confidentiality/integrity
+    loss or DoS
+  forward_looking: false
+  description: The handler accepts a caller-supplied identity without verifying it against the authenticated
+    connection or previously negotiated state. Because the RIC trusts the asserted principal, a caller
+    can claim any identity. Unlike classes A-C, the field may be perfectly well-formed and in-range; the
+    defect is that WHO sent it is never checked. This enables identity forgery and impersonation, so responses
+    and indications can be misrouted, leading to confidentiality/integrity loss or DoS.
+  examples:
+  - 'CVE-2026-37235: E42 Setup Request xApp ID accepted without any connection-level credential check;
+    any xApp can claim any ID and misroute responses/indications'
+- id: PD2
+  name: Missing Ownership
+  engine_pattern: missing_ownership_check
+  validation_class: authorization
+  element: A target resource identifier (subscription, policy) named in a state-modifying request by a
+    principal that may not own it
+  dangerous_operation: Deleting or modifying the referenced resource on behalf of the requesting principal
+  missing_validation: Ownership comparison that the requesting principal owns the target resource before
+    the state-modifying operation
+  security_impact: 'Cross-principal interference: one principal destroys or alters another principal''s
+    resources -> integrity loss / DoS'
+  forward_looking: false
+  description: A state-modifying operation (delete subscription, modify policy) does not verify that the
+    requesting principal owns the target resource. The reference itself may be valid and alive (so it
+    passes PB3), but the authorization relation between the caller and the target is never checked. This
+    enables cross-principal interference, where one xApp deletes or modifies another xApp's subscription
+    or policy by supplying its identifier, leading to integrity loss or DoS.
+  examples:
+  - 'CVE-2026-37233: E42 subscription delete processed without checking that the requesting xApp owns
+    the target subscription; an xApp can delete another xApp''s subscription by supplying its RIC Request
+    ID'
+- id: PD3
+  name: Residual Binding
+  engine_pattern: residual_state
+  validation_class: authorization
+  element: A connection<->identity binding (the association between an SCTP connection and the principal/identity
+    it carries)
+  dangerous_operation: Reassigning or adding an identity binding on an existing connection (rebind/second
+    setup) without revoking the prior principal's state
+  missing_validation: Validation that a new/changed binding is consistent with (or properly supersedes
+    and cleans up) the existing principal binding, including teardown of the prior identity's subscriptions
+    and pending state
+  security_impact: 'Orphaned cross-principal state: one connection accrues multiple identities and stale
+    resources -> state confusion, resource leak, or interference'
+  forward_looking: false
+  description: When a connection or identity binding is replaced or multiplied (e.g., a second E42 setup
+    with a different ID on the same SCTP association, or a reconnect for an already-bound xApp ID), the
+    RIC binds the new identity without reconciling it against the existing principal binding and without
+    cleaning up the prior identity's subscriptions and pending state. Because the defect is about the
+    integrity of the connection-to-principal binding (not the data carried), it belongs to the authorization
+    class. The result is one connection bound to multiple IDs with orphaned residual state, causing state
+    confusion, resource leaks, or cross-principal interference.
+  examples:
+  - 'CVE-2026-37234: a second E42 setup with a different ID on the same SCTP association binds the new
+    ID without cleaning up subscriptions/state from the prior identity, leaving residual cross-principal
+    state'

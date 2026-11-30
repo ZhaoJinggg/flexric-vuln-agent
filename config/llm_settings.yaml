@@ -1,10 +1,11 @@
 # LLM configuration for the agent pipeline
 
 model:
-  # Claude model to use for all agents.
-  # claude-haiku-5-5 = cheapest (default, for tight budgets); claude-sonnet-5-5 = higher
-  # quality at higher cost. A full run on sonnet/opus cost ~$23; haiku is far cheaper.
-  name: "claude-haiku-5-5"
+  # Claude model to use for all agents. Set to iFinder's experiment model
+  # (claude-opus-4-5-20251101) so our runs match the reference. This is the
+  # most expensive option — a full run is costly; use a cheaper model for
+  # smoke tests by overriding here.
+  name: "claude-opus-4-5-20251101"
   # Max tokens per response
   max_tokens: 8192
 
@@ -16,10 +17,9 @@ agents:
     max_tokens: 8192
   exploitation:
     max_tokens: 8192
-    # Exploitation refine loop. Default to the cheap model to save budget; note crash
-    # confirmations cost ~$0 (crash on attempt 1 = no LLM revise call). Raise to a
-    # stronger model only if the refine quality matters for a specific hard candidate.
-    model: "claude-haiku-5-5"
+    # Exploitation refine loop. Matched to iFinder's experiment model so the
+    # EA runs on the same model as the reference.
+    model: "claude-opus-4-5-20251101"
     # Per-candidate compile->run->confirm->refine attempts (iFinder uses 5).
     max_refine_iterations: 3
     # Seconds a single PoC may run before the testbed harness times it out.

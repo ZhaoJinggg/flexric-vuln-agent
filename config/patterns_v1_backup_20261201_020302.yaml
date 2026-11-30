@@ -1,0 +1,78 @@
+# Vulnerability detection patterns for FlexRIC Near-RT RIC
+# Adapted from iFinder's implicit-trust-error (iTrue) taxonomy for the RIC context.
+# Each pattern is a triple: <element, dangerous_operation, missing_validation>
+
+patterns:
+  - id: absent_field
+    name: "Absent Field"
+    description: >
+      A mandatory Information Element (IE) is accessed without checking
+      that it is actually present in the decoded message. In ASN.1-decoded
+      E2AP structures the IE pointer may be NULL when the sender omits it.
+    element: "mandatory IE in E2AP/E42 message"
+    dangerous_operation: "dereference or memcpy of IE pointer/value"
+    missing_validation: "NULL / presence check before access"
+    examples:
+      - "Empty RIC-Event-Trigger-Definition in subscription request (CVE-2026-37225)"
+
+  - id: unchecked_reference
+    name: "Unchecked Cross-Reference"
+    description: >
+      A message references an entity (E2 node, subscription, RAN function)
+      by identifier, but the handler uses the identifier without verifying
+      that the referenced entity exists in the RIC's current state.
+    element: "entity reference ID (e2_node_id, ran_func_id, ric_req_id)"
+    dangerous_operation: "lookup / array index / pointer chase using ID"
+    missing_validation: "existence check against RIC state table"
+    examples:
+      - "Subscription request to non-existent E2 node (CVE-2026-37226)"
+      - "Indication with unknown function ID (CVE-2026-37230)"
+      - "Subscription response for unknown request (CVE-2026-37221)"
+
+  - id: missing_identity_validation
+    name: "Missing Identity Validation"
+    description: >
+      The handler accepts a caller-supplied identity (xApp ID, E2 node ID)
+      without verifying it against the authenticated connection or previously
+      negotiated state. Allows identity forgery or impersonation.
+    element: "caller-asserted identity field"
+    dangerous_operation: "use of identity for routing, authorization, or state lookup"
+    missing_validation: "comparison of asserted identity against connection-level identity"
+    examples:
+      - "Forged xApp ID in E42 messages (CVE-2026-37235)"
+
+  - id: missing_ownership_check
+    name: "Missing Ownership Check"
+    description: >
+      A state-modifying operation (delete subscription, modify policy) does
+      not verify that the requesting principal owns the target resource.
+      Enables cross-principal interference.
+    element: "subscription or policy resource identifier"
+    dangerous_operation: "delete / modify of resource"
+    missing_validation: "ownership comparison (requesting xApp == resource owner)"
+    examples:
+      - "Cross-xApp subscription deletion (CVE-2026-37233)"
+
+  - id: unbounded_allocation
+    name: "Unbounded Resource Allocation"
+    description: >
+      The handler allocates resources (subscriptions, connections, buffers)
+      in response to incoming requests without enforcing a per-principal or
+      global limit. Enables resource-exhaustion denial of service.
+    element: "resource allocation request"
+    dangerous_operation: "allocation without capacity or rate check"
+    missing_validation: "per-principal quota or global capacity bound"
+    examples:
+      - "Unlimited subscription requests causing DoS (CVE-2024-34034)"
+
+  - id: residual_state
+    name: "Residual State on Rebind"
+    description: >
+      When a connection or identity binding is replaced (e.g., a new
+      connection for an already-bound xApp ID), the old state (subscriptions,
+      pending indications) is not cleaned up, leaving orphaned resources.
+    element: "connection or identity binding"
+    dangerous_operation: "rebind / replace without cleanup"
+    missing_validation: "cleanup of prior state before rebind"
+    examples:
+      - "One connection bound to multiple IDs, residual state (CVE-2026-37234)"

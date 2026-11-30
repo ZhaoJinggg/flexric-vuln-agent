@@ -11,6 +11,19 @@ from typing import Any
 import anthropic
 
 
+# Per-model ($/1M input, $/1M output). Keep in sync with the pricing table.
+# haiku-5-5 is ~20x cheaper than the old flat $2/$10 estimate, which caused large
+# cost overestimates on haiku runs.
+MODEL_PRICING: dict[str, tuple[float, float]] = {
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.0, 10.0),
+    "claude-opus-4-8": (5.0, 25.0),
+    "claude-opus-4-5-20251101": (5.0, 25.0),  # Opus 4.x family rate
+    "claude-opus-5-5": (4.0, 20.0),
+}
+_DEFAULT_PRICING = (2.0, 10.0)  # fall back to Sonnet-ish rates for unknown models
+
+
 @dataclass
 class TokenUsage:
     """Tracks cumulative token usage and cost."""
@@ -18,6 +31,7 @@ class TokenUsage:
     input_tokens: int = 0
     output_tokens: int = 0
     calls: int = 0
+    model: str = ""  # set by the agent so cost uses the right per-model rate
 
     @property
     def total_tokens(self) -> int:
@@ -25,10 +39,8 @@ class TokenUsage:
 
     @property
     def estimated_cost_usd(self) -> float:
-        # APPROXIMATE only, assuming Sonnet-5.5 rates ($2/1M in, $10/1M out). The
-        # exploitation stage runs a different model (Opus 4.8), so treat this as a
-        # rough order-of-magnitude figure, not an exact bill.
-        return (self.input_tokens * 2.0 + self.output_tokens * 10.0) / 1_000_000
+        in_rate, out_rate = MODEL_PRICING.get(self.model, _DEFAULT_PRICING)
+        return (self.input_tokens * in_rate + self.output_tokens * out_rate) / 1_000_000
 
     def record(self, response: anthropic.types.Message) -> None:
         self.input_tokens += response.usage.input_tokens
@@ -237,7 +249,7 @@ class BaseAgent:
         self.max_tokens = max_tokens
         self.source_dir = source_dir
         self.client = anthropic.Anthropic()
-        self.usage = TokenUsage()
+        self.usage = TokenUsage(model=model)
         self._tools = TOOL_DEFINITIONS
         self._tool_dispatch = TOOL_DISPATCH
 
@@ -300,4 +312,123 @@ class BaseAgent:
             messages.append({"role": "user", "content": tool_results})
 
         # Budget exhausted
+        return "[Agent reached maximum tool-use rounds without finishing]"
+
+    def _run_report_loop(
+        self,
+        system_prompt: str,
+        user_message: str,
+        report_tools: list[dict[str, Any]],
+        max_rounds: int = 20,
+    ) -> tuple[list[dict[str, Any]], str]:
+        """Agentic loop where the model submits results by CALLING schema-enforced
+        report tool(s) instead of printing free-text JSON (iFinder's report-tool
+        pattern, via the raw Messages API).
+
+        The read-only exploration tools stay available; whenever the model calls
+        one of ``report_tools`` its ``input`` (validated against the tool's
+        ``input_schema`` by the API) is captured verbatim. Returns
+        ``(collected, final_text)`` where ``collected`` is the list of
+        ``{"tool": name, "input": {...}}`` reports in call order. An empty list
+        means the model reported nothing — callers treat that as unresolved
+        (fail-closed), never as an implicit pass.
+        """
+        tools = list(self._tools) + list(report_tools)
+        report_names = {t["name"] for t in report_tools}
+        collected: list[dict[str, Any]] = []
+        messages: list[dict[str, Any]] = [{"role": "user", "content": user_message}]
+        final_text = ""
+
+        for _ in range(max_rounds):
+            response = self.client.messages.create(
+                model=self.model,
+                max_tokens=self.max_tokens,
+                system=system_prompt,
+                tools=tools,
+                messages=messages,
+            )
+            self.usage.record(response)
+
+            if response.stop_reason == "refusal":
+                print("    [WARNING] Model refused to respond (stop_reason=refusal)")
+                return collected, "[Model declined]"
+
+            tool_use_blocks = [b for b in response.content if b.type == "tool_use"]
+            text_blocks = [b.text for b in response.content if b.type == "text"]
+            if text_blocks:
+                final_text = "\n".join(text_blocks)
+
+            if not tool_use_blocks:
+                break  # model finished
+
+            tool_results = []
+            for tb in tool_use_blocks:
+                if tb.name in report_names:
+                    collected.append({"tool": tb.name, "input": dict(tb.input)})
+                    result_text = "recorded"
+                else:
+                    fn = self._tool_dispatch.get(tb.name)
+                    if fn is None:
+                        result_text = f"[ERROR] Unknown tool: {tb.name}"
+                    else:
+                        try:
+                            result_text = fn(tb.input)
+                        except Exception as exc:  # noqa: BLE001
+                            result_text = f"[ERROR] {exc}"
+                tool_results.append(
+                    {"type": "tool_result", "tool_use_id": tb.id, "content": result_text}
+                )
+
+            messages.append({"role": "assistant", "content": response.content})
+            messages.append({"role": "user", "content": tool_results})
+
+        return collected, final_text
+
+    def _continue_tool_loop(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, Any]],
+        max_rounds: int = 12,
+    ) -> str:
+        """Run the tool-use loop over an EXISTING ``messages`` list, mutating it in
+        place so a multi-round refinement keeps its full conversation history
+        (iFinder ``MultiTurnSession`` semantics via the raw Messages API). The
+        caller appends the new user turn before calling. Returns the final text.
+        """
+        for _ in range(max_rounds):
+            response = self.client.messages.create(
+                model=self.model,
+                max_tokens=self.max_tokens,
+                system=system_prompt,
+                tools=self._tools,
+                messages=messages,
+            )
+            self.usage.record(response)
+
+            if response.stop_reason == "refusal":
+                messages.append({"role": "assistant", "content": response.content})
+                return "[Model declined]"
+
+            tool_use_blocks = [b for b in response.content if b.type == "tool_use"]
+            text_blocks = [b.text for b in response.content if b.type == "text"]
+
+            messages.append({"role": "assistant", "content": response.content})
+            if not tool_use_blocks:
+                return "\n".join(text_blocks)
+
+            tool_results = []
+            for tb in tool_use_blocks:
+                fn = self._tool_dispatch.get(tb.name)
+                if fn is None:
+                    result_text = f"[ERROR] Unknown tool: {tb.name}"
+                else:
+                    try:
+                        result_text = fn(tb.input)
+                    except Exception as exc:  # noqa: BLE001
+                        result_text = f"[ERROR] {exc}"
+                tool_results.append(
+                    {"type": "tool_result", "tool_use_id": tb.id, "content": result_text}
+                )
+            messages.append({"role": "user", "content": tool_results})
+
         return "[Agent reached maximum tool-use rounds without finishing]"

@@ -1423,13 +1423,37 @@ POC_BUILDERS = {
 }
 
 
+# v2 pattern ids (PA1/PA2/PB1/PB2/PB3/PC1/PD1/PD2/PD3) -> downstream engine key.
+# Keeps PoC/oracle/skeleton dispatch working after the catalog switch. Old engine
+# keys map to themselves, so legacy candidate records still resolve.
+ENGINE_MAP = {
+    "PA2": "absent_field",
+    "PB2": "duplicate_e2_node",
+    "PB3": "unchecked_reference",
+    "PC1": "unbounded_allocation",
+    "PD1": "missing_identity_validation",
+    "PD2": "missing_ownership_check",
+    "PD3": "residual_state",
+    "PA1": "",   # forward-looking: no confirmable instance / no engine
+    "PB1": "",
+}
+
+
+def engine_key(pattern_id: str) -> str:
+    """Translate a (possibly v2) pattern id to its downstream engine key.
+
+    Unknown ids (already an engine key, or an old id) map to themselves.
+    """
+    return ENGINE_MAP.get(pattern_id, pattern_id)
+
+
 def get_poc_for_candidate(candidate: dict[str, Any]) -> tuple[str, str, bool, bool]:
     """Select and generate the appropriate PoC for a candidate.
 
     Returns:
         (c_source, poc_name, needs_agent, needs_asn)
     """
-    pattern_id = candidate.get("pattern_id", "")
+    pattern_id = engine_key(candidate.get("pattern_id", ""))
     candidate_id = candidate.get("candidate_id", "")
     verdict_type = candidate.get("verdict_type", "")
 
@@ -1458,6 +1482,10 @@ def get_poc_for_candidate(candidate: dict[str, Any]) -> tuple[str, str, bool, bo
     # Residual state (needs a connected E2 node, as above)
     if pattern_id == "residual_state":
         return build_residual_state_poc(), "poc_residual", True, True
+
+    # Invalid state: duplicate E2-node registration (PB2 / beyond-CVE finding)
+    if pattern_id == "duplicate_e2_node":
+        return build_duplicate_e2_setup_poc(), "poc_dup_e2", True, True
 
     # Unchecked reference
     if pattern_id == "unchecked_reference":

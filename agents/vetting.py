@@ -123,34 +123,82 @@ absent.
    - Does the spec explicitly require the missing check, or is it only \
      a best-practice recommendation?
 
-## Output Format
+## Output Format — call the report tool, do NOT print JSON
 
-For each candidate, output a JSON object:
+Submit each verdict by CALLING the `report_vetting_verdict` tool exactly once per
+candidate (its schema enforces the fields; free-text JSON is not read). After you
+have read the handlers for a candidate, call the tool with:
 - candidate_id: the original ID
-- feasible: true or false
 - verdict: "FEASIBLE" or "INFEASIBLE"
-- procedure: which O-RAN procedure this belongs to
-- prerequisite_handlers_checked: list of objects, each with:
-    - message: the prerequisite message name
-    - handler: the handler function checked
-    - file: file containing the handler
-    - validation_found: true/false
-    - detail: what was found or not found
-- prerequisite_messages: ordered list of messages that must precede the trigger
-- rationale: detailed explanation of why the candidate is feasible or not
-- spec_basis: which spec section(s) and requirement ID(s) support your conclusion
-- rejection_reason: (if infeasible) specific reason for rejection
-- expanded_context: list of additional functions/files examined
+- rationale: why, citing the handlers (and directions) you actually read
+- rejection_reason: REQUIRED when INFEASIBLE — the specific reason
+- prerequisite_messages: ordered setup messages (FEASIBLE candidates only)
+- spec_basis: spec section(s)/requirement ID(s) supporting the verdict, if any
 
-## Recall-Oriented Default
+Report a verdict for EVERY candidate. A candidate you do not report is treated as
+unresolved and excluded — so do not skip any.
 
-When code evidence is ambiguous or you cannot fully resolve whether the \
-validation exists, mark the candidate as FEASIBLE and note the uncertainty \
-in the rationale. It is better to pass an uncertain candidate to the \
-Exploitation Agent for runtime verification than to silently discard a \
-real vulnerability. Only mark as INFEASIBLE when you have clear evidence \
-that the validation IS performed somewhere in the procedure chain.
+## Balanced Decision Rule
+
+Decide FEASIBLE vs INFEASIBLE symmetrically. Your job is to FILTER OUT false \
+positives, not to pass everything through: a Vetting stage that never rejects \
+anything adds no precision over raw Discovery. After reading BOTH directions of \
+every handler on the reachable path, apply this rule.
+
+Mark **INFEASIBLE** (and fill a specific rejection_reason) when ANY of these holds:
+  - A prerequisite or prior handler already performs the missing validation \
+    (the check lives upstream on the reachable path); OR
+  - The dangerous operation is NOT reachable from an attacker-controlled message \
+    along a live code path (e.g. the field is populated internally, or the path \
+    is gated by an earlier check the attacker cannot satisfy); OR
+  - The protocol/codec constrains the field so the attacker cannot drive it to \
+    the dangerous value (e.g. a mandatory, strongly-typed IE the decoder rejects \
+    before the handler runs); OR
+  - For an E42 (no-spec) candidate, there is no concrete attacker-controlled path \
+    from an xApp-originated message to the sink — reason from the code, not from \
+    a spec.
+
+Mark **FEASIBLE** only when the missing validation is absent across ALL reachable \
+handlers (both directions) AND the sink is reachable from an attacker-controlled \
+field on a live path. For FEASIBLE candidates, record the ordered prerequisite \
+messages the Exploitation Agent must send first.
+
+**Tie-breaker:** if after reading both directions you are still genuinely 50/50, \
+prefer INFEASIBLE and state exactly which evidence is missing — an unfiltered \
+candidate costs a wasted Exploitation run and inflates the false-positive rate. \
+But do NOT reject a candidate whose sink is plainly reachable from an attacker \
+message merely because you are unsure: reachability from attacker input is the \
+deciding test, and a clearly-reachable missing check stays FEASIBLE.
 """
+
+
+# Schema-enforced verdict submission (iFinder report-tool pattern via Messages API).
+REPORT_VETTING_TOOL = {
+    "name": "report_vetting_verdict",
+    "description": (
+        "Submit the vetting verdict for ONE candidate. Call exactly once per "
+        "candidate, after reading both directions of every reachable handler. "
+        "FEASIBLE = the missing validation is absent on a live attacker-reachable "
+        "path; INFEASIBLE = validated upstream, sink not reachable from attacker "
+        "input, or protocol-constrained (then rejection_reason is required)."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "candidate_id": {"type": "string", "description": "The candidate's original ID."},
+            "verdict": {"type": "string", "enum": ["FEASIBLE", "INFEASIBLE"]},
+            "rationale": {"type": "string",
+                          "description": "Why, citing the handlers/directions you read."},
+            "rejection_reason": {"type": "string",
+                                 "description": "Required when INFEASIBLE."},
+            "prerequisite_messages": {"type": "array", "items": {"type": "string"},
+                                      "description": "Ordered setup messages (FEASIBLE only)."},
+            "spec_basis": {"type": "string",
+                           "description": "Spec section(s)/requirement ID(s), if any."},
+        },
+        "required": ["candidate_id", "verdict", "rationale"],
+    },
+}
 
 
 class VettingAgent(BaseAgent):
@@ -185,8 +233,39 @@ class VettingAgent(BaseAgent):
         if not candidates:
             return candidates
 
-        # Build a description of all candidates for the vetting prompt,
-        # with per-candidate spec excerpts.
+        # Vet in small batches (iFinder vets per pattern×target, not all at once):
+        # one 28-candidate prompt made the model exhaust its tool-round budget on
+        # source reading before it ever reported a verdict. 5/batch stays small
+        # enough to finish AND report every candidate.
+        batch_size = 5
+        all_collected: list[dict[str, Any]] = []
+        n = len(candidates)
+        for i in range(0, n, batch_size):
+            batch = candidates[i : i + batch_size]
+            print(f"  Vetting batch {i // batch_size + 1}: "
+                  f"candidates {i + 1}-{min(i + batch_size, n)} of {n}")
+            collected, _ = self._run_report_loop(
+                system_prompt=VETTING_SYSTEM_PROMPT,
+                user_message=self._build_vetting_prompt(batch),
+                report_tools=[REPORT_VETTING_TOOL],
+                max_rounds=20,
+            )
+            all_collected.extend(collected)
+
+        stats = self._apply_vetting_reports(candidates, all_collected)
+        logger.info(
+            "Vetting verdicts: %d feasible, %d infeasible, %d unresolved (of %d)",
+            stats["feasible"], stats["infeasible"], stats["unresolved"], len(candidates),
+        )
+        print(
+            f"  Vetting verdicts: {stats['feasible']} feasible / "
+            f"{stats['infeasible']} infeasible / {stats['unresolved']} unresolved "
+            f"(of {len(candidates)})"
+        )
+        return candidates
+
+    def _build_vetting_prompt(self, candidates: list[Candidate]) -> str:
+        """Build the vetting user prompt for one batch of candidates."""
         candidate_descriptions = []
         spec_blocks: list[str] = []
         dep_blocks: list[str] = []
@@ -278,48 +357,120 @@ For each candidate:
    validation happens elsewhere.
 4. For E42-path candidates, note that E42 is FlexRIC-private and has no \
    O-RAN normative spec -- evaluate against secure coding practices only.
-Report your findings as a JSON array.
+Submit each verdict by calling `report_vetting_verdict` (once per candidate). Do
+NOT print a JSON array — only tool calls are recorded.
 """
+        return user_message
 
-        response_text = self._run_tool_loop(
-            system_prompt=VETTING_SYSTEM_PROMPT,
-            user_message=user_message,
-            max_rounds=20,
-        )
+    def _apply_vetting_reports(
+        self, candidates: list[Candidate], collected: list[dict[str, Any]]
+    ) -> dict[str, int]:
+        """Map schema-enforced verdicts from ``report_vetting_verdict`` calls onto
+        candidates. FAIL-CLOSED: a candidate with no reported verdict is left
+        UNRESOLVED (``feasible=None``) and excluded downstream, never passed through.
+        Returns {"feasible", "infeasible", "unresolved"} counts.
+        """
+        by_id: dict[str, dict] = {}
+        for rec in collected:
+            if rec.get("tool") == "report_vetting_verdict":
+                inp = rec.get("input", {})
+                cid = inp.get("candidate_id")
+                if cid:
+                    by_id[cid] = inp  # last report wins
 
-        # Parse vetting results
-        self._apply_vetting_results(candidates, response_text)
-        return candidates
+        for c in candidates:
+            inp = by_id.get(c.candidate_id)
+            if inp is None:
+                c.feasible = None
+                c.vetting_rationale = (
+                    "UNRESOLVED: no vetting verdict was reported for this candidate; "
+                    "excluded from the feasible set pending re-vet (fail-closed)."
+                )
+                continue
+            verdict = str(inp.get("verdict", "")).strip().upper()
+            c.feasible = True if verdict == "FEASIBLE" else (
+                False if verdict == "INFEASIBLE" else None
+            )
+            rationale = inp.get("rationale", "")
+            if c.feasible is False and inp.get("rejection_reason"):
+                rationale += f"\n[Rejected: {inp['rejection_reason']}]"
+            if inp.get("spec_basis"):
+                rationale += f"\n[Spec basis: {inp['spec_basis']}]"
+            if c.feasible is None:
+                rationale += "\n[UNRESOLVED: unrecognized verdict — fail-closed]"
+            c.vetting_rationale = rationale
+
+        stats = {"feasible": 0, "infeasible": 0, "unresolved": 0}
+        for c in candidates:
+            if c.feasible is True:
+                stats["feasible"] += 1
+            elif c.feasible is False:
+                stats["infeasible"] += 1
+            else:
+                stats["unresolved"] += 1
+        return stats
 
     def _apply_vetting_results(
         self, candidates: list[Candidate], response_text: str
-    ) -> None:
-        """Parse the vetting response and update candidate objects."""
+    ) -> dict[str, int]:
+        """Parse the vetting response and update candidate feasibility.
+
+        FAIL-CLOSED: a candidate the model did not clearly rule on (no record,
+        or an unrecognized verdict) is left UNRESOLVED (``feasible=None``) and so
+        is excluded from the feasible set downstream, rather than silently passed
+        through as feasible. The verdict is taken from the ``verdict`` enum first
+        (FEASIBLE/INFEASIBLE), falling back to a boolean ``feasible`` field.
+        Returns {"feasible", "infeasible", "unresolved"} counts.
+        """
         import re
 
+        def _coerce(rec: dict) -> bool | None:
+            verdict = str(rec.get("verdict", "")).strip().upper()
+            if verdict == "FEASIBLE":
+                return True
+            if verdict == "INFEASIBLE":
+                return False
+            f = rec.get("feasible", None)
+            return f if isinstance(f, bool) else None
+
+        result_map: dict[str, dict] = {}
         json_match = re.search(r"\[[\s\S]*\]", response_text)
         if json_match:
             try:
-                results = json.loads(json_match.group())
-                result_map = {r["candidate_id"]: r for r in results}
-                for c in candidates:
-                    if c.candidate_id in result_map:
-                        r = result_map[c.candidate_id]
-                        c.feasible = r.get("feasible", None)
-                        rationale = r.get("rationale", "")
-                        spec_basis = r.get("spec_basis", "")
-                        if spec_basis:
-                            rationale += f"\n[Spec basis: {spec_basis}]"
-                        c.vetting_rationale = rationale
-                return
-            except (json.JSONDecodeError, KeyError):
-                pass
+                parsed = json.loads(json_match.group())
+                for rec in parsed if isinstance(parsed, list) else []:
+                    if isinstance(rec, dict) and "candidate_id" in rec:
+                        result_map[rec["candidate_id"]] = rec
+            except json.JSONDecodeError:
+                result_map = {}
 
-        # Fallback: mark all as feasible if parsing failed
         for c in candidates:
-            if c.feasible is None:
-                c.feasible = True
+            rec = result_map.get(c.candidate_id)
+            if rec is None:
+                # Fail-closed: no parsable verdict -> leave unresolved, do not pass.
+                c.feasible = None
                 c.vetting_rationale = (
-                    "Vetting response could not be parsed; "
-                    "conservatively marking as feasible."
+                    "UNRESOLVED: no parsable vetting verdict for this candidate; "
+                    "excluded from the feasible set pending re-vet (fail-closed)."
                 )
+                continue
+            c.feasible = _coerce(rec)
+            rationale = rec.get("rationale", "")
+            if c.feasible is False and rec.get("rejection_reason"):
+                rationale += f"\n[Rejected: {rec['rejection_reason']}]"
+            spec_basis = rec.get("spec_basis", "")
+            if spec_basis:
+                rationale += f"\n[Spec basis: {spec_basis}]"
+            if c.feasible is None:
+                rationale += "\n[UNRESOLVED: verdict missing/unrecognized — fail-closed]"
+            c.vetting_rationale = rationale
+
+        stats = {"feasible": 0, "infeasible": 0, "unresolved": 0}
+        for c in candidates:
+            if c.feasible is True:
+                stats["feasible"] += 1
+            elif c.feasible is False:
+                stats["infeasible"] += 1
+            else:
+                stats["unresolved"] += 1
+        return stats

@@ -104,9 +104,11 @@ def _match_candidate_to_cve(
     Matching heuristic: same pattern_id AND overlapping entry_point or
     function_name. This is conservative; manual review is the final arbiter.
     """
+    from ..testbed.poc_builder import engine_key
+    cand_engine = engine_key(candidate.pattern_id)
     for cve in ground_truth:
-        # Check pattern match
-        if candidate.pattern_id == cve.get("pattern"):
+        # Check pattern match (via engine key so v2 ids line up with ground_truth)
+        if cand_engine == engine_key(cve.get("pattern", "")):
             # Check entry-point overlap
             cve_entry = cve.get("entry_point", "")
             if (
@@ -328,8 +330,10 @@ Be thorough but precise.
         matched_cves: set[str] = set()
 
         for c in candidates:
-            # Only count feasible candidates (or all if no vetting)
-            if c.feasible is False:
+            # Count only candidates the pipeline actually PASSED to exploitation.
+            # Exclude both rejected (feasible is False) and unresolved (None) so a
+            # fail-closed/unresolved verdict never inflates TP/FP.
+            if not c.feasible:
                 continue
             cve_match = _match_candidate_to_cve(c, self.ground_truth)
             if cve_match:

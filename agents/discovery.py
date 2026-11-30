@@ -9,12 +9,15 @@ Implements iFinder's Discovery Agent (DA) adapted for the RIC:
 from __future__ import annotations
 
 import json
+import logging
 import re
 import uuid
 from pathlib import Path
 from typing import Any
 
 from .base import BaseAgent, Candidate
+
+logger = logging.getLogger(__name__)
 
 # Generated message x IE catalog (produced by schema/gen_catalog.py from FlexRIC's
 # E2AP/E42 ASN.1). This is the coverage map the DA must audit, replacing reliance on
@@ -157,6 +160,53 @@ hallucinate file contents. Use absolute paths.
 """
 
 
+# Schema-enforced reporting (iFinder report-tool pattern via Messages API).
+REPORT_CANDIDATE_TOOL = {
+    "name": "report_candidate",
+    "description": (
+        "Report ONE candidate found for this pattern. Call once per distinct "
+        "finding, after you have read the sink and traced it back to an entry point."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "candidate_id": {"type": "string", "description": "Short unique ID you assign."},
+            "entry_point": {"type": "string", "description": "Message-handler entry-point function."},
+            "file_path": {"type": "string", "description": "Absolute path of the file with the sink."},
+            "function_name": {"type": "string", "description": "Function containing the sink."},
+            "line_number": {"type": "integer"},
+            "trigger_message": {"type": "string", "description": "Protocol message that triggers it."},
+            "ie_field": {"type": "string"},
+            "missing_validation": {"type": "string", "description": "The check that is absent."},
+            "call_chain": {"type": "array", "items": {"type": "string"}},
+            "attacker": {"type": "string", "description": "xApp or RAN node."},
+            "protocol_path": {"type": "string", "description": "E2AP or E42."},
+            "severity": {"type": "string"},
+            "description": {"type": "string", "description": "What the issue is and why reachable."},
+        },
+        "required": ["candidate_id", "entry_point", "file_path", "function_name", "description"],
+    },
+}
+
+REPORT_COVERAGE_TOOL = {
+    "name": "report_coverage",
+    "description": (
+        "Report which (message, IE) pairs you audited for this pattern. Call ONCE "
+        "at the end of your analysis."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "audited": {"type": "array", "items": {"type": "array", "items": {"type": "string"}},
+                        "description": "[[message, ie], ...] pairs you examined."},
+            "skipped": {"type": "array", "items": {"type": "array", "items": {"type": "string"}},
+                        "description": "[[message, ie, reason], ...] pairs you skipped."},
+        },
+        "required": ["audited"],
+    },
+}
+
+
 class DiscoveryAgent(BaseAgent):
     """Applies vulnerability patterns to FlexRIC source via backward analysis."""
 
@@ -199,9 +249,8 @@ class DiscoveryAgent(BaseAgent):
                 f"{coverage_map_text(self.catalog)}\n"
             )
             coverage_instr = (
-                '\nAlso output a "coverage" object: {"audited": [[message, ie], ...], '
-                '"skipped": [[message, ie, reason], ...]} listing which (message, IE) '
-                "pairs from the coverage map you examined for this pattern."
+                "\nAlso call `report_coverage` ONCE with the (message, IE) pairs you "
+                "audited and skipped for this pattern."
             )
 
         user_message = f"""\
@@ -226,28 +275,90 @@ Start by locating code that matches the dangerous operation, then trace \
 backward to the entry points. Check whether the required validation exists \
 anywhere along the path.{coverage_instr}
 
-## Required Output (do this last, always)
-After your analysis, your response MUST end with a single ```json code block \
-containing a JSON ARRAY of all candidate objects (the schema above). This array is \
-REQUIRED on every run even if you also write explanation, and even if it is empty \
-(output []). Do not describe candidates only in prose -- every candidate you found \
-must appear as an object in that JSON array.
+## Required Output — call the report tool (do NOT print JSON)
+Report EVERY candidate you find by CALLING `report_candidate` (once per finding);
+its schema enforces the fields. Do not describe candidates only in prose and do not
+print a JSON array — only `report_candidate` calls are recorded. If you find none,
+make no `report_candidate` call.
 
 Begin your analysis now. Use the tools to read and search the source code.
 """
 
-        # Run the tool-use loop
-        response_text = self._run_tool_loop(
+        report_tools = [REPORT_CANDIDATE_TOOL]
+        if self.catalog:
+            report_tools.append(REPORT_COVERAGE_TOOL)
+
+        collected, final_text = self._run_report_loop(
             system_prompt=DISCOVERY_SYSTEM_PROMPT,
             user_message=user_message,
+            report_tools=report_tools,
             max_rounds=25,
         )
 
         if self.catalog:
-            self._record_coverage(response_text, pattern["id"])
+            self._record_coverage_from_reports(collected, pattern["id"])
 
-        # Parse candidates from the response
-        return self._parse_candidates(response_text, pattern)
+        candidates = self._candidates_from_reports(collected, pattern)
+        # Robustness fallback (logged): if the model reported nothing via the tool
+        # but left a free-text array, salvage it rather than silently losing recall.
+        if not candidates:
+            salvaged = self._parse_candidates(final_text, pattern)
+            if salvaged:
+                logger.warning(
+                    "Discovery[%s]: no report_candidate calls; salvaged %d from free text",
+                    pattern["id"], len(salvaged),
+                )
+            candidates = salvaged
+        return candidates
+
+    def _candidates_from_reports(
+        self, collected: list[dict[str, Any]], pattern: dict[str, Any]
+    ) -> list[Candidate]:
+        """Build Candidate objects from schema-enforced report_candidate calls."""
+        candidates: list[Candidate] = []
+        for rec in collected:
+            if rec.get("tool") != "report_candidate":
+                continue
+            item = rec.get("input", {})
+            candidates.append(Candidate(
+                candidate_id=item.get("candidate_id") or str(uuid.uuid4())[:8],
+                pattern_id=pattern["id"],
+                entry_point=item.get("entry_point", ""),
+                file_path=item.get("file_path", ""),
+                function_name=item.get("function_name", ""),
+                line_number=item.get("line_number"),
+                description=item.get("description", ""),
+                trigger_message=item.get("trigger_message", ""),
+                execution_path=item.get("call_chain", []),
+                ie_field=item.get("ie_field", ""),
+                missing_validation=item.get("missing_validation", ""),
+                severity=item.get("severity", ""),
+                attacker=item.get("attacker", ""),
+                protocol_path=item.get("protocol_path", ""),
+                stage_produced="discovery",
+            ))
+        return candidates
+
+    def _record_coverage_from_reports(
+        self, collected: list[dict[str, Any]], pattern_id: str
+    ) -> None:
+        """Score coverage from the report_coverage call (if any)."""
+        audited: list = []
+        for rec in collected:
+            if rec.get("tool") == "report_coverage":
+                audited = rec.get("input", {}).get("audited", []) or []
+                break
+        total = len(catalog_audit_pairs(self.catalog))
+        audited_set = {
+            (a[0], a[1]) for a in audited
+            if isinstance(a, (list, tuple)) and len(a) >= 2
+        }
+        self.coverage_reports.append({
+            "pattern_id": pattern_id,
+            "audited_pairs": len(audited_set),
+            "total_pairs": total,
+            "coverage_fraction": round(len(audited_set) / total, 3) if total else 0.0,
+        })
 
     def _record_coverage(self, response_text: str, pattern_id: str) -> None:
         """Extract the agent's coverage report and score it against the catalog."""
