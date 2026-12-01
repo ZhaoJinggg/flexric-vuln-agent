@@ -72,18 +72,37 @@ echo "WINDOW={DUR}"
 """
 
 
+def _in_wsl() -> bool:
+    """True when this process is already inside a WSL/Linux shell (so there is no `wsl`
+    command to call and we should run bash directly)."""
+    import shutil
+    try:
+        if "microsoft" in open("/proc/version").read().lower():
+            return True
+    except Exception:
+        pass
+    return shutil.which("wsl") is None
+
+
+def _bash_prefix(wsl_distro: str) -> list[str]:
+    """Command prefix to reach a bash shell on the testbed: direct when already inside
+    WSL, via `wsl -d <distro>` when driving from Windows."""
+    return [] if _in_wsl() else ["wsl", "-d", wsl_distro, "--"]
+
+
 def run(victim_dur: int, wsl_distro: str) -> dict:
     script = _SCRIPT.format(DUR=victim_dur)
-    # Write the script to a WSL file and execute it. Backgrounding (& / wait) is
-    # unreliable when WSL bash reads the script from piped stdin (-s), so we run a
-    # real file instead (same approach as testbed/runner.py).
+    # Write the script to a file and execute it. Backgrounding (& / wait) is unreliable
+    # when bash reads the script from piped stdin (-s), so we run a real file instead
+    # (same approach as testbed/runner.py). Works both from Windows (via `wsl`) and from
+    # inside WSL (direct bash) -- see _bash_prefix.
+    pre = _bash_prefix(wsl_distro)
     subprocess.run(
-        ["wsl", "-d", wsl_distro, "--", "bash", "-c",
-         "cat > /tmp/mino_run.sh && sed -i 's/\\r$//' /tmp/mino_run.sh"],
+        pre + ["bash", "-c", "cat > /tmp/mino_run.sh && sed -i 's/\\r$//' /tmp/mino_run.sh"],
         input=script, text=True, encoding="utf-8", errors="replace", timeout=30,
     )
     proc = subprocess.run(
-        ["wsl", "-d", wsl_distro, "--", "bash", "/tmp/mino_run.sh"],
+        pre + ["bash", "/tmp/mino_run.sh"],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=400,
     )
     out = proc.stdout
