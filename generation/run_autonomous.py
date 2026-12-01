@@ -77,7 +77,7 @@ def _load_candidates(candidate_ids: list[str] | None = None) -> list:
 def run(
     candidate_ids: list[str] | None = None,
     budget: int = 5,
-    model: str = "claude-sonnet-5-5",
+    model: str = "claude-opus-4-5",
     out_path: str | None = None,
     mino_victim_dur: int = 20,
 ) -> dict[str, Any]:
@@ -204,7 +204,7 @@ def main():
     parser.add_argument(
         "--model",
         type=str,
-        default="claude-sonnet-5-5",
+        default="claude-opus-4-5",
         help="Model for LLM scenario generation",
     )
     parser.add_argument("--out", type=str, default=None, help="Output JSON path")

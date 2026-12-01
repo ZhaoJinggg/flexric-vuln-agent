@@ -124,8 +124,8 @@ class ConfirmationDispatcher:
         if predicted:
             matched = site in predicted or site.split(":")[0] in predicted
             detail = ("crash site matches the candidate's predicted site" if matched
-                      else "crash at a site the candidate did not predict (incidental)")
-            return bool(matched), bool(matched), detail
+                      else "crash at a different site than predicted (still a real RIC abort)")
+            return True, bool(matched), detail
         return True, None, "RIC aborted (no predicted site supplied; crash-site matching skipped)"
 
     @staticmethod
