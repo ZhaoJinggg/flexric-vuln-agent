@@ -1,8 +1,8 @@
 """ScenarioGenerator — the model-facing seam that fills a ScenarioSpec (design B §4, §10).
 
 Design principle (§2): *generation = model; confirmation = orchestrator.* The generator
-only PROPOSES and REFINES a bounded, parameterized scenario; it never judges a verdict
-and never emits concrete attack content.
+PROPOSES and REFINES scenarios (including C attack code for structural PoC variation);
+it never judges a verdict — confirmation is always the orchestrator's job.
 
 This module ships:
   * ``ScenarioGenerator`` — the abstract interface a real (LLM-backed) generator implements.

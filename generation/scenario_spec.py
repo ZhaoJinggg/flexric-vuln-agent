@@ -5,13 +5,10 @@ they are set up, and the ordered sequence under test, plus the target that defin
 "reached" means for a candidate. It is the INPUT the orchestrator-side confirmation
 dispatcher consumes instead of a hand-written harness.
 
-SAFETY / SCOPE (scaffolding build, 2026-12-01):
-    This module carries NO concrete attack content. Every primitive parameter is an
-    abstract placeholder (see ``PLACEHOLDER``). The action space is a fixed, bounded
-    library of protocol-structure names (Setup / Subscription / Indication / Control)
-    and lifecycle verbs — never message bytes, forged values, or exploit payloads. A
-    real generator fills real values later, gated behind Defense Access (design §9/§11).
-    Nothing here is executable against a live target.
+The spec carries parameterized primitives (protocol-structure names, numeric knobs)
+    and, in full-generation mode, LLM-authored C attack code attached to trigger params
+    (``c_attack_function`` / ``c_attack_call`` / ``c_full_source``). The runner compiles
+    these into executable PoCs against the local testbed.
 """
 
 from __future__ import annotations
@@ -20,8 +17,7 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any
 
-# Sentinel used wherever a real generator would place a concrete value. Keeping this
-# explicit makes it obvious in any dump that the scaffolding holds no real payload.
+# Sentinel used by the mock generator in place of concrete values.
 PLACEHOLDER = "<PLACEHOLDER>"
 
 
@@ -58,9 +54,10 @@ class Actor:
 class PrimitiveCall:
     """One parameterized B-primitive call (design §4).
 
-    ``params`` holds ABSTRACT parameters only (placeholders / protocol-structure names),
-    never concrete message content. The real scenario runner resolves these into testbed
-    actions behind the existing ``TestbedRunner`` — that resolution is out of scope here.
+    ``params`` holds protocol-level parameters (message type, field values, numeric knobs)
+    and, in full-generation mode, LLM-authored C code (``c_attack_function``,
+    ``c_attack_call``, or ``c_full_source``). The runner resolves these into testbed
+    actions via ``TestbedRunner``.
     """
 
     kind: str  # a PrimitiveKind value
