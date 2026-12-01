@@ -89,29 +89,31 @@ class ConfirmationDispatcher:
                                       need_agent=need_agent, needs_asn=needs_asn)
         return res
 
-    # ---- Layer 1/2: crash -------------------------------------------------------------
+    # ---- Layer 1/2: crash (iFinder-faithful agentic EA) -------------------------------
     def _confirm_crash(self, candidate: Candidate) -> ConfirmationVerdict:
-        from .crash_detector import CrashDetector
-        from ..agents.oracle import LogJudge
-        res = self._run_starter(candidate)
-        ric_log = res.ric_stdout or ""
-        det = CrashDetector()
-        crashed = det.check_exit_code(res.ric_exit_code).crashed if res.ric_exit_code is not None else False
-        crashed = crashed or det.check_logs(ric_log).crashed
-        site = _crash_site_from_log(ric_log)
-        if crashed and site:
-            pred = _predicted_sites(candidate)
-            confirmed, matched, detail = self._match_crash_site(site, pred)
+        """Delegate to the agentic EA: the MODEL writes and iteratively rewrites the PoC,
+        the orchestrator runs each attempt on a fresh RIC and confirms from the RIC's own
+        output (Layer 1 crash + crash-site match, then Layer 2 single-turn LogJudge). This
+        replaces the old single-template-once run so each candidate gets its own
+        model-authored, refined PoC — never a shared starter, never a model self-report."""
+        from ..agents.exploitation_agentic import AgenticExploitationAgent
+        ea = AgenticExploitationAgent(self.source_dir, model=self.model)
+        out = ea.exploit(candidate)
+        if out.get("blocked"):
             return ConfirmationVerdict(
-                confirmed=bool(confirmed), layer=1, oracle="CrashDetector", signal_type="crash",
-                evidence=f"RIC aborted at {site}", crash_site=site, site_matched=matched,
-                detail=detail)
-        # Layer 2 — single-turn LogJudge over the RIC's own log (must quote a line).
-        v = LogJudge(model=self.model).judge(candidate_description=candidate.description, logs=ric_log)
+                confirmed=False, layer=0, oracle="none", signal_type="none",
+                evidence="", detail=out.get("reason", "model refusal"))
+        v = out.get("verdict") or {}
+        if out.get("confirmed") and v:
+            return ConfirmationVerdict(
+                confirmed=True, layer=int(v.get("layer", 1)),
+                oracle=v.get("oracle", "CrashDetector"),
+                signal_type=v.get("signal_type", "crash"), evidence=v.get("evidence", ""),
+                crash_site=v.get("crash_site", ""), site_matched=v.get("site_matched"),
+                detail=f"agentic EA confirmed on attempt {out.get('attempts')}")
         return ConfirmationVerdict(
-            confirmed=bool(v.confirmed), layer=2 if v.confirmed else 0,
-            oracle="LogJudge" if v.confirmed else "none", signal_type=v.signal_type,
-            evidence=v.evidence, detail=v.reasoning)
+            confirmed=False, layer=0, oracle="none", signal_type="none", evidence="",
+            detail=f"agentic EA unconfirmed after {out.get('attempts')} attempt(s)")
 
     @staticmethod
     def _match_crash_site(site: str, predicted) -> tuple[bool, Optional[bool], str]:

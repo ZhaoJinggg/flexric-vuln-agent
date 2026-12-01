@@ -36,7 +36,7 @@ except ImportError:
 
 from .agents.discovery import DiscoveryAgent
 from .agents.vetting import VettingAgent
-from .agents.exploitation import ExploitationAgent
+from .agents.exploitation_agentic import AgenticExploitationAgent
 from .agents.base import Candidate
 from .confirmation.crash_detector import CrashDetector
 from .confirmation.state_change_detector import StateChangeDetector
@@ -130,6 +130,23 @@ def build_honest_ledger(candidates) -> dict:
     }
 
 
+def _apply_agentic_result(c, out: dict) -> None:
+    """Write the agentic EA's OBJECTIVE result (derived from the RIC's own output, never
+    from a model self-report) onto the candidate so the honest ledger can account for it."""
+    c.confirmed = bool(out.get("confirmed"))
+    c.attempts = int(out.get("attempts", 0) or 0)
+    c.refinements = list(out.get("refinements", []) or [])
+    v = out.get("verdict") or {}
+    if c.confirmed and v:
+        sig = v.get("signal_type", "")
+        c.verdict_type = "crash" if sig == "crash" else "state_change"
+        c.crash_site = v.get("crash_site", "") or ""
+        c.log_evidence = v.get("evidence", "") or ""
+        c.exact_path = bool(v.get("site_matched"))
+    else:
+        c.verdict_type = "not_confirmed"
+
+
 def run_full_pipeline(
     source_dir: str,
     config: dict,
@@ -172,31 +189,25 @@ def run_full_pipeline(
     print(f"Feasible: {len(feasible)} / {len(all_candidates)}")
     print(f"  Tokens: {va.usage.total_tokens:,} (${va.usage.estimated_cost_usd:.2f})")
 
-    # --- Stage 3: Exploitation (per-candidate refine loop on the live testbed) ---
+    # --- Stage 3: Exploitation (iFinder-faithful agentic EA) ---
+    # The MODEL writes/rewrites the PoC; the ORCHESTRATOR runs it on a FRESH RIC each
+    # attempt and CONFIRMS from the RIC's own output (L1 crash + crash-site match, L2
+    # single-turn LogJudge, L3 MeasurementOracle). The model never self-reports a verdict.
     print("\n" + "=" * 60)
-    print("STAGE 3: EXPLOITATION AGENT (refine loop)")
+    print("STAGE 3: AGENTIC EXPLOITATION (iFinder-style: model writes, orchestrator confirms)")
     print("=" * 60)
-    from .agents.oracle import LogJudge
-    from .confirmation.crash_detector import CrashDetector
-    from .testbed.runner import TestbedRunner
 
-    ea = ExploitationAgent(
-        source_dir,
-        testbed_config=testbed_cfg,
-        model=model,  # use the (cheap by default) pipeline model; was hardcoded Opus
-    )
+    ea = AgenticExploitationAgent(source_dir, model=model)
     feasible = [c for c in all_candidates if c.feasible]
     if feasible:
-        runner = TestbedRunner()
-        detector = CrashDetector()
-        judge = LogJudge(model=ea.model)
         for i, c in enumerate(feasible, 1):
             print(f"  [{i}/{len(feasible)}] {c.candidate_id} ({c.pattern_id})")
-            o = ea.exploit_candidate(
-                c, runner=runner, detector=detector, judge=judge,
-            )
-            print(f"      -> confirmed={o.confirmed} type={o.verdict_type} "
-                  f"exact_path={o.exact_path} site={o.crash_site or '-'} attempts={o.attempts}")
+            out = ea.exploit(c)
+            _apply_agentic_result(c, out)
+            v = out.get("verdict") or {}
+            print(f"      -> confirmed={c.confirmed} type={c.verdict_type} "
+                  f"layer={v.get('layer', '-')} site={c.crash_site or '-'} "
+                  f"attempts={c.attempts} blocked={out.get('blocked')}")
     else:
         print("  (no feasible candidates to exploit)")
     print(f"  Tokens: {ea.usage.total_tokens:,} (${ea.usage.estimated_cost_usd:.2f})")
