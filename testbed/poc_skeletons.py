@@ -665,8 +665,10 @@ def infer_poc_metadata(pattern_id: str) -> tuple[bool, bool]:
         "unbounded_allocation",
         "residual_state",
     }
-    if pattern_id in e42_patterns:
-        return True, True  # E42 path: needs emu_agent running, uses ASN.1
+    # duplicate_e2_node is E2-path but needs emu_agent for the existing node
+    agent_needed_e2 = {"duplicate_e2_node"}
+    if pattern_id in e42_patterns or pattern_id in agent_needed_e2:
+        return True, True  # needs emu_agent running, uses ASN.1
     return False, True  # E2 path: no agent needed, uses ASN.1
 
 

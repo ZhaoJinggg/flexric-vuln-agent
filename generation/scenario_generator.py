@@ -221,8 +221,6 @@ class MockScenarioGenerator(ScenarioGenerator):
 
 
 _E42_ENGINES = _MINO_ENGINES | _MEASUREMENT_ENGINES
-_E2_CRASH_ENGINES = {"absent_field", "unchecked_reference", "duplicate_e2_node"}
-
 _TRIGGER_SYSTEM = """\
 You are a scenario-parameter generator for a FlexRIC E2AP/E42 security testbed.
 Given a vulnerability candidate, produce the TRIGGER sequence — the ordered message /
@@ -451,6 +449,9 @@ class LLMScenarioGenerator(ScenarioGenerator):
             if step.kind != PrimitiveKind.OBSERVE.value:
                 step.params.update(c_block)
                 return trigger
+        import sys
+        print("[LLMScenarioGenerator] WARN: C code block generated but trigger has "
+              "only OBSERVE steps — C code dropped", file=sys.stderr)
         return trigger
 
     @staticmethod
@@ -475,6 +476,13 @@ class LLMScenarioGenerator(ScenarioGenerator):
         actor_ids = [a.actor_id for a in actors]
         sites = _predicted_sites_for(candidate)
         codec_ctx = self._codec_context(engine)
+        is_e42 = engine in _E42_ENGINES
+        proto_path = (
+            "E42 (port 36422). Skeleton variables: sctp_fd, my_xapp_id, send_pdu(&pdu)."
+            if is_e42
+            else "E2 (port 36421). Skeleton variables: sctp_fd, send_pdu(&pdu), recv_pdu(&pdu). "
+                 "No my_xapp_id — use PDU fields directly."
+        )
         user_msg = (
             f"Candidate: {candidate.candidate_id}\n"
             f"Engine class: {engine}\n"
@@ -485,6 +493,7 @@ class LLMScenarioGenerator(ScenarioGenerator):
             f"Predicted sites: {sites}\n"
             f"Description: {candidate.description}\n"
             f"Available actors: {actor_ids}\n"
+            f"Protocol path: {proto_path}\n"
         )
         if codec_ctx:
             user_msg += f"\n{codec_ctx}\n"

@@ -28,7 +28,6 @@ from .scenario_spec import ScenarioSpec
 _SITE_RE = re.compile(r"([A-Za-z0-9_./\-]+\.c):(\d+)")
 _MINO_ENGINES = {"missing_identity_validation", "missing_ownership_check"}
 _MEASUREMENT_ENGINES = {"unbounded_allocation", "residual_state"}
-_MINO_DROP_THRESHOLD = 0.5
 
 
 @dataclass
@@ -360,9 +359,9 @@ def _compile_full_gen(
       c_attack_function + c_attack_call → inject into skeleton via fill_skeleton
     """
     all_params: dict = {}
-    for step in spec.trigger:
-        all_params.update(step.params)
     for step in spec.setup:
+        all_params.update(step.params)
+    for step in spec.trigger:
         all_params.update(step.params)
 
     full_src = all_params.get("c_full_source", "")
@@ -377,23 +376,11 @@ def _compile_full_gen(
         from ..testbed.poc_skeletons import fill_skeleton, infer_poc_metadata
 
         engine = spec.engine
-        pattern_for_skeleton = engine
-        # Map engine to a known skeleton pattern for fill_skeleton
-        _ENGINE_TO_SKELETON: dict[str, str] = {
-            "duplicate_e2_node": "duplicate_e2_node",
-            "unchecked_reference": "unchecked_reference",
-            "absent_field": "absent_field",
-            "unbounded_allocation": "unbounded_allocation",
-            "residual_state": "residual_state",
-            "missing_identity_validation": "missing_identity_validation",
-            "missing_ownership_check": "missing_ownership_check",
-        }
-        pattern_for_skeleton = _ENGINE_TO_SKELETON.get(engine, engine)
         tgt = spec.target.predicted_site or ""
         desc = f"Full-gen: {spec.candidate_id} rev={spec.revision}"
 
         src = fill_skeleton(
-            pattern_for_skeleton,
+            engine,
             attack_function=c_func,
             attack_call=c_call,
             description=desc,
@@ -425,8 +412,9 @@ def _compile_spec_to_c(
         full_gen = _compile_full_gen(spec, pname)
         if full_gen:
             return full_gen
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[ScenarioRunner] WARN: full-gen compilation failed for "
+              f"{spec.candidate_id}: {exc}", file=sys.stderr)
 
     # Fall back to numeric-param compilation
     params = _extract_attack_params(spec.setup, spec.trigger)
@@ -444,8 +432,9 @@ def _compile_spec_to_c(
             return _compile_unbounded(params, pname)
         if engine == "residual_state":
             return _compile_residual(params, pname)
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[ScenarioRunner] WARN: numeric compilation failed for "
+              f"{spec.candidate_id} engine={engine}: {exc}", file=sys.stderr)
     return None
 
 
@@ -485,7 +474,13 @@ class LiveScenarioRunner(ScenarioRunner):
         compiled = _compile_spec_to_c(spec)
         if compiled:
             c_source, poc_name, need_agent, needs_asn = compiled
-            note = f"spec-compiled (engine={spec.engine}, rev={spec.revision})"
+            # Detect whether full-gen (LLM C code) or numeric-param compilation
+            has_c = any(
+                step.params.get("c_attack_function") or step.params.get("c_full_source")
+                for step in spec.trigger
+            )
+            mode = "full-gen" if has_c else "spec-compiled"
+            note = f"{mode} (engine={spec.engine}, rev={spec.revision})"
         else:
             from ..testbed.poc_builder import get_poc_for_candidate
             cand_dict = {

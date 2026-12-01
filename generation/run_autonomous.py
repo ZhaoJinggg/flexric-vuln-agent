@@ -19,6 +19,9 @@ import time
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).resolve().parent.parent.parent / ".env")
+
 
 def _load_candidates(candidate_ids: list[str] | None = None) -> list:
     """Load candidates from discovery_v2 (full fields), filtered to the aligned set."""
