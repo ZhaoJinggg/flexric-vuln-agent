@@ -30,21 +30,32 @@ class TokenUsage:
 
     input_tokens: int = 0
     output_tokens: int = 0
+    cache_read_tokens: int = 0    # cached prefix reused (~0.1x input price)
+    cache_write_tokens: int = 0   # cache written this call (~1.25x input price)
     calls: int = 0
     model: str = ""  # set by the agent so cost uses the right per-model rate
 
     @property
     def total_tokens(self) -> int:
-        return self.input_tokens + self.output_tokens
+        return (self.input_tokens + self.output_tokens
+                + self.cache_read_tokens + self.cache_write_tokens)
 
     @property
     def estimated_cost_usd(self) -> float:
         in_rate, out_rate = MODEL_PRICING.get(self.model, _DEFAULT_PRICING)
-        return (self.input_tokens * in_rate + self.output_tokens * out_rate) / 1_000_000
+        return (
+            self.input_tokens * in_rate
+            + self.cache_write_tokens * in_rate * 1.25
+            + self.cache_read_tokens * in_rate * 0.1
+            + self.output_tokens * out_rate
+        ) / 1_000_000
 
     def record(self, response: anthropic.types.Message) -> None:
-        self.input_tokens += response.usage.input_tokens
-        self.output_tokens += response.usage.output_tokens
+        u = response.usage
+        self.input_tokens += u.input_tokens
+        self.output_tokens += u.output_tokens
+        self.cache_read_tokens += getattr(u, "cache_read_input_tokens", 0) or 0
+        self.cache_write_tokens += getattr(u, "cache_creation_input_tokens", 0) or 0
         self.calls += 1
 
 
@@ -253,6 +264,45 @@ class BaseAgent:
         self._tools = TOOL_DEFINITIONS
         self._tool_dispatch = TOOL_DISPATCH
 
+    def _cached_create(
+        self,
+        system_prompt: str,
+        tools: list[dict[str, Any]],
+        messages: list[dict[str, Any]],
+    ) -> "anthropic.types.Message":
+        """`messages.create` with prompt-caching breakpoints.
+
+        Caches the stable prefix (system + tools) and the growing conversation prefix
+        so each tool-loop round re-reads prior source dumps from cache (~10% cost)
+        instead of paying full input price every round. Up to 4 breakpoints; we use
+        two: one on the system prompt (covers tools+system), one on the last message.
+        """
+        cc = {"type": "ephemeral"}
+        system_param = [{"type": "text", "text": system_prompt, "cache_control": cc}]
+
+        # Request-time copy with cache_control on the last message's last block
+        # (do not mutate the caller's persistent messages list).
+        msgs = list(messages)
+        if msgs:
+            last = dict(msgs[-1])
+            content = last.get("content")
+            if isinstance(content, str):
+                last["content"] = [{"type": "text", "text": content, "cache_control": cc}]
+                msgs[-1] = last
+            elif isinstance(content, list) and content and isinstance(content[-1], dict):
+                nc = list(content)
+                nc[-1] = {**nc[-1], "cache_control": cc}
+                last["content"] = nc
+                msgs[-1] = last
+
+        return self.client.messages.create(
+            model=self.model,
+            max_tokens=self.max_tokens,
+            system=system_param,
+            tools=tools,
+            messages=msgs,
+        )
+
     def _run_tool_loop(
         self,
         system_prompt: str,
@@ -263,13 +313,7 @@ class BaseAgent:
         messages: list[dict[str, Any]] = [{"role": "user", "content": user_message}]
 
         for _ in range(max_rounds):
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                system=system_prompt,
-                tools=self._tools,
-                messages=messages,
-            )
+            response = self._cached_create(system_prompt, self._tools, messages)
             self.usage.record(response)
 
             if response.stop_reason == "refusal":
@@ -340,13 +384,7 @@ class BaseAgent:
         final_text = ""
 
         for _ in range(max_rounds):
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                system=system_prompt,
-                tools=tools,
-                messages=messages,
-            )
+            response = self._cached_create(system_prompt, tools, messages)
             self.usage.record(response)
 
             if response.stop_reason == "refusal":
@@ -396,13 +434,7 @@ class BaseAgent:
         caller appends the new user turn before calling. Returns the final text.
         """
         for _ in range(max_rounds):
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                system=system_prompt,
-                tools=self._tools,
-                messages=messages,
-            )
+            response = self._cached_create(system_prompt, self._tools, messages)
             self.usage.record(response)
 
             if response.stop_reason == "refusal":
