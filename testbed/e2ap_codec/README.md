@@ -42,11 +42,17 @@ Objective-Systems binaries (their repo also ships no LICENSE).
 ## Usage
 
 ```python
-from agent_pipeline.testbed.e2ap_codec import build, transform
+from agent_pipeline.testbed.e2ap_codec import build, transform, generate_variant
 build()  # compile once
-# baseline = a captured valid RIC_INDICATION (WSL path); set an unregistered RANfunctionID
+
+# low-level: baseline = a captured valid RIC_INDICATION (WSL path); set RANfunctionID
 r = transform("/tmp/baseline_ind.per", "/tmp/variant.per", set_ranfunc=999)
 # r["ok"] -> /tmp/variant.per now holds a valid E2AP message with the edited field
+
+# candidate-facing: a discovery candidate names {field, value}; produce the variant bytes
+r = generate_variant("/tmp/baseline_ind.per", "/tmp/variant.per",
+                     edit={"field": "RANfunctionID", "value": 999})
+# r["rejected"] is True if the value violated the field's ASN.1 constraint
 ```
 
 Baselines are captured from a live xApp↔RIC session (TShark on the E2 SCTP flow) or reused

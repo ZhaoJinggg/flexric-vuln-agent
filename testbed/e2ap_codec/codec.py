@@ -53,3 +53,25 @@ def transform(in_per: str, out_per: str, set_ranfunc: int | None = None) -> dict
     r = _wsl_run(f"{_WSL_BIN} {args} 2>&1", timeout=20)
     out = (r.stdout or "").strip()
     return {"ok": "RESULT OK" in out, "rejected": "ENCODE_REJECTED" in out, "stdout": out}
+
+
+# Which logical field a candidate names -> how this codec edits it. Extend as more
+# per-message field edits are added to e2ap_codec_tool.c.
+_SUPPORTED_FIELDS = {"RANfunctionID"}
+
+
+def generate_variant(baseline_per: str, out_per: str, edit: dict) -> dict:
+    """Produce a variant E2AP message from a captured baseline by applying ONE directed field
+    edit, e.g. the field a discovery candidate names.
+
+    ``edit`` = ``{"field": <name>, "value": <v>}``. Currently supports ``"RANfunctionID"``
+    (the unchecked-reference / ``sm_plugin_ric`` class). Returns ``transform()``'s result
+    (``{ok, rejected, stdout}``); ``rejected`` means the value violates the field's ASN.1
+    constraint and no message was written. Produces bytes only — SCTP transport and the
+    orchestrator's confirmation (CrashDetector / MINO) are the existing testbed's job.
+    """
+    field = (edit or {}).get("field")
+    if field == "RANfunctionID":
+        return transform(baseline_per, out_per, set_ranfunc=int(edit["value"]))
+    return {"ok": False, "rejected": False,
+            "stdout": f"unsupported field edit: {field!r} (supported: {sorted(_SUPPORTED_FIELDS)})"}
