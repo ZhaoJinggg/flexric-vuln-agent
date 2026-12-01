@@ -25,6 +25,10 @@ class TestbedResult:
     poc_stdout: str = ""
     poc_stderr: str = ""
     ric_exit_code: int | None = None
+    # Exit status the RIC returned when we stopped it AFTER it survived PoC handling.
+    # A fatal signal here (other than our own SIGTERM) is a teardown-only crash — the PoC
+    # planted a desync that aborts on shutdown rather than during message handling.
+    ric_teardown_exit_code: int | None = None
     ric_stdout: str = ""
     ric_stderr: str = ""
     agent_exit_code: int | None = None
@@ -100,8 +104,13 @@ sleep 2
 # Check RIC status
 if kill -0 $RIC_PID 2>/dev/null; then
     echo "@@RIC_ALIVE@@"
+    # RIC survived PoC handling. Stop it and capture the REAL exit from wait: if the
+    # teardown path aborts (SIGABRT -> 134) that is a teardown-only crash; our own
+    # SIGTERM gives 143 (clean). RIC_EXIT stays 0 to mean "survived handling".
     kill $RIC_PID 2>/dev/null
-    wait $RIC_PID 2>/dev/null || true
+    RIC_TD_RC=0
+    wait $RIC_PID 2>/dev/null || RIC_TD_RC=$?
+    echo "@@RIC_TEARDOWN_EXIT=$RIC_TD_RC@@"
     echo "@@RIC_EXIT=0@@"
 else
     wait $RIC_PID 2>/dev/null
@@ -214,6 +223,10 @@ def _parse_runner_output(output: str) -> dict[str, Any]:
     m = re.search(r"@@RIC_EXIT=(\d+)@@", output)
     if m:
         result["ric_exit_code"] = int(m.group(1))
+
+    m = re.search(r"@@RIC_TEARDOWN_EXIT=(\d+)@@", output)
+    if m:
+        result["ric_teardown_exit_code"] = int(m.group(1))
 
     m = re.search(r"@@AGENT_EXIT=(\d+)@@", output)
     if m:
@@ -350,6 +363,7 @@ class TestbedRunner:
         result.poc_exit_code = parsed.get("poc_exit_code")
         result.poc_stdout = parsed.get("poc_output", "")
         result.ric_exit_code = parsed.get("ric_exit_code")
+        result.ric_teardown_exit_code = parsed.get("ric_teardown_exit_code")
         result.ric_stdout = parsed.get("ric_log", "")
         result.agent_exit_code = parsed.get("agent_exit_code")
         result.agent_stdout = parsed.get("agent_log", "")
