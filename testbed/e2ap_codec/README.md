@@ -55,8 +55,24 @@ r = generate_variant("/tmp/baseline_ind.per", "/tmp/variant.per",
 # r["rejected"] is True if the value violated the field's ASN.1 constraint
 ```
 
-Baselines are captured from a live xApp↔RIC session (TShark on the E2 SCTP flow) or reused
-from existing captures; this module does not vendor any third-party capture.
+## Baselines (`capture.py`)
+
+A baseline is one *valid* E2AP message per type, used as the seed to edit. `capture.py`
+gets them from a **normal (benign)** xApp↔RIC session — pure monitoring, nothing is sent:
+
+```python
+from agent_pipeline.testbed.e2ap_codec import capture_command, extract_baselines
+print(capture_command("/tmp/e2.pcap", seconds=20))   # run THIS yourself with sudo
+# ...while a benign xApp (e.g. the KPM monitor) talks to the RIC...
+extract_baselines("/tmp/e2.pcap", "/tmp/baselines")   # no privilege: carve + decode + save
+# -> saves baseline_pc<procedureCode>_<i>.per for every SCTP payload that decodes as E2AP
+```
+
+The capture step needs root (tcpdump on `lo`), so **you run it** (`capture_command(...)` /
+`run_capture(...)`). Extraction is a pure-Python pcap/SCTP-DATA carver + the codec decode,
+so it needs no privilege. Verified on a synthetic pcap: a wrapped RIC_INDICATION is
+recovered byte-exact and decoded. `tshark` is not required (tcpdump is enough); if the
+loopback link-layer is unusual, capture with tshark instead.
 
 ## Scope / next
 
