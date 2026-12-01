@@ -23,14 +23,17 @@
 #include "asn_application.h"
 
 static long g_set_ranfunc = -1;  /* -1 = leave unchanged */
+static long g_set_ricreq = -1;   /* RICrequestID.ricRequestorID; -1 = leave unchanged */
 
 int main(int argc, char **argv) {
     if (argc < 3) {
-        fprintf(stderr, "usage: %s <in.per> <out.per> [--set-ranfunc <int>]\n", argv[0]);
+        fprintf(stderr, "usage: %s <in.per> <out.per> [--set-ranfunc <int>] [--set-ricreq <int>]\n", argv[0]);
         return 2;
     }
-    for (int i = 3; i + 1 < argc; i++)
+    for (int i = 3; i + 1 < argc; i++) {
         if (!strcmp(argv[i], "--set-ranfunc")) g_set_ranfunc = atol(argv[i + 1]);
+        else if (!strcmp(argv[i], "--set-ricreq")) g_set_ricreq = atol(argv[i + 1]);
+    }
 
     FILE *fp = fopen(argv[1], "rb");
     if (!fp) { perror("open in"); return 2; }
@@ -47,15 +50,21 @@ int main(int argc, char **argv) {
         printf(" procedureCode=%ld", pdu->choice.initiatingMessage->procedureCode);
     printf("\n");
 
-    /* optional directed field edit: set RANfunctionID (ProtocolIE id 5) in a RICindication */
-    if (g_set_ranfunc >= 0 && pdu->present == E2AP_PDU_PR_initiatingMessage &&
+    /* optional directed field edits in a RICindication's ProtocolIEs (same baseline, more
+     * fields -> more codec-addressable candidates). Each field is its own IE in the list. */
+    if ((g_set_ranfunc >= 0 || g_set_ricreq >= 0) && pdu->present == E2AP_PDU_PR_initiatingMessage &&
         pdu->choice.initiatingMessage->value.present == InitiatingMessage__value_PR_RICindication) {
         RICindication_t *ind = &pdu->choice.initiatingMessage->value.choice.RICindication;
         for (int i = 0; i < ind->protocolIEs.list.count; i++) {
             RICindication_IEs_t *ie = ind->protocolIEs.list.array[i];
-            if (ie->id == ProtocolIE_ID_id_RANfunctionID) {
+            if (g_set_ranfunc >= 0 && ie->id == ProtocolIE_ID_id_RANfunctionID) {
                 printf("set RANfunctionID %ld -> %ld\n", ie->value.choice.RANfunctionID, g_set_ranfunc);
                 ie->value.choice.RANfunctionID = g_set_ranfunc;
+            }
+            if (g_set_ricreq >= 0 && ie->id == ProtocolIE_ID_id_RICrequestID) {
+                printf("set RICrequestID.ricRequestorID %ld -> %ld\n",
+                       ie->value.choice.RICrequestID.ricRequestorID, g_set_ricreq);
+                ie->value.choice.RICrequestID.ricRequestorID = g_set_ricreq;
             }
         }
     }

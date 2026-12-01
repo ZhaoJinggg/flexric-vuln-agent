@@ -55,7 +55,8 @@ def build() -> tuple[bool, str]:
     return True, ""
 
 
-def transform(in_per: str, out_per: str, set_ranfunc: int | None = None) -> dict:
+def transform(in_per: str, out_per: str, set_ranfunc: int | None = None,
+              set_ricreq: int | None = None) -> dict:
     """Decode the E2AP message at WSL path ``in_per``, optionally set RANfunctionID, and
     re-encode to WSL path ``out_per``.
 
@@ -66,6 +67,8 @@ def transform(in_per: str, out_per: str, set_ranfunc: int | None = None) -> dict
     args = f"{in_per} {out_per}"
     if set_ranfunc is not None:
         args += f" --set-ranfunc {int(set_ranfunc)}"
+    if set_ricreq is not None:
+        args += f" --set-ricreq {int(set_ricreq)}"
     r = _wsl_run(f"{_WSL_BIN} {args} 2>&1", timeout=20)
     out = (r.stdout or "").strip()
     return {"ok": "RESULT OK" in out, "rejected": "ENCODE_REJECTED" in out, "stdout": out}
@@ -73,7 +76,7 @@ def transform(in_per: str, out_per: str, set_ranfunc: int | None = None) -> dict
 
 # Which logical field a candidate names -> how this codec edits it. Extend as more
 # per-message field edits are added to e2ap_codec_tool.c.
-_SUPPORTED_FIELDS = {"RANfunctionID"}
+_SUPPORTED_FIELDS = {"RANfunctionID", "RICrequestID"}
 
 
 def generate_variant(baseline_per: str, out_per: str, edit: dict) -> dict:
@@ -89,6 +92,8 @@ def generate_variant(baseline_per: str, out_per: str, edit: dict) -> dict:
     field = (edit or {}).get("field")
     if field == "RANfunctionID":
         return transform(baseline_per, out_per, set_ranfunc=int(edit["value"]))
+    if field == "RICrequestID":
+        return transform(baseline_per, out_per, set_ricreq=int(edit["value"]))
     return {"ok": False, "rejected": False,
             "stdout": f"unsupported field edit: {field!r} (supported: {sorted(_SUPPORTED_FIELDS)})"}
 
