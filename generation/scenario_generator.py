@@ -238,7 +238,25 @@ Available primitive kinds for the trigger:
 
 Each item: {"kind": "<PrimitiveKind>", "actor_id": "<actor>", "params": {...}, "note": "<short>"}
 
-Always end with an OBSERVE step. Output ONLY the JSON array, no markdown fences."""
+Always end with an OBSERVE step.
+
+CUSTOM C ATTACK CODE (recommended for reaching a specific crash site):
+After the JSON array, include a C code block with markers to define the attack function
+that will be injected into a skeleton (which handles SCTP connect + handshake).
+Available in the skeleton: sctp_fd, my_xapp_id (E42 path), send_pdu(&pdu).
+Format — after the JSON, write:
+
+// ATTACK_FUNCTION
+#include "SomeHeader.h"  (if needed)
+static int attack(...) { ... }
+// ATTACK_CALL
+attack(my_xapp_id);
+
+For unbounded_allocation / residual_state (which need a full main), use instead:
+// FULL_SOURCE
+<complete C program>
+
+Output the JSON array first, then the C block. No other text."""
 
 _REFINE_SYSTEM = """\
 You are refining a FlexRIC testbed scenario that did NOT reach its target.
@@ -246,7 +264,15 @@ You are refining a FlexRIC testbed scenario that did NOT reach its target.
 Given: the previous trigger sequence (JSON), the observed signal, and the target,
 produce an UPDATED trigger sequence (JSON array, same schema) that is more likely to
 reach the target. You may reorder steps, change message_type or fields, add lifecycle
-events, or add extra SEND steps. Always end with OBSERVE. Output ONLY the JSON array."""
+events, add extra SEND steps, or rewrite the C attack code.
+
+Always end with OBSERVE. After the JSON, you may include an updated C code block:
+// ATTACK_FUNCTION
+<C function(s)>
+// ATTACK_CALL
+<invocation statement>
+
+Or for full-program engines: // FULL_SOURCE followed by the complete C program."""
 
 
 class LLMScenarioGenerator(ScenarioGenerator):
@@ -360,6 +386,38 @@ class LLMScenarioGenerator(ScenarioGenerator):
                   file=sys.stderr)
             return ""
 
+    @staticmethod
+    def _parse_c_block(text: str) -> dict[str, str]:
+        """Extract C code blocks from model output.
+
+        Looks for:
+          // ATTACK_FUNCTION ... // ATTACK_CALL ...  (skeleton injection)
+          // FULL_SOURCE ...                          (complete C program)
+        Returns dict with keys: c_attack_function, c_attack_call, c_full_source.
+        """
+        result: dict[str, str] = {}
+
+        # Full-source mode (unbounded_allocation, residual_state)
+        m = re.search(r"//\s*FULL_SOURCE\s*\n(.*)", text, re.DOTALL)
+        if m:
+            result["c_full_source"] = m.group(1).strip()
+            return result
+
+        # Skeleton-injection mode
+        m_func = re.search(
+            r"//\s*ATTACK_FUNCTION\s*\n(.*?)//\s*ATTACK_CALL",
+            text, re.DOTALL,
+        )
+        m_call = re.search(r"//\s*ATTACK_CALL\s*\n(.*?)$", text, re.DOTALL)
+        if m_func:
+            result["c_attack_function"] = m_func.group(1).strip()
+        if m_call:
+            raw = m_call.group(1).strip()
+            # Strip trailing markdown fence if present
+            raw = re.sub(r"\n*```\s*$", "", raw).strip()
+            result["c_attack_call"] = raw
+        return result
+
     def _parse_trigger_json(self, text: str, fallback_actor: str) -> list[PrimitiveCall]:
         try:
             start = text.index("[")
@@ -377,11 +435,46 @@ class LLMScenarioGenerator(ScenarioGenerator):
         except (ValueError, json.JSONDecodeError):
             return []
 
+    @staticmethod
+    def _inject_c_into_trigger(
+        trigger: list[PrimitiveCall], c_block: dict[str, str],
+    ) -> list[PrimitiveCall]:
+        """Attach parsed C code to the first SEND_E2_MESSAGE step's params."""
+        if not c_block:
+            return trigger
+        for step in trigger:
+            if step.kind == PrimitiveKind.SEND_E2_MESSAGE.value:
+                step.params.update(c_block)
+                return trigger
+        # No SEND step — attach to the first non-OBSERVE step
+        for step in trigger:
+            if step.kind != PrimitiveKind.OBSERVE.value:
+                step.params.update(c_block)
+                return trigger
+        return trigger
+
+    @staticmethod
+    def _codec_context(engine: str) -> str:
+        """Return a C code example + attack description for the engine."""
+        try:
+            from ..testbed.poc_skeletons import CODEC_EXAMPLES, ATTACK_SPECS
+        except ImportError:
+            return ""
+        parts = []
+        ex = CODEC_EXAMPLES.get(engine, "")
+        if ex:
+            parts.append(f"Reference C code for {engine}:\n```c\n{ex}\n```")
+        sp = ATTACK_SPECS.get(engine, "")
+        if sp:
+            parts.append(f"Attack strategy: {sp}")
+        return "\n\n".join(parts)
+
     def _model_propose_trigger(
         self, candidate: "Candidate", engine: str, actors: list[Actor],
     ) -> list[PrimitiveCall]:
         actor_ids = [a.actor_id for a in actors]
         sites = _predicted_sites_for(candidate)
+        codec_ctx = self._codec_context(engine)
         user_msg = (
             f"Candidate: {candidate.candidate_id}\n"
             f"Engine class: {engine}\n"
@@ -391,8 +484,14 @@ class LLMScenarioGenerator(ScenarioGenerator):
             f"Line: {candidate.line_number}\n"
             f"Predicted sites: {sites}\n"
             f"Description: {candidate.description}\n"
-            f"Available actors: {actor_ids}\n\n"
-            f"Produce the trigger sequence (JSON array) to reach the bug site."
+            f"Available actors: {actor_ids}\n"
+        )
+        if codec_ctx:
+            user_msg += f"\n{codec_ctx}\n"
+        user_msg += (
+            "\nProduce the trigger sequence (JSON array) to reach the bug site. "
+            "Include a C attack code block (// ATTACK_FUNCTION / // ATTACK_CALL) "
+            "that targets the specific predicted crash site."
         )
         text = self._call_model(_TRIGGER_SYSTEM, user_msg)
         fallback_actor = "attacker_xapp"
@@ -404,6 +503,9 @@ class LLMScenarioGenerator(ScenarioGenerator):
                   file=sys.stderr)
             mock_spec = self._mock.propose(candidate)
             return mock_spec.trigger
+        c_block = self._parse_c_block(text)
+        if c_block:
+            trigger = self._inject_c_into_trigger(trigger, c_block)
         return trigger
 
     def _model_refine_trigger(
@@ -416,6 +518,7 @@ class LLMScenarioGenerator(ScenarioGenerator):
         obs_site = getattr(observed, "reached_site", "") or "(no site)"
         obs_alive = getattr(observed, "ric_alive", True)
         obs_meas = getattr(observed, "measurement", {}) or {}
+        codec_ctx = self._codec_context(spec.engine)
         user_msg = (
             f"Previous trigger:\n{json.dumps(prev_trigger, indent=2)}\n\n"
             f"Observed signal:\n"
@@ -424,9 +527,14 @@ class LLMScenarioGenerator(ScenarioGenerator):
             f"  measurement: {obs_meas}\n\n"
             f"Target: predicted_site={spec.target.predicted_site}, "
             f"class_predicate={spec.target.class_predicate}\n\n"
-            f"Available actors: {[a.actor_id for a in spec.actors]}\n\n"
-            f"Produce an updated trigger sequence (JSON array) more likely to "
-            f"reach the target."
+            f"Available actors: {[a.actor_id for a in spec.actors]}\n"
+        )
+        if codec_ctx:
+            user_msg += f"\n{codec_ctx}\n"
+        user_msg += (
+            "\nProduce an updated trigger sequence (JSON array) more likely to "
+            "reach the target. Include updated C attack code if the previous "
+            "code did not reach the right crash site."
         )
         text = self._call_model(_REFINE_SYSTEM, user_msg)
         trigger = self._parse_trigger_json(text, "attacker_xapp")
@@ -436,4 +544,7 @@ class LLMScenarioGenerator(ScenarioGenerator):
                   f"(rev {spec.revision}) -> MOCK placeholder trigger", file=sys.stderr)
             mock_refined = self._mock.refine(spec, observed)
             return mock_refined.trigger
+        c_block = self._parse_c_block(text)
+        if c_block:
+            trigger = self._inject_c_into_trigger(trigger, c_block)
         return trigger

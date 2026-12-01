@@ -350,30 +350,86 @@ def _compile_residual(
     return src, pname, True, True
 
 
+def _compile_full_gen(
+    spec: ScenarioSpec, pname: str,
+) -> tuple[str, str, bool, bool] | None:
+    """Compile LLM-generated C code from trigger params into runnable source.
+
+    The LLM stores its C output in the first SEND_E2_MESSAGE step's params:
+      c_full_source  → complete C program (bypass skeleton)
+      c_attack_function + c_attack_call → inject into skeleton via fill_skeleton
+    """
+    all_params: dict = {}
+    for step in spec.trigger:
+        all_params.update(step.params)
+    for step in spec.setup:
+        all_params.update(step.params)
+
+    full_src = all_params.get("c_full_source", "")
+    if full_src:
+        from ..testbed.poc_skeletons import infer_poc_metadata
+        need_agent, needs_asn = infer_poc_metadata(spec.engine)
+        return full_src, pname, need_agent, needs_asn
+
+    c_func = all_params.get("c_attack_function", "")
+    c_call = all_params.get("c_attack_call", "")
+    if c_func and c_call:
+        from ..testbed.poc_skeletons import fill_skeleton, infer_poc_metadata
+
+        engine = spec.engine
+        pattern_for_skeleton = engine
+        # Map engine to a known skeleton pattern for fill_skeleton
+        _ENGINE_TO_SKELETON: dict[str, str] = {
+            "duplicate_e2_node": "duplicate_e2_node",
+            "unchecked_reference": "unchecked_reference",
+            "absent_field": "absent_field",
+            "unbounded_allocation": "unbounded_allocation",
+            "residual_state": "residual_state",
+            "missing_identity_validation": "missing_identity_validation",
+            "missing_ownership_check": "missing_ownership_check",
+        }
+        pattern_for_skeleton = _ENGINE_TO_SKELETON.get(engine, engine)
+        tgt = spec.target.predicted_site or ""
+        desc = f"Full-gen: {spec.candidate_id} rev={spec.revision}"
+
+        src = fill_skeleton(
+            pattern_for_skeleton,
+            attack_function=c_func,
+            attack_call=c_call,
+            description=desc,
+            target_path=tgt,
+        )
+        need_agent, needs_asn = infer_poc_metadata(engine)
+        return src, pname, need_agent, needs_asn
+
+    return None
+
+
 def _compile_spec_to_c(
     spec: ScenarioSpec,
 ) -> tuple[str, str, bool, bool] | None:
-    """Compile spec.setup + spec.trigger into C source for the testbed.
+    """Compile spec into C source for the testbed.
 
-    Returns (c_source, poc_name, need_agent, needs_asn) or None on failure.
-
-    NOTE: MIV/MOC engines are routed to _run_mino() by LiveScenarioRunner.run()
-    before _run_poc() is ever called, so they never reach this function.
-    The E42 forged-ID compiler exists for future "force PoC" mode only.
-
-    Structural limitation: for dup_e2 and residual, the attack structure
-    (connect → send Setup → crash) is fixed by the builder; only numeric
-    params flow through. Reaching a different crash site for unconfirmed
-    PB2/PB3 candidates requires the LLM to generate structurally different
-    C code — a full-generation mode not yet implemented.
+    Priority:
+      1. Full-gen: LLM-generated C code in trigger params (structural variation)
+      2. Spec-compiled: numeric params substituted into existing builders
     """
     engine = spec.engine
-    # MIV/MOC go through _run_mino, never here (see LiveScenarioRunner.run)
     if engine in _MINO_ENGINES:
         return None
 
-    params = _extract_attack_params(spec.setup, spec.trigger)
     pname = f"poc_{spec.candidate_id}_r{spec.revision}"
+
+    # Try full-gen first (LLM-generated C code)
+    try:
+        full_gen = _compile_full_gen(spec, pname)
+        if full_gen:
+            return full_gen
+    except Exception:
+        pass
+
+    # Fall back to numeric-param compilation
+    params = _extract_attack_params(spec.setup, spec.trigger)
     desc = f"Spec-compiled: {spec.candidate_id} rev={spec.revision}"
     tgt = spec.target.predicted_site or ""
 
