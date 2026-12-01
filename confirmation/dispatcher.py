@@ -31,6 +31,10 @@ from ..testbed.poc_builder import engine_key, get_poc_for_candidate
 _MINO_ENGINES = {"missing_identity_validation", "missing_ownership_check"}
 _MEASUREMENT_ENGINES = {"unbounded_allocation", "residual_state"}
 
+# A victim indication-rate drop at or above this fraction, with the RIC still alive, is the
+# MINO non-interference signal (mirrors _confirm_mino's confirmed == victim-stream collapse).
+_MINO_DROP_THRESHOLD = 0.5
+
 
 @dataclass
 class ConfirmationVerdict:
@@ -97,17 +101,7 @@ class ConfirmationDispatcher:
         site = _crash_site_from_log(ric_log)
         if crashed and site:
             pred = _predicted_sites(candidate)
-            if pred:
-                matched = site in pred or site.split(":")[0] in pred
-                confirmed = matched
-                detail = ("crash site matches the candidate's predicted site" if matched
-                          else "crash at a site the candidate did not predict (incidental)")
-            else:
-                # No predicted site to filter against: a real RIC abort still confirms a
-                # crash-class bug; crash-site matching (the incidental-crash filter) is skipped.
-                matched = None
-                confirmed = True
-                detail = "RIC aborted (no predicted site supplied; crash-site matching skipped)"
+            confirmed, matched, detail = self._match_crash_site(site, pred)
             return ConfirmationVerdict(
                 confirmed=bool(confirmed), layer=1, oracle="CrashDetector", signal_type="crash",
                 evidence=f"RIC aborted at {site}", crash_site=site, site_matched=matched,
@@ -118,6 +112,35 @@ class ConfirmationDispatcher:
             confirmed=bool(v.confirmed), layer=2 if v.confirmed else 0,
             oracle="LogJudge" if v.confirmed else "none", signal_type=v.signal_type,
             evidence=v.evidence, detail=v.reasoning)
+
+    @staticmethod
+    def _match_crash_site(site: str, predicted) -> tuple[bool, Optional[bool], str]:
+        """The incidental-crash filter shared by ``_confirm_crash`` and ``judge_signal``: a
+        witnessed crash site confirms a crash-class bug only if it matches a site the
+        candidate predicted. With no predicted site to filter against, a real RIC abort
+        still confirms and crash-site matching is skipped (``matched`` is ``None``)."""
+        if predicted:
+            matched = site in predicted or site.split(":")[0] in predicted
+            detail = ("crash site matches the candidate's predicted site" if matched
+                      else "crash at a site the candidate did not predict (incidental)")
+            return bool(matched), bool(matched), detail
+        return True, None, "RIC aborted (no predicted site supplied; crash-site matching skipped)"
+
+    @staticmethod
+    def _spec_predicted_sites(spec: Any) -> set:
+        """Predicted crash sites carried by a ``ScenarioSpec.target`` (both the basename and
+        the basename:line forms), to union into the candidate's own predicted set."""
+        pred: set = set()
+        tgt = getattr(spec, "target", None) if spec is not None else None
+        if tgt is None:
+            return pred
+        sites = [getattr(tgt, "predicted_site", "") or ""]
+        sites += list(getattr(tgt, "predicted_sites", []) or [])
+        for s in sites:
+            if s:
+                pred.add(s)
+                pred.add(s.split(":")[0])
+        return pred
 
     # ---- Layer 3: measurement ---------------------------------------------------------
     def _confirm_measurement(self, candidate: Candidate) -> ConfirmationVerdict:
@@ -150,3 +173,112 @@ class ConfirmationDispatcher:
             oracle="MINO" if confirmed else "none",
             signal_type="non_interference" if confirmed else "none",
             evidence=ev, detail=v.get("reasoning", ""))
+
+    # ---- Judgment-only path: judge a PROVIDED ObservedSignal (no testbed) --------------
+    def judge_signal(self, candidate: Candidate, observed: Any,
+                     spec: Any = None) -> ConfirmationVerdict:
+        """Render the authoritative verdict for an ALREADY-OBSERVED signal, applying the
+        same oracle logic as ``confirm()`` but WITHOUT running the testbed (no build, no
+        RIC run, no MINO harness, no network).
+
+        ``observed`` is a ``scenario_runner.ObservedSignal`` (``reached_site`` / ``ric_log``
+        / ``ric_alive`` / ``measurement`` / ``raw``); ``spec`` is the optional
+        ``ScenarioSpec`` whose ``target`` supplies extra predicted sites (crash route) or
+        the class-predicate name (MINO route). Routing is identical to ``confirm()`` (by the
+        candidate's engine class).
+
+        This is the judgment half of the dispatcher made reusable by the refine loop, which
+        has already produced the observation. The crash route's LLM fallback (Layer 2
+        ``LogJudge``) is intentionally NOT taken here: it would require a model call, and a
+        signal with no cited crash line fails closed (not confirmed)."""
+        r = self.route(candidate)
+        if r == "mino":
+            return self._judge_mino_signal(candidate, observed, spec)
+        if r == "measurement":
+            return self._judge_measurement_signal(candidate, observed, spec)
+        return self._judge_crash_signal(candidate, observed, spec)
+
+    def _judge_crash_signal(self, candidate: Candidate, observed: Any,
+                            spec: Any) -> ConfirmationVerdict:
+        """Crash route over a provided signal — the same rule as ``_confirm_crash``, fed the
+        signal's own crash line / reached site instead of a fresh RIC run. The crash site is
+        taken from the RIC log (``_crash_site_from_log``) or, failing that, from
+        ``observed.reached_site``; it is matched against the candidate's and the spec's
+        predicted sites."""
+        ric_log = getattr(observed, "ric_log", "") or ""
+        site = _crash_site_from_log(ric_log) or (getattr(observed, "reached_site", "") or "")
+        # A crash is witnessed if the RIC aborted (not alive) or a crash line named a site.
+        crashed = (getattr(observed, "ric_alive", True) is False) or bool(site)
+        if crashed and site:
+            pred = _predicted_sites(candidate) | self._spec_predicted_sites(spec)
+            confirmed, matched, detail = self._match_crash_site(site, pred)
+            return ConfirmationVerdict(
+                confirmed=bool(confirmed), layer=1, oracle="CrashDetector", signal_type="crash",
+                evidence=f"RIC aborted at {site}", crash_site=site, site_matched=matched,
+                detail=detail)
+        return ConfirmationVerdict(
+            confirmed=False, layer=0, oracle="none", signal_type="none", evidence="",
+            detail="no crash site in the provided signal (LLM LogJudge fallback not run)")
+
+    def _judge_measurement_signal(self, candidate: Candidate, observed: Any,
+                                  spec: Any) -> ConfirmationVerdict:
+        """Measurement route over a provided signal — run the EXISTING ``MeasurementOracle``
+        on the signal's own captured PoC stdout (``observed.raw['poc_stdout']`` @@-markers)
+        and ``ric_alive``, exactly as ``_confirm_measurement`` does on a fresh run's output.
+        No markers in the provided signal -> the oracle returns not-confirmed (fail-closed)."""
+        from .measurement_oracle import MeasurementOracle
+        ek = engine_key(candidate.pattern_id)
+        raw = getattr(observed, "raw", None) or {}
+        poc_stdout = str(raw.get("poc_stdout", ""))
+        ric_alive = bool(getattr(observed, "ric_alive", True))
+        v = MeasurementOracle().judge(pattern_id=ek, poc_stdout=poc_stdout, ric_alive=ric_alive)
+        return ConfirmationVerdict(
+            confirmed=bool(v.confirmed), layer=3 if v.confirmed else 0,
+            oracle="MeasurementOracle" if v.confirmed else "none",
+            signal_type=v.signal_type, evidence=v.evidence, detail=v.evidence)
+
+    def _judge_mino_signal(self, candidate: Candidate, observed: Any,
+                           spec: Any) -> ConfirmationVerdict:
+        """MINO route over a provided signal — the authorization class is confirmed when the
+        victim stream collapses while the RIC stays alive, the same interpretation
+        ``_confirm_mino`` applies to a live MINO result. The victim-rate-drop effect is read
+        from ``observed.measurement`` (the spec's class-predicate flag, a generic
+        ``victim_rate_drop`` flag, or a drop ratio crossing ``_MINO_DROP_THRESHOLD``) instead
+        of running the dual-xApp harness."""
+        m = getattr(observed, "measurement", None) or {}
+        ric_alive = bool(getattr(observed, "ric_alive", True))
+
+        drop_ratio = m.get("drop_ratio")
+        if drop_ratio is None:
+            drop_ratio = m.get("victim_rate_drop_ratio")
+
+        pred_name = ""
+        tgt = getattr(spec, "target", None) if spec is not None else None
+        if tgt is not None:
+            pred_name = getattr(tgt, "class_predicate", "") or ""
+        if pred_name and pred_name in m:
+            dropped = bool(m.get(pred_name))
+        elif "victim_rate_drop" in m:
+            dropped = bool(m.get("victim_rate_drop"))
+        elif drop_ratio is not None:
+            dropped = float(drop_ratio) >= _MINO_DROP_THRESHOLD
+        else:
+            dropped = False
+
+        confirmed = bool(dropped and ric_alive)
+
+        rc, ra = m.get("victim_rate_control"), m.get("victim_rate_attack")
+        if rc is not None and ra is not None:
+            ev = (f"victim indication rate {rc} -> {ra} ind/s "
+                  f"({round((drop_ratio or 0) * 100)}% lost), RIC alive={ric_alive}")
+        elif drop_ratio is not None:
+            ev = (f"victim indication rate drop {round(float(drop_ratio) * 100)}%, "
+                  f"RIC alive={ric_alive}")
+        else:
+            ev = f"victim-rate-drop predicate={dropped}, RIC alive={ric_alive}"
+
+        return ConfirmationVerdict(
+            confirmed=confirmed, layer=4 if confirmed else 0,
+            oracle="MINO" if confirmed else "none",
+            signal_type="non_interference" if confirmed else "none",
+            evidence=ev, detail=str(m.get("reasoning", "")))
