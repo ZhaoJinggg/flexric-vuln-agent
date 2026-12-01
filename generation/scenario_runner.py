@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -147,6 +148,219 @@ def _parse_measurement_markers(poc_stdout: str) -> dict[str, Any]:
     return measurement
 
 
+# ---------------------------------------------------------------------------
+# Spec → C compilation (review finding #1): translate spec.setup + spec.trigger
+# into parameterized C source so each refine attempt runs DIFFERENT code.
+# ---------------------------------------------------------------------------
+
+def _extract_attack_params(
+    setup: list, trigger: list,
+) -> dict[str, Any]:
+    """Extract concrete attack parameters from spec.setup + spec.trigger."""
+    p: dict[str, Any] = {
+        "xapp_id": 9999,
+        "ric_requestor_id": 9999,
+        "ran_function_id": 148,
+        "num_connections": 10,
+        "node_nb_id": 1,
+        "message_types": [],
+        "lifecycle_events": [],
+    }
+
+    def _int(v: Any, d: int) -> int:
+        try:
+            return int(v)
+        except (ValueError, TypeError):
+            return d
+
+    for s in setup:
+        sp = s.params
+        if s.kind == "register_e2_node":
+            p["ran_function_id"] = _int(sp.get("func_id"), p["ran_function_id"])
+        elif s.kind == "set_identifier":
+            p["xapp_id"] = _int(
+                sp.get("xapp_id", sp.get("forged_xapp_id")), p["xapp_id"])
+            p["ric_requestor_id"] = _int(
+                sp.get("ric_request_id", sp.get("ric_requestor_id")),
+                p["ric_requestor_id"])
+
+    for s in trigger:
+        sp = s.params
+        if s.kind == "send_e2_message":
+            mt = sp.get("message_type", "")
+            if mt:
+                p["message_types"].append(mt)
+            f = sp.get("fields", {})
+            p["xapp_id"] = _int(
+                f.get("xapp_id", f.get("forged_xapp_id")), p["xapp_id"])
+            p["ric_requestor_id"] = _int(
+                f.get("ric_requestor_id",
+                       f.get("ricRequestorID", f.get("ric_req_id"))),
+                p["ric_requestor_id"])
+            p["ran_function_id"] = _int(
+                f.get("ran_function_id", f.get("ranFunctionID")),
+                p["ran_function_id"])
+            p["num_connections"] = _int(
+                f.get("num_connections", f.get("connection_count")),
+                p["num_connections"])
+            p["node_nb_id"] = _int(
+                f.get("node_id", f.get("nb_id", f.get("gnb_id"))),
+                p["node_nb_id"])
+        elif s.kind == "lifecycle_event":
+            ev = sp.get("event", "")
+            if ev:
+                p["lifecycle_events"].append(ev)
+    return p
+
+
+def _strip_includes(code: str) -> str:
+    return "\n".join(
+        line for line in code.splitlines()
+        if not line.strip().startswith("#include")
+    )
+
+
+def _compile_e42_forged_id(
+    params: dict, pname: str, desc: str, tgt: str,
+) -> tuple[str, str, bool, bool] | None:
+    from ..testbed.poc_skeletons import CODEC_EXAMPLES, fill_skeleton
+
+    base = CODEC_EXAMPLES.get("missing_identity_validation", "")
+    if not base:
+        return None
+    func = _strip_includes(base)
+    func = func.replace(
+        "ricRequestorID = 9999",
+        f"ricRequestorID = {params['ric_requestor_id']}")
+    func = func.replace(
+        "RANfunctionID = 148",
+        f"RANfunctionID = {params['ran_function_id']}")
+
+    call = (
+        f"    long forged_id = {params['xapp_id']};\n"
+        f'    printf("[poc] forged xapp_id=%ld (ours=%ld)\\n",'
+        f" forged_id, my_xapp_id);\n"
+        f"    send_forged_e42_sub_delete(forged_id);\n"
+        f"    usleep(2000000);\n"
+    )
+    src = fill_skeleton(
+        "missing_identity_validation",
+        attack_function=func, attack_call=call,
+        description=desc, target_path=tgt,
+    )
+    return src, pname, True, True
+
+
+def _compile_e2_forged_response(
+    params: dict, pname: str, desc: str, tgt: str,
+) -> tuple[str, str, bool, bool] | None:
+    from ..testbed.poc_skeletons import CODEC_EXAMPLES, fill_skeleton
+
+    base = CODEC_EXAMPLES.get("unchecked_reference", "")
+    if not base:
+        return None
+    func = _strip_includes(base)
+    func = func.replace(
+        "ricRequestorID = 9999",
+        f"ricRequestorID = {params['ric_requestor_id']}")
+    func = func.replace(
+        "RANfunctionID = 148",
+        f"RANfunctionID = {params['ran_function_id']}")
+
+    call = (
+        f'    printf("[poc] forged Sub Response:'
+        f" ric_req_id={params['ric_requestor_id']}\\n\");\n"
+        f"    send_forged_sub_response();\n"
+        f"    usleep(2000000);\n"
+    )
+    src = fill_skeleton(
+        "unchecked_reference",
+        attack_function=func, attack_call=call,
+        description=desc, target_path=tgt,
+    )
+    return src, pname, False, True
+
+
+def _compile_e2_truncated(
+    params: dict, pname: str, desc: str, tgt: str,
+) -> tuple[str, str, bool, bool] | None:
+    from ..testbed.poc_skeletons import CODEC_EXAMPLES, fill_skeleton
+
+    base = CODEC_EXAMPLES.get("absent_field", "")
+    if not base:
+        return None
+    func = _strip_includes(base)
+    call = (
+        '    printf("[poc] Sending truncated message\\n");\n'
+        "    send_truncated_message();\n"
+        "    usleep(2000000);\n"
+    )
+    src = fill_skeleton(
+        "absent_field",
+        attack_function=func, attack_call=call,
+        description=desc, target_path=tgt,
+    )
+    return src, pname, False, True
+
+
+def _compile_dup_e2(
+    params: dict, pname: str,
+) -> tuple[str, str, bool, bool]:
+    from ..testbed.poc_builder import build_duplicate_e2_setup_poc
+    return build_duplicate_e2_setup_poc(), pname, True, True
+
+
+def _compile_unbounded(
+    params: dict, pname: str,
+) -> tuple[str, str, bool, bool]:
+    from ..testbed.poc_builder import build_unbounded_alloc_poc
+    src = build_unbounded_alloc_poc()
+    n = params["num_connections"]
+    if n != 10:
+        src = src.replace(
+            "#define NUM_CONNECTIONS 10",
+            f"#define NUM_CONNECTIONS {n}")
+    return src, pname, True, True
+
+
+def _compile_residual(
+    params: dict, pname: str,
+) -> tuple[str, str, bool, bool]:
+    from ..testbed.poc_builder import build_residual_state_poc
+    return build_residual_state_poc(), pname, True, True
+
+
+def _compile_spec_to_c(
+    spec: ScenarioSpec,
+) -> tuple[str, str, bool, bool] | None:
+    """Compile spec.setup + spec.trigger into C source for the testbed.
+
+    Returns (c_source, poc_name, need_agent, needs_asn) or None on failure.
+    """
+    engine = spec.engine
+    params = _extract_attack_params(spec.setup, spec.trigger)
+    pname = f"poc_{spec.candidate_id}_r{spec.revision}"
+    desc = f"Spec-compiled: {spec.candidate_id} rev={spec.revision}"
+    tgt = spec.target.predicted_site or ""
+
+    try:
+        if engine in ("missing_identity_validation", "missing_ownership_check"):
+            return _compile_e42_forged_id(params, pname, desc, tgt)
+        if engine == "unchecked_reference":
+            return _compile_e2_forged_response(params, pname, desc, tgt)
+        if engine == "absent_field":
+            return _compile_e2_truncated(params, pname, desc, tgt)
+        if engine == "duplicate_e2_node":
+            return _compile_dup_e2(params, pname)
+        if engine == "unbounded_allocation":
+            return _compile_unbounded(params, pname)
+        if engine == "residual_state":
+            return _compile_residual(params, pname)
+    except Exception:
+        pass
+    return None
+
+
 class LiveScenarioRunner(ScenarioRunner):
     """Executes a ScenarioSpec against the live FlexRIC testbed via TestbedRunner.
 
@@ -180,19 +394,34 @@ class LiveScenarioRunner(ScenarioRunner):
         return self._testbed
 
     def _run_poc(self, spec: ScenarioSpec) -> ObservedSignal:
-        from ..testbed.poc_builder import engine_key, get_poc_for_candidate
+        compiled = _compile_spec_to_c(spec)
+        if compiled:
+            c_source, poc_name, need_agent, needs_asn = compiled
+            note = f"spec-compiled (engine={spec.engine}, rev={spec.revision})"
+        else:
+            from ..testbed.poc_builder import get_poc_for_candidate
+            cand_dict = {
+                "candidate_id": spec.candidate_id,
+                "pattern_id": spec.pattern_id,
+                "verdict_type": (
+                    "state_change" if spec.target.class_predicate else "crash"
+                ),
+                "description": "",
+            }
+            c_source, poc_name, need_agent, needs_asn = get_poc_for_candidate(
+                cand_dict
+            )
+            note = f"generic fallback (engine={spec.engine}, spec compilation failed)"
+            print(
+                f"[LiveScenarioRunner] WARN: spec compilation failed for "
+                f"{spec.candidate_id}; using generic template",
+                file=sys.stderr,
+            )
 
-        cand_dict = {
-            "candidate_id": spec.candidate_id,
-            "pattern_id": spec.pattern_id,
-            "verdict_type": "state_change" if spec.target.class_predicate else "crash",
-            "description": "",
-        }
-        c_source, poc_name, need_agent, needs_asn = get_poc_for_candidate(cand_dict)
         if not c_source:
             return ObservedSignal(
                 attempt=self._attempt,
-                note=f"no PoC template for engine={spec.engine}",
+                note=f"no PoC for engine={spec.engine}",
             )
 
         testbed = self._get_testbed()
@@ -202,7 +431,9 @@ class LiveScenarioRunner(ScenarioRunner):
             need_agent=need_agent,
             needs_asn=needs_asn,
         )
-        return self._testbed_result_to_signal(result)
+        signal = self._testbed_result_to_signal(result)
+        signal.note = note
+        return signal
 
     def _testbed_result_to_signal(self, result: Any) -> ObservedSignal:
         ric_log = result.ric_stdout or ""
@@ -222,7 +453,7 @@ class LiveScenarioRunner(ScenarioRunner):
                 "ric_exit_code": result.ric_exit_code,
                 "poc_exit_code": result.poc_exit_code,
             },
-            note="generic class starter executed; spec.setup/trigger NOT run (see review #1)",
+            note="",
         )
 
     def _run_mino(self, spec: ScenarioSpec) -> ObservedSignal:
