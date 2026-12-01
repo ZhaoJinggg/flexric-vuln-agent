@@ -307,7 +307,13 @@ def _compile_dup_e2(
     params: dict, pname: str,
 ) -> tuple[str, str, bool, bool]:
     from ..testbed.poc_builder import build_duplicate_e2_setup_poc
-    return build_duplicate_e2_setup_poc(), pname, True, True
+    src = build_duplicate_e2_setup_poc()
+    rf = params["ran_function_id"]
+    if rf != 148:
+        src = src.replace(
+            "ranFunctionID = 148;  /* KPM */",
+            f"ranFunctionID = {rf};")
+    return src, pname, True, True
 
 
 def _compile_unbounded(
@@ -327,7 +333,21 @@ def _compile_residual(
     params: dict, pname: str,
 ) -> tuple[str, str, bool, bool]:
     from ..testbed.poc_builder import build_residual_state_poc
-    return build_residual_state_poc(), pname, True, True
+    src = build_residual_state_poc()
+    events = params.get("lifecycle_events", [])
+    has_abrupt = any(e in ("abrupt_close", "disconnect") for e in events)
+    if not has_abrupt:
+        # LLM chose clean shutdown instead of RST — remove SO_LINGER hack
+        src = src.replace(
+            "    struct linger lg = {1, 0}; /* immediate RST */\n"
+            "    setsockopt(fd1, SOL_SOCKET, SO_LINGER, &lg, sizeof(lg));\n",
+            "    /* clean shutdown (no RST) */\n")
+    rf = params["ran_function_id"]
+    if rf != 148:
+        src = src.replace(
+            "ranFunctionID = 148;", f"ranFunctionID = {rf};",
+        )
+    return src, pname, True, True
 
 
 def _compile_spec_to_c(
@@ -336,16 +356,28 @@ def _compile_spec_to_c(
     """Compile spec.setup + spec.trigger into C source for the testbed.
 
     Returns (c_source, poc_name, need_agent, needs_asn) or None on failure.
+
+    NOTE: MIV/MOC engines are routed to _run_mino() by LiveScenarioRunner.run()
+    before _run_poc() is ever called, so they never reach this function.
+    The E42 forged-ID compiler exists for future "force PoC" mode only.
+
+    Structural limitation: for dup_e2 and residual, the attack structure
+    (connect → send Setup → crash) is fixed by the builder; only numeric
+    params flow through. Reaching a different crash site for unconfirmed
+    PB2/PB3 candidates requires the LLM to generate structurally different
+    C code — a full-generation mode not yet implemented.
     """
     engine = spec.engine
+    # MIV/MOC go through _run_mino, never here (see LiveScenarioRunner.run)
+    if engine in _MINO_ENGINES:
+        return None
+
     params = _extract_attack_params(spec.setup, spec.trigger)
     pname = f"poc_{spec.candidate_id}_r{spec.revision}"
     desc = f"Spec-compiled: {spec.candidate_id} rev={spec.revision}"
     tgt = spec.target.predicted_site or ""
 
     try:
-        if engine in ("missing_identity_validation", "missing_ownership_check"):
-            return _compile_e42_forged_id(params, pname, desc, tgt)
         if engine == "unchecked_reference":
             return _compile_e2_forged_response(params, pname, desc, tgt)
         if engine == "absent_field":
