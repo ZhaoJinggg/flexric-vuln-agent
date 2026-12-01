@@ -184,7 +184,7 @@ class LiveScenarioRunner(ScenarioRunner):
 
         cand_dict = {
             "candidate_id": spec.candidate_id,
-            "pattern_id": spec.pattern_id or engine_key(spec.engine) if spec.engine else spec.pattern_id,
+            "pattern_id": spec.pattern_id,
             "verdict_type": "state_change" if spec.target.class_predicate else "crash",
             "description": "",
         }
@@ -222,6 +222,7 @@ class LiveScenarioRunner(ScenarioRunner):
                 "ric_exit_code": result.ric_exit_code,
                 "poc_exit_code": result.poc_exit_code,
             },
+            note="generic class starter executed; spec.setup/trigger NOT run (see review #1)",
         )
 
     def _run_mino(self, spec: ScenarioSpec) -> ObservedSignal:

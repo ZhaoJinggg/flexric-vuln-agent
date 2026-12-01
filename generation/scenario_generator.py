@@ -257,6 +257,7 @@ class LLMScenarioGenerator(ScenarioGenerator):
     def __init__(self, model: str = "claude-sonnet-4-20250514") -> None:
         self.model = model
         self._mock = MockScenarioGenerator()
+        self._last_error = ""  # last model-call failure, surfaced instead of hidden
 
     def propose(self, candidate: "Candidate") -> ScenarioSpec:
         engine = _engine_key(candidate.pattern_id)
@@ -351,7 +352,12 @@ class LLMScenarioGenerator(ScenarioGenerator):
                 messages=[{"role": "user", "content": user}],
             )
             return resp.content[0].text
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 — surface the failure, do not hide it
+            import sys
+            self._last_error = f"{type(exc).__name__}: {exc}"
+            print(f"[LLMScenarioGenerator] model call FAILED ({self._last_error}); "
+                  f"trigger will fall back to a MOCK placeholder (generation INERT)",
+                  file=sys.stderr)
             return ""
 
     def _parse_trigger_json(self, text: str, fallback_actor: str) -> list[PrimitiveCall]:
@@ -392,6 +398,10 @@ class LLMScenarioGenerator(ScenarioGenerator):
         fallback_actor = "attacker_xapp"
         trigger = self._parse_trigger_json(text, fallback_actor)
         if not trigger:
+            import sys
+            print(f"[LLMScenarioGenerator] propose: no usable trigger from model for "
+                  f"{candidate.candidate_id} -> MOCK placeholder trigger (generation INERT)",
+                  file=sys.stderr)
             mock_spec = self._mock.propose(candidate)
             return mock_spec.trigger
         return trigger
@@ -421,6 +431,9 @@ class LLMScenarioGenerator(ScenarioGenerator):
         text = self._call_model(_REFINE_SYSTEM, user_msg)
         trigger = self._parse_trigger_json(text, "attacker_xapp")
         if not trigger:
+            import sys
+            print(f"[LLMScenarioGenerator] refine: no usable trigger from model "
+                  f"(rev {spec.revision}) -> MOCK placeholder trigger", file=sys.stderr)
             mock_refined = self._mock.refine(spec, observed)
             return mock_refined.trigger
         return trigger

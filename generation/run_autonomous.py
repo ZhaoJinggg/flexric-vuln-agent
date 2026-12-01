@@ -64,7 +64,9 @@ def _load_candidates(candidate_ids: list[str] | None = None) -> list:
             cand._aligned_site = meta.get("site", "")
             cand._aligned_confirmed = meta.get("confirmed", False)
             candidates.append(cand)
-        except Exception:
+        except Exception as exc:
+            print(f"[autonomous] WARN: skipped candidate {cid}: "
+                  f"{type(exc).__name__}: {exc}", file=sys.stderr)
             continue
     return candidates
 
