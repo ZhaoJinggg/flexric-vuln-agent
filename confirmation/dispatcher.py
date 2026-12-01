@@ -97,12 +97,21 @@ class ConfirmationDispatcher:
         site = _crash_site_from_log(ric_log)
         if crashed and site:
             pred = _predicted_sites(candidate)
-            matched = site in pred or site.split(":")[0] in pred
+            if pred:
+                matched = site in pred or site.split(":")[0] in pred
+                confirmed = matched
+                detail = ("crash site matches the candidate's predicted site" if matched
+                          else "crash at a site the candidate did not predict (incidental)")
+            else:
+                # No predicted site to filter against: a real RIC abort still confirms a
+                # crash-class bug; crash-site matching (the incidental-crash filter) is skipped.
+                matched = None
+                confirmed = True
+                detail = "RIC aborted (no predicted site supplied; crash-site matching skipped)"
             return ConfirmationVerdict(
-                confirmed=bool(matched), layer=1, oracle="CrashDetector", signal_type="crash",
+                confirmed=bool(confirmed), layer=1, oracle="CrashDetector", signal_type="crash",
                 evidence=f"RIC aborted at {site}", crash_site=site, site_matched=matched,
-                detail=("crash site matches the candidate's predicted site"
-                        if matched else "crash at a site the candidate did not predict (incidental)"))
+                detail=detail)
         # Layer 2 — single-turn LogJudge over the RIC's own log (must quote a line).
         v = LogJudge(model=self.model).judge(candidate_description=candidate.description, logs=ric_log)
         return ConfirmationVerdict(
