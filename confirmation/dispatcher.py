@@ -54,6 +54,7 @@ class ConfirmationDispatcher:
         self.model = model
         self.wsl_distro = wsl_distro
         self.mino_victim_dur = mino_victim_dur
+        self._mino_cache: Optional[dict] = None  # the MINO harness is the shared 37233 scenario
 
     def route(self, candidate: Candidate) -> str:
         ek = engine_key(candidate.pattern_id)
@@ -128,7 +129,9 @@ class ConfirmationDispatcher:
         NOTE: this harness is the known 37233 scenario; a per-candidate authz-harness
         generator is Remaining Work (Challenge 2)."""
         from ..run_mino import run as run_mino
-        r = run_mino(self.mino_victim_dur, self.wsl_distro)
+        if self._mino_cache is None:  # same 37233 dual-xApp scenario for every authz candidate
+            self._mino_cache = run_mino(self.mino_victim_dur, self.wsl_distro)
+        r = self._mino_cache
         v = r.get("verdict", {})
         confirmed = bool(v.get("confirmed"))
         ev = (f"victim indication rate {v.get('victim_rate_control')} -> {v.get('victim_rate_attack')} ind/s "
