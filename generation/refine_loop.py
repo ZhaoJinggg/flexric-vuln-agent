@@ -62,14 +62,12 @@ class CrashSiteReachPredicate(ReachPredicate):
     """
 
     def reached(self, spec: ScenarioSpec, observed: ObservedSignal) -> bool:
-        if not getattr(observed, "ric_alive", True):
-            return True
         site = self._crash_site(observed)
         if not site:
             return False
         predicted = self._predicted(spec)
         if not predicted:
-            return bool(site)
+            return False
         return site in predicted or site.split(":")[0] in predicted
 
     @staticmethod
