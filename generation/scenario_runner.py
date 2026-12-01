@@ -190,6 +190,8 @@ def _extract_attack_params(
             if mt:
                 p["message_types"].append(mt)
             f = sp.get("fields", {})
+            if not isinstance(f, dict):
+                f = {}
             p["xapp_id"] = _int(
                 f.get("xapp_id", f.get("forged_xapp_id")), p["xapp_id"])
             p["ric_requestor_id"] = _int(

@@ -278,7 +278,7 @@ class LLMScenarioGenerator(ScenarioGenerator):
     ScenarioSpecs with real parameters for the live testbed. Falls back to Mock logic
     when the API is unavailable."""
 
-    def __init__(self, model: str = "claude-sonnet-4-20250514") -> None:
+    def __init__(self, model: str = "claude-sonnet-5-5") -> None:
         self.model = model
         self._mock = MockScenarioGenerator()
         self._last_error = ""  # last model-call failure, surfaced instead of hidden
@@ -366,23 +366,45 @@ class LLMScenarioGenerator(ScenarioGenerator):
             predicate_params={"source": "design B §5 effect predicate"} if silent else {},
         )
 
+    _FALLBACK_MODELS = ["claude-sonnet-5-5", "claude-haiku-5-5"]
+
     def _call_model(self, system: str, user: str) -> str:
+        import sys
         try:
             import anthropic
-            client = anthropic.Anthropic()
-            resp = client.messages.create(
-                model=self.model, max_tokens=1024,
-                system=system,
-                messages=[{"role": "user", "content": user}],
-            )
-            return resp.content[0].text
-        except Exception as exc:  # noqa: BLE001 — surface the failure, do not hide it
-            import sys
-            self._last_error = f"{type(exc).__name__}: {exc}"
-            print(f"[LLMScenarioGenerator] model call FAILED ({self._last_error}); "
-                  f"trigger will fall back to a MOCK placeholder (generation INERT)",
-                  file=sys.stderr)
+        except ImportError:
+            self._last_error = "anthropic SDK not installed"
+            print(f"[LLMScenarioGenerator] {self._last_error}", file=sys.stderr)
             return ""
+
+        client = anthropic.Anthropic()
+        models_to_try = [self.model] + [
+            m for m in self._FALLBACK_MODELS if m != self.model
+        ]
+        for model in models_to_try:
+            try:
+                resp = client.messages.create(
+                    model=model, max_tokens=1024,
+                    system=system,
+                    messages=[{"role": "user", "content": user}],
+                )
+                if resp.stop_reason == "refusal" or not resp.content:
+                    print(f"[LLMScenarioGenerator] model {model} refused "
+                          f"(stop_reason={resp.stop_reason})", file=sys.stderr)
+                    continue
+                if model != self.model:
+                    print(f"[LLMScenarioGenerator] fell back to {model}", file=sys.stderr)
+                return resp.content[0].text
+            except Exception as exc:  # noqa: BLE001
+                self._last_error = f"{type(exc).__name__}: {exc}"
+                print(f"[LLMScenarioGenerator] model {model} FAILED "
+                      f"({self._last_error})", file=sys.stderr)
+                continue
+
+        print("[LLMScenarioGenerator] all models refused/failed; "
+              "trigger will fall back to MOCK placeholder (generation INERT)",
+              file=sys.stderr)
+        return ""
 
     @staticmethod
     def _parse_c_block(text: str) -> dict[str, str]:
