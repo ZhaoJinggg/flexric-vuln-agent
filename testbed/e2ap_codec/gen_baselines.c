@@ -84,6 +84,27 @@ int main(int argc, char **argv) {
         free_byte_array(ba);
     }
 
+    /* ---- E42 RIC SUBSCRIPTION REQUEST (xApp -> iApp; for 37226: non-existent E2 node) ---- */
+    {
+        e2ap_plmn_t plmn = {.mcc = 505, .mnc = 1, .mnc_digit_len = 2};
+        global_e2_node_id_t id = {.type = ngran_gNB, .plmn = plmn};
+        id.nb_id.nb_id = 0x1234; id.nb_id.unused = 0;
+
+        const ric_gen_id_t ric_id = {.ric_req_id = 0, .ric_inst_id = 2, .ran_func_id = 12};
+        byte_array_t ev; memset(&ev, 0, sizeof ev);
+        const char *etrig = "This is the event trigger";
+        ev.buf = malloc(strlen(etrig)); memcpy(ev.buf, etrig, strlen(etrig)); ev.len = strlen(etrig);
+        const size_t len_action = 1;
+        ric_action_t *action = calloc(len_action, sizeof(ric_action_t));
+        action->id = 0; action->type = RIC_ACT_REPORT;
+        ric_subscription_request_t sr = {.ric_id = ric_id, .event_trigger = ev,
+                                         .action = action, .len_action = len_action};
+        e42_ric_subscription_request_t e42 = {.xapp_id = 13, .id = id, .sr = sr};
+        byte_array_t ba = e2ap_enc_e42_subscription_request_asn(&e42);
+        write_per(dir, "baseline_e42subreq.per", ba);
+        free_byte_array(ba);
+    }
+
     printf("DONE\n");
     return 0;
 }
