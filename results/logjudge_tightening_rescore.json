@@ -1,0 +1,125 @@
+{
+  "change": "L2 LogJudge now requires file-OR-function attribution; function level added so a crash is attributable iff its file:line matches OR the glibc-assert function name matches a function the candidate named.",
+  "before_crash_confirms": 10,
+  "after_rigorous": 5,
+  "dropped_unattributed": 5,
+  "ground_truth_crash_cves_surviving": [
+    "CVE-2026-37221 (PB2-005)",
+    "CVE-2026-37230 (PB3-003, by function sm_plugin_ric)"
+  ],
+  "kept": [
+    {
+      "candidate_id": "PB2-005",
+      "old_layer": 1,
+      "old_oracle": "CrashDetector",
+      "crash_site": "assoc_rb_tree.c:457",
+      "crash_func": "assoc_rb_tree_extract",
+      "file_matched": true,
+      "func_matched": false,
+      "attributed": true,
+      "how": "file"
+    },
+    {
+      "candidate_id": "PB2-006",
+      "old_layer": 1,
+      "old_oracle": "CrashDetector",
+      "crash_site": "plugin_ric.c:204",
+      "crash_func": "sm_plugin_ric",
+      "file_matched": true,
+      "func_matched": true,
+      "attributed": true,
+      "how": "file"
+    },
+    {
+      "candidate_id": "PB3-003",
+      "old_layer": 2,
+      "old_oracle": "LogJudge",
+      "crash_site": "plugin_ric.c:204",
+      "crash_func": "sm_plugin_ric",
+      "file_matched": false,
+      "func_matched": true,
+      "attributed": true,
+      "how": "function:sm_plugin_ric"
+    },
+    {
+      "candidate_id": "PB3-009",
+      "old_layer": 1,
+      "old_oracle": "CrashDetector",
+      "crash_site": "msg_handler_iapp.c:95",
+      "crash_func": null,
+      "file_matched": true,
+      "func_matched": false,
+      "attributed": true,
+      "how": "file"
+    },
+    {
+      "candidate_id": "PB3-010",
+      "old_layer": 1,
+      "old_oracle": "CrashDetector",
+      "crash_site": "msg_handler_iapp.c:95",
+      "crash_func": null,
+      "file_matched": true,
+      "func_matched": false,
+      "attributed": true,
+      "how": "file"
+    }
+  ],
+  "dropped": [
+    {
+      "candidate_id": "PB2-004",
+      "old_layer": 2,
+      "old_oracle": "LogJudge",
+      "crash_site": "assoc_rb_tree.c:457",
+      "crash_func": "assoc_rb_tree_extract",
+      "file_matched": false,
+      "func_matched": false,
+      "attributed": false,
+      "how": "none"
+    },
+    {
+      "candidate_id": "PB3-001",
+      "old_layer": 2,
+      "old_oracle": "LogJudge",
+      "crash_site": "assoc_rb_tree.c:457",
+      "crash_func": "assoc_rb_tree_extract",
+      "file_matched": false,
+      "func_matched": false,
+      "attributed": false,
+      "how": "none"
+    },
+    {
+      "candidate_id": "PB3-002",
+      "old_layer": 2,
+      "old_oracle": "LogJudge",
+      "crash_site": "assoc_rb_tree.c:457",
+      "crash_func": "assoc_rb_tree_extract",
+      "file_matched": false,
+      "func_matched": false,
+      "attributed": false,
+      "how": "none"
+    },
+    {
+      "candidate_id": "PB3-008",
+      "old_layer": 2,
+      "old_oracle": "LogJudge",
+      "crash_site": "assoc_rb_tree.c:457",
+      "crash_func": "assoc_rb_tree_extract",
+      "file_matched": false,
+      "func_matched": false,
+      "attributed": false,
+      "how": "none"
+    },
+    {
+      "candidate_id": "PB3-011",
+      "old_layer": 2,
+      "old_oracle": "LogJudge",
+      "crash_site": "assoc_rb_tree.c:457",
+      "crash_func": "assoc_rb_tree_extract",
+      "file_matched": false,
+      "func_matched": false,
+      "attributed": false,
+      "how": "none"
+    }
+  ],
+  "note": "Dropped 5 are all the generic assoc_rb_tree.c:457 \"key not found in the tree\" assert (assoc_rb_tree_extract), reached by many mechanisms; no dropped candidate named that function. 6/8 CVE reproduction unaffected."
+}
