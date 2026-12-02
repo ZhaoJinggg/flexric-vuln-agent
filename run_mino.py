@@ -72,6 +72,123 @@ echo "WINDOW={DUR}"
 """
 
 
+# Per-candidate differential: the VICTIM half (KPM monitor + rate counting) is the generic,
+# reusable observability harness from MINO_DESIGN §3; only the ATTACKER is candidate-specific
+# (a compiled PoC binary that performs the predicted cross-principal operation), replacing the
+# fixed 37233 "second KPM monitor". {ATTACKER} is a WSL path to that binary; it runs once,
+# mid-window, after the victim's stream is established, then exits.
+_SCRIPT_ATTACKER = r"""
+F=/home/jacob/src/flexric
+RIC=$F/build/examples/ric/nearRT-RIC
+AG=$F/build/examples/emulator/agent/emu_agent_gnb
+XAPP=$F/build/examples/xApp/c/monitor/xapp_kpm_moni
+ATTACKER="{ATTACKER}"
+clean() {{ for p in nearRT-RIC emu_agent_gnb xapp_kpm_moni $(basename "$ATTACKER"); do pkill -9 -x $p 2>/dev/null; done; sleep 1; }}
+
+# ---- CONTROL: victim alone (attacker binary never runs) ----
+clean
+$RIC > /tmp/mino_ric_c.log 2>&1 & RP=$!
+sleep 3; $AG > /tmp/mino_ag_c.log 2>&1 & AP=$!
+sleep 4
+XAPP_DUR={DUR} timeout $(({DUR}+20)) $XAPP > /tmp/mino_victim_c.log 2>&1 & VP=$!
+wait $VP; kill -9 $AP $RP 2>/dev/null
+echo "CONTROL_IND=$(grep -cE 'RRU.Prb|UE ID' /tmp/mino_victim_c.log)"
+
+sleep 2
+# ---- TEST: victim + the candidate's compiled attacker op ----
+clean
+$RIC > /tmp/mino_ric_t.log 2>&1 & RP=$!
+sleep 3; $AG > /tmp/mino_ag_t.log 2>&1 & AP=$!
+sleep 4
+XAPP_DUR={DUR} timeout $(({DUR}+20)) $XAPP > /tmp/mino_victim_t.log 2>&1 & VP=$!
+sleep {ATTACK_AT}
+echo "ATTACK_START"
+timeout 25 "$ATTACKER" > /tmp/mino_attacker.log 2>&1
+echo "ATTACK_RC=$?"
+sleep 10
+if kill -0 $RP 2>/dev/null; then echo "RIC_ALIVE=1"; else echo "RIC_ALIVE=0"; fi
+wait $VP 2>/dev/null; kill -9 $AP $RP 2>/dev/null
+echo "TEST_IND=$(grep -cE 'RRU.Prb|UE ID' /tmp/mino_victim_t.log)"
+echo "VICTIM_ABORT=$(grep -cE 'Assertion|Aborted' /tmp/mino_victim_t.log)"
+echo "WINDOW={DUR}"
+"""
+
+
+def run_with_attacker(attacker_c_source: str, victim_dur: int, wsl_distro: str,
+                      needs_asn: bool = True, poc_name: str = "mino_attacker",
+                      attack_at: int | None = None) -> dict:
+    """Per-candidate MINO: measure the victim's non-interference against a GENERATED attacker.
+
+    ``attacker_c_source`` is a complete C PoC (e.g. from the scenario generator /
+    ``_compile_e42_forged_id``) that performs the candidate's predicted cross-principal
+    operation. It is compiled once, then run mid-window in the TEST phase against the live
+    victim (KPM monitor). Returns the same verdict structure as ``run()`` — a confirmed
+    37233-class flaw = the victim's indication stream collapses in TEST vs CONTROL while the
+    RIC stays alive. No fixed 37233 harness; the attack comes from the candidate's scenario.
+    """
+    from agent_pipeline.testbed.runner import TestbedRunner
+
+    runner = TestbedRunner()
+    ok, bin_path, err = runner.compile_poc(attacker_c_source, poc_name, needs_asn=needs_asn)
+    if not ok or not bin_path:
+        return {"cve": "authorization", "compile_ok": False,
+                "compile_error": (err or "")[:1200],
+                "verdict": {"confirmed": False, "reasoning": "attacker PoC did not compile"}}
+
+    at = attack_at if attack_at is not None else max(4, victim_dur // 3)
+    script = _SCRIPT_ATTACKER.format(ATTACKER=bin_path, DUR=victim_dur, ATTACK_AT=at)
+    pre = _bash_prefix(wsl_distro)
+    subprocess.run(
+        pre + ["bash", "-c", "cat > /tmp/mino_atk_run.sh && sed -i 's/\\r$//' /tmp/mino_atk_run.sh"],
+        input=script, text=True, encoding="utf-8", errors="replace", timeout=30,
+    )
+    proc = subprocess.run(
+        pre + ["bash", "/tmp/mino_atk_run.sh"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=400,
+    )
+    out = proc.stdout or ""
+
+    def _int(key: str, default: int = 0) -> int:
+        m = re.search(rf"{key}=(\d+)", out)
+        return int(m.group(1)) if m else default
+
+    control_ind = _int("CONTROL_IND")
+    test_ind = _int("TEST_IND")
+    ric_alive = _int("RIC_ALIVE") == 1
+    victim_abort = _int("VICTIM_ABORT") > 0
+    window = _int("WINDOW", victim_dur)
+    attack_ran = "ATTACK_START" in out
+
+    oracle = NonInterferenceOracle()
+    verdict = oracle.judge(
+        control_indications=control_ind, control_window_s=window,
+        attack_indications=test_ind, attack_window_s=window, ric_alive=ric_alive,
+    )
+    return {
+        "cve": "authorization (per-candidate)",
+        "compile_ok": True,
+        "attacker_ran": attack_ran,
+        "control_indications": control_ind,
+        "test_indications": test_ind,
+        "window_s": window,
+        "ric_alive": ric_alive,
+        "victim_xapp_aborted": victim_abort,
+        "verdict": {
+            "confirmed": verdict.confirmed,
+            "victim_rate_control": verdict.victim_rate_control,
+            "victim_rate_attack": verdict.victim_rate_attack,
+            "drop_ratio": verdict.drop_ratio,
+            "reasoning": verdict.reasoning,
+        },
+        "note": (
+            "Per-candidate differential non-interference: the attacker is the candidate's "
+            "OWN generated cross-principal PoC (not the fixed 37233 second-xApp). Confirmed by "
+            "the victim's observed indication-rate collapse with the RIC alive."
+        ),
+        "_raw": out,
+    }
+
+
 def _in_wsl() -> bool:
     """True when this process is already inside a WSL/Linux shell (so there is no `wsl`
     command to call and we should run bash directly)."""

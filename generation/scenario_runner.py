@@ -394,6 +394,46 @@ def _compile_full_gen(
     return None
 
 
+def _compile_mino_attacker(
+    spec: ScenarioSpec,
+) -> tuple[str, str, bool, bool] | None:
+    """Compile the per-candidate ATTACKER PoC for an authorization (MINO) candidate — the
+    cross-principal operation this candidate predicts, NOT the fixed 37233 second-xApp.
+
+    Priority: full-gen (LLM-authored C in the trigger) first, else the forged-identity E42
+    sub-delete builder with this scenario's numeric params. The attacker must carry the
+    VICTIM's RIC Request ID (predictably 1 for the first subscription) so the delete hits the
+    victim's subscription (the silent 37233 path) rather than a non-existent id (the crash
+    path); the scenario generator is responsible for setting ``ric_requestor_id`` accordingly.
+    """
+    pname = f"poc_{spec.candidate_id}_mino_r{spec.revision}"
+    try:
+        fg = _compile_full_gen(spec, pname)
+        if fg:
+            return fg
+    except Exception as exc:  # noqa: BLE001
+        print(f"[ScenarioRunner] WARN: MINO full-gen failed for {spec.candidate_id}: {exc}",
+              file=sys.stderr)
+    params = _extract_attack_params(spec.setup, spec.trigger)
+    # The victim in the MINO harness is always the KPM monitor, whose first subscription gets
+    # RIC Request ID (requestorID=1, instanceID=0) on RAN function 2. A cross-principal attack
+    # confirms by non-interference only if it targets THAT subscription; a non-existent id hits
+    # the "not found" assert (the crash regime, a different class). So default to the victim's
+    # ids unless the scenario explicitly set a plausible victim id of its own.
+    if params.get("ric_requestor_id", 9999) in (9999, 0):
+        params["ric_requestor_id"] = 1
+    if params.get("ran_function_id", 148) == 148:
+        params["ran_function_id"] = 2
+    desc = f"MINO attacker: {spec.candidate_id} rev={spec.revision}"
+    tgt = spec.target.predicted_site or ""
+    try:
+        return _compile_e42_forged_id(params, pname, desc, tgt)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[ScenarioRunner] WARN: MINO attacker compile failed for "
+              f"{spec.candidate_id}: {exc}", file=sys.stderr)
+    return None
+
+
 def _compile_spec_to_c(
     spec: ScenarioSpec,
 ) -> tuple[str, str, bool, bool] | None:
@@ -542,9 +582,28 @@ class LiveScenarioRunner(ScenarioRunner):
         )
 
     def _run_mino(self, spec: ScenarioSpec) -> ObservedSignal:
-        from ..run_mino import run as run_mino
+        """Per-candidate non-interference: compile the ATTACKER from this candidate's own
+        scenario (not the fixed 37233 second-xApp) and measure the victim's stream against
+        it. Falls back to the fixed dual-xApp harness only if the generated attacker will
+        not compile, so an authorization candidate is still attempted."""
+        from ..run_mino import run_with_attacker, run as run_mino_fixed
 
-        r = run_mino(self._mino_dur, self._wsl_distro)
+        run_note = "MINO per-candidate attacker"
+        r = None
+        compiled = _compile_mino_attacker(spec)
+        if compiled:
+            c_source, _pname, _need_agent, needs_asn = compiled
+            r = run_with_attacker(
+                c_source, self._mino_dur, self._wsl_distro,
+                needs_asn=needs_asn, poc_name=f"{spec.candidate_id}_mino_atk")
+            if not r.get("compile_ok"):
+                print(f"[LiveScenarioRunner] MINO attacker for {spec.candidate_id} did not "
+                      f"compile; falling back to fixed harness", file=sys.stderr)
+                r = None
+        if r is None:
+            r = run_mino_fixed(self._mino_dur, self._wsl_distro)
+            run_note = "MINO dual-xApp harness (fixed fallback)"
+
         v = r.get("verdict", {})
         confirmed = bool(v.get("confirmed"))
         drop_ratio = v.get("drop_ratio", 0.0) or 0.0
@@ -577,5 +636,5 @@ class LiveScenarioRunner(ScenarioRunner):
             measurement=measurement,
             attempt=self._attempt,
             raw=dict(r),
-            note="MINO dual-xApp harness",
+            note=run_note,
         )
