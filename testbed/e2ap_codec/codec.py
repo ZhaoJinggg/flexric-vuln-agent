@@ -98,6 +98,33 @@ def generate_variant(baseline_per: str, out_per: str, edit: dict) -> dict:
             "stdout": f"unsupported field edit: {field!r} (supported: {sorted(_SUPPORTED_FIELDS)})"}
 
 
+def variant_c_array(baseline_per: str, out_per: str, edit: dict,
+                    var_name: str = "E2AP_VARIANT") -> dict:
+    """Produce a variant (``generate_variant``) and return its PER bytes as a C byte-array
+    snippet, so a self-contained PoC can EMBED the valid message instead of ASN.1-encoding
+    it from scratch. Returns ``{ok, rejected, c_array, n_bytes, stdout}``.
+
+    ``c_array`` defines ``static const unsigned char <var_name>[]`` and ``<var_name>_LEN``.
+    ``rejected`` means the edit violated the field's ASN.1 constraint (no bytes produced).
+    """
+    gen = generate_variant(baseline_per, out_per, edit)
+    if not gen.get("ok"):
+        return {"ok": False, "rejected": bool(gen.get("rejected")),
+                "c_array": "", "n_bytes": 0, "stdout": gen.get("stdout", "")}
+    # Read the produced bytes back binary-safe (hex round-trip, no shell quoting of binary).
+    r = _wsl_run(f"xxd -p {out_per} | tr -d '\\n'", timeout=10)
+    hexs = (r.stdout or "").strip()
+    data = bytes.fromhex(hexs) if hexs else b""
+    if not data:
+        return {"ok": False, "rejected": False, "c_array": "", "n_bytes": 0,
+                "stdout": f"could not read variant bytes: {hexs[:80]!r}"}
+    body = ",".join(f"0x{b:02x}" for b in data)
+    c = (f"static const unsigned char {var_name}[] = {{{body}}};\n"
+         f"static const int {var_name}_LEN = {len(data)};")
+    return {"ok": True, "rejected": False, "c_array": c, "n_bytes": len(data),
+            "stdout": gen.get("stdout", "")}
+
+
 def inject(per_path: str, host: str = "127.0.0.1", port: int = 36421) -> dict:
     """Send a PER-encoded E2AP message to a running RIC over SCTP.
 
