@@ -1,0 +1,27 @@
+[
+  {
+    "candidate_id": "PB3-003",
+    "pattern_id": "PB3",
+    "route": "crash",
+    "entry_point": "e2ap_handle_indication_ric",
+    "crafting": "flexric-vuln-agent skill: craft_xer.py baseline RIC_INDICATION (observed obs_RIC_INDICATION.per) -> edit RANfunctionID 2->100 (unregistered, in-range 0..4095) -> craft_xer.py encode (ok, not rejected, 1743 B) -> assemble PoC from _INJECT_SKELETON (SCTP PPID 18 -> 127.0.0.1:36421)",
+    "confirmed": true,
+    "ground_truth_cve": "CVE-2026-37230",
+    "verdict": {
+      "route": "crash",
+      "oracle": "CrashDetector(deterministic)",
+      "confirmed": true,
+      "crashed": true,
+      "signal": "SIGABRT (128+6)",
+      "crash_site": "plugin_ric.c:204",
+      "assertion": "it != end_it && \"RAN function ID not found in the RAN\"",
+      "predicted_site": "plugin_ric.c:204",
+      "site_matched": true,
+      "layer": 1,
+      "evidence": "nearRT-RIC: /home/jacob/src/flexric/src/ric/plugin_ric.c:204: sm_plugin_ric: Assertion `it != end_it && \"RAN function ID not found in the RAN\"' failed.",
+      "poc_compiled": true
+    },
+    "api_cost_usd": 0,
+    "note": "End-to-end validation of the skill wiring, run interactively in Claude Code (subscription, zero Anthropic API). Confirmation made by CrashDetector code, not the model. Matches the prior API-pipeline XER result (plugin_ric.c:204). This is a skill operation, NOT part of the measured autonomous benchmark (6/8) — keep separate."
+  }
+]
