@@ -82,4 +82,20 @@ Crafted XER SM-payloads targeting SLICE SM (RANfunctionID=145) decoder at slice_
 - PC1 (5 more): SIM-001/002/003/005/006 — need subscription flood, measurement route
 - PD1 (3 remaining): SIM-002/004/005 — not MINO-confirmable (don't disrupt victim KPM)
 - PD2 (1 remaining): SIM-003 — not MINO-confirmable (unauthorized control, no sub disruption)
-- PD3: CVE-37234 confirmed via dedicated PoC (not from sim discovery)
+- PD3: discovered+vetted clean-room 12-03 (4 candidates, all feasible); CVE-37234 still confirmed via dedicated residual PoC — the autonomous EA can't generate PD3's stateful scenario (see below).
+
+## Autonomous EA capability boundary (as of 2026-12-03)
+The autonomous EA generates PoCs **only for the crash route** (single-message inject → crash). It does **not** generate the stateful, multi-step scenarios the two non-crash oracles need.
+
+| Oracle | Class / patterns | Autonomous scenario gen? | Oracle (judge) |
+|---|---|---|---|
+| L1 CrashDetector (iFinder's) | crash PA1–PB3 | ✅ single-message, end-to-end | ✅ |
+| **L3 Measurement/Residual (ours)** | PC1 resource, PD3 residual | ❌ fixed builder / hand-built harness | ✅ deterministic, works |
+| **L4 MINO (ours)** | PD1/PD2 authz | ❌ fixed 37233 dual-xApp harness | ✅ deterministic, works |
+
+- **The gap is scenario generation, not the oracle.** Our two oracles (MINO non-interference; residual/measurement) are built, deterministic, and catch silent bugs a crash fuzzer misses. What is missing is letting the model autonomously author the stateful attacker scenario (dual-xApp victim+attacker; setup→subscribe→disconnect→measure residual; second-setup rebind).
+- **PD3's 4 candidates all require stateful scenarios** → none autonomously confirmable: SIM-001 two E42 setups on one assoc; SIM-002 setup→subscribe→disconnect→residual; SIM-003 control→disconnect→orphan; SIM-004 orphan-id reuse. The `find_map_xapps_sad` "xApp ID not found" abort is on the **dispatch path** (`msg_handler_iapp.c:108/147/186/269`), reached only after a registered id is orphaned — i.e. residual, not single-message. (The single-message `valid_xapp_id` abort at `:342` is PB3-SIM-009's already-ledgered crash, a different flaw.)
+- **Honest framing for the report:** the contribution is the two oracles (seeing silent bugs crash-fuzzers miss); **autonomous stateful-scenario synthesis is future work.**
+
+## Next step
+Build a **stateful scenario scaffold** in the skill (`scripts/`): reusable primitives for setup-then-attack (E42 Setup → capture returned xapp_id → attack), reconnect/disconnect, and dual-principal (victim+attacker). This turns L3/L4 confirmation (PC1/PD3/PD1/PD2) and the stateful crash (37226) from hand-built harnesses into skill-driven, subscription-cost (no API) runs — closing the autonomous end-to-end gap for our two oracles.
