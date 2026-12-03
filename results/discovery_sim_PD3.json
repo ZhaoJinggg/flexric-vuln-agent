@@ -1,0 +1,42 @@
+[
+  {
+    "candidate_id": "PD3-SIM-001",
+    "pattern_id": "PD3",
+    "entry_point": "e2ap_handle_e42_setup_request_iapp (E42_SETUP_REQUEST)",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/e42_iapp.c",
+    "function_name": "e2_event_loop_iapp",
+    "line_number": 209,
+    "description": "Every E42_SETUP_REQUEST mints a brand-new identity: generate_setup_response() sets `.xapp_id = iapp->xapp_id++` (msg_handler_iapp.c:215) with no lookup of any identity already bound to the requesting connection. After the response is produced, the event loop binds that fresh xapp_id to the request's SCTP endpoint via `e2ap_reg_sock_addr_iapp(&iapp->ep, xapp_id, &e.msg.info)` (e42_iapp.c:209) -> add_map_xapps_sad(). add_map_xapps_sad() asserts ONLY that the left key (xapp_id) is new ('xApp ID already registered in the tree', map_xapps_sockaddr.c:141-142); because the id is always freshly incremented, that assert never fires, and the connection side (sctp_info_t) is never checked. So a second E42 setup over the SAME SCTP association inserts a second xapp_id -> same sctp_info binding: one connection accrues multiple principal identities. The prior xapp_id's sockaddr binding, its map_ric_id subscription/control entries, and its pending state are never revoked or reconciled. RIC INDICATIONs and sub/ctrl responses continue to resolve old ric_req_ids to the stale prior identity (e.g. e2ap_handle_ric_indication_iapp -> find_map_xapps_sad on the prior xapp_id).",
+    "missing_validation": "Before minting/registering a new identity, the setup path must reverse-look-up the arriving connection (find_map_xapps_xid(&ep->xapps, &e.msg.info)); if that connection is already bound, it must either reject the second setup or fully supersede the prior binding (rm_map_xapps_sad on the old xapp_id + rm_if_pending_subs + rm_map_ric_id of its entries). add_map_xapps_sad() must also enforce uniqueness on the sctp_info (right) key, not only on xapp_id."
+  },
+  {
+    "candidate_id": "PD3-SIM-002",
+    "pattern_id": "PD3",
+    "entry_point": "e2_event_loop_iapp / SCTP_CONNECTION_SHUTDOWN_EVENT",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/e42_iapp.c",
+    "function_name": "rm_if_pending_subs",
+    "line_number": 242,
+    "description": "When an xApp SCTP association drops, the shutdown case resolves ONE xapp_id for the dead endpoint (find_map_xapps_xid, e42_iapp.c:240) and calls rm_if_pending_subs(iapp, xapp_id) (e42_iapp.c:242). rm_if_pending_subs (e42_iapp.c:168-185) only collects the xApp's subscriptions via find_all_subs_map_ric_id and, through gen_e2ap_subs_delete (e42_iapp.c:154-166), merely FORWARDS RIC Subscription Delete requests to the E2 nodes. It never removes the local binding state: (a) the xapp_id<->sctp_info entry in map_xapps_sad is never deleted -- rm_map_xapps_sad (map_xapps_sockaddr.c:157) has ZERO callers and is itself dead code guarded by `assert(0!=0 && \"Not tested, it should work\")` (map_xapps_sockaddr.c:161); (b) the map_ric_id entries are never removed here -- rm_map_ric_id is only called from the delete-response (msg_handler_iapp.c:155) and control-ack (:194) handlers, so local map_ric_id cleanup depends entirely on a cooperative E2-node delete-response that may never arrive. The disconnected principal's identity binding and ric-id map entries therefore persist as orphaned residual state; a later connection reusing/guessing a stale ric_req_id or xapp_id collides with the orphaned binding, and indications still dispatch to the dead/overwritten sockaddr. If the connection carried MULTIPLE identities (see PD3-SIM-001), only one is even looked at.",
+    "missing_validation": "The shutdown path must revoke the connection's identity binding (rm_map_xapps_sad for every xapp_id bound to the dropped sctp_info, not just one) AND purge that identity's map_ric_id entries locally (rm_map_ric_id per entry) rather than relying on an asynchronous E2-node delete response. The intended revoke primitive (rm_map_xapps_sad) must be wired in and de-stubbed."
+  },
+  {
+    "candidate_id": "PD3-SIM-003",
+    "pattern_id": "PD3",
+    "entry_point": "e2_event_loop_iapp / SCTP_CONNECTION_SHUTDOWN_EVENT (teardown of principal created by e2ap_handle_e42_ric_control_request_iapp)",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/map_ric_id.c",
+    "function_name": "find_all_subs_map_ric_id",
+    "line_number": 261,
+    "description": "On disconnect, teardown is driven by find_all_subs_map_ric_id(), which walks the xApp's map_ric_id entries but pushes an entry for cleanup ONLY when `n->ric_req_type == SUBSCRIPTION_RIC_REQUEST_TYPE` (map_ric_id.c:261). Pending CONTROL bindings -- created by e2ap_handle_e42_ric_control_request_iapp with `.ric_req_type = CONTROL_RIC_REQUEST_TYPE` and inserted via add_map_ric_id (msg_handler_iapp.c:395-398) -- are silently skipped. They are never forwarded for delete and never removed from map_ric_id on the principal's disconnect, so a dropped xApp leaves orphaned CONTROL request bindings (and their allocated ric_req_ids) tied to its departed identity. A subsequent RIC_CONTROL_ACKNOWLEDGE for such a stale ric_req_id still resolves via find_xapp_map_ric_id to the departed principal and is dispatched to its (now stale/reassigned) sockaddr (e2ap_handle_e42_ric_control_ack_iapp, msg_handler_iapp.c:169-194).",
+    "missing_validation": "Teardown must reconcile ALL of a departing identity's map_ric_id entries regardless of ric_req_type -- CONTROL_RIC_REQUEST_TYPE entries must also be cancelled/removed on disconnect (and on supersession per PD3-SIM-001), not only SUBSCRIPTION entries."
+  },
+  {
+    "candidate_id": "PD3-SIM-004",
+    "pattern_id": "PD3",
+    "entry_point": "e2ap_handle_e42_ric_subscription_request_iapp (E42_RIC_SUBSCRIPTION_REQUEST); same flaw in e2ap_handle_e42_ric_control_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_e42_ric_subscription_request_iapp",
+    "line_number": 362,
+    "description": "The subscription/control request handlers bind new E2-node state to a CLIENT-ASSERTED identity with no verification that the arriving connection owns it. e2ap_handle_e42_ric_subscription_request_iapp trusts e42_sr->xapp_id taken from the message body, gated only by valid_xapp_id() which checks magnitude -- `return xapp_id <= iapp->xapp_id` (msg_handler_iapp.c:280-285) -- then forwards the subscription and inserts a new map_ric_id binding under that xapp_id via add_map_ric_id (msg_handler_iapp.c:362). The handler never receives or cross-checks the arriving SCTP endpoint (e.msg.info is available in the event loop at e42_iapp.c:204 but is NOT passed to e2ap_msg_handle_iapp), so identity is asserted by the client rather than proven by the connection<->identity binding in map_xapps_sad. Consequently any live connection can present ANY previously allocated xapp_id -- including one orphaned by a prior principal's disconnect (PD3-SIM-002) or a reconnect for an already-bound xApp ID -- and accrue E2-node subscriptions/controls under that prior principal's identity. Responses/indications for those ric_req_ids are then dispatched via find_map_xapps_sad(x.xapp_id) to whatever sockaddr that xapp_id currently maps to, enabling cross-principal state confusion and interference. The identical trust pattern is at e2ap_handle_e42_ric_control_request_iapp add_map_ric_id (msg_handler_iapp.c:398).",
+    "missing_validation": "The request handlers must authenticate the asserted xapp_id against the connection it arrived on -- i.e. resolve the arriving sctp_info to its bound xapp_id (find_map_xapps_xid) and require it to equal e42_sr->xapp_id -- instead of accepting any xapp_id <= iapp->xapp_id. valid_xapp_id() must verify ownership of the binding, not merely that the id was ever allocated; orphaned/superseded ids must be rejected."
+  }
+]
