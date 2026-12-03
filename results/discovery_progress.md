@@ -66,6 +66,8 @@ was located answer-free; 37226/37230/37234 were only CONFIRMED by PoCs built out
 **Totals:** clean-room **5/8** (strict **4/8** — 37233+37235 share one MINO run).
 +3 folded-in (37226/37230/37234) → all-ledger **8/8** (strict 7/8).
 
+**Autonomy axis** (distinct from the sweep cut; this is the split the paper uses — see `ifinder_recount.json` → `autonomy_axis`): **6/8 confirmed by the automated pipeline** with no hand-built harness — 37221, 37225, **37230** (single-message crash at `plugin_ric.c:204` via the codec bridge: outside the 8-pattern sweep but still automated, so NOT hand-built), 2024-34034, 37233, 37235; **2/8 need hand-built harnesses** — 37226 (E42-setup-first) and 37234 (residual reconnect). Of the 3 folded-in, only 37226/37234 are hand-built; 37230 is automated.
+
 ## E42-Path Breakthrough (this session)
 Built E42 PER encoder using FlexRIC's own libnear_ric.a (asn1c encoder API).
 Generated valid PER for E42setupRequest, E42RICsubscriptionDeleteRequest, E42RICcontrolRequest, E42RICsubscriptionRequest.

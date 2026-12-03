@@ -63,6 +63,24 @@ GROUND_TRUTH_CVES = [
 # here, for a candidate NOT about that bug, is an incidental FP. Empty for this ledger.
 INCIDENTAL_SITES: set[str] = set()
 
+# ----- Autonomy axis (curated) -------------------------------------------------------------
+# Which ground-truth CVEs the AUTOMATED pipeline confirms WITHOUT a dedicated multi-step
+# hand-built harness. DISTINCT from the answer-free discovery-sweep recall (CLEAN_ROOM_ONLY):
+# a CVE can sit outside the 8-pattern sweep yet still be confirmed autonomously (e.g.
+# CVE-2026-37230, an automated single-message crash PoC at plugin_ric.c:204 via the codec
+# bridge). Hand-built = the pipeline cannot reach it without a human-written stateful scenario.
+AUTONOMOUS_CVES = ["CVE-2026-37221", "CVE-2026-37225", "CVE-2026-37230",
+                   "CVE-2024-34034", "CVE-2026-37233", "CVE-2026-37235"]
+HANDBUILT_CVES = ["CVE-2026-37226", "CVE-2026-37234"]
+AUTONOMY_RATIONALE = {
+    "CVE-2026-37226": "needs a prior E42 Setup to reach msg_handler_iapp.c:343; the single-"
+                      "message PoC aborts at the preceding assert :342 -> hand-built.",
+    "CVE-2026-37234": "residual-state: needs a reconnect/second-setup sequence + residual "
+                      "oracle -> hand-built.",
+    "CVE-2026-37230": "single-message crash, confirmed autonomously at plugin_ric.c:204 via "
+                      "the codec bridge (outside the 8-pattern sweep, still automated).",
+}
+
 
 def _norm_flaw(assertion: str, key: str) -> str:
     """Coarse flaw-class key (secondary): the failed invariant, stripped of the quoted
@@ -200,6 +218,19 @@ def main() -> None:
         "ALL_ledger": allm,
         "CLEAN_ROOM_ONLY": summarize(clean),
         "FOLDED_IN_ONLY": summarize(folded),
+        "autonomy_axis": {
+            "automated_confirmed": f"{len(AUTONOMOUS_CVES)}/{len(GROUND_TRUTH_CVES)}",
+            "hand_built": f"{len(HANDBUILT_CVES)}/{len(GROUND_TRUTH_CVES)}",
+            "automated_cves": AUTONOMOUS_CVES,
+            "hand_built_cves": HANDBUILT_CVES,
+            "rationale": AUTONOMY_RATIONALE,
+            "note": ("Distinct from CLEAN_ROOM_ONLY (the answer-free discovery-sweep recall). "
+                     "This axis classifies each ground-truth CVE by whether the AUTOMATED "
+                     "pipeline confirms it without a dedicated multi-step hand-built harness. "
+                     "CVE-2026-37230 is automated (codec-bridge crash at plugin_ric.c:204) "
+                     "though it sits outside the sweep; only 37226 and 37234 are hand-built. "
+                     "This 6/2 split is the headline the paper uses."),
+        },
         "headline": {
             "all_ledger": (f"{allm['attributed_tp_total']} confirmed -> "
                            f"{allm['distinct_findings_total']} distinct findings; "

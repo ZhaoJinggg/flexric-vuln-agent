@@ -565,6 +565,28 @@
       "strict_independent_count": "3/8"
     }
   },
+  "autonomy_axis": {
+    "automated_confirmed": "6/8",
+    "hand_built": "2/8",
+    "automated_cves": [
+      "CVE-2026-37221",
+      "CVE-2026-37225",
+      "CVE-2026-37230",
+      "CVE-2024-34034",
+      "CVE-2026-37233",
+      "CVE-2026-37235"
+    ],
+    "hand_built_cves": [
+      "CVE-2026-37226",
+      "CVE-2026-37234"
+    ],
+    "rationale": {
+      "CVE-2026-37226": "needs a prior E42 Setup to reach msg_handler_iapp.c:343; the single-message PoC aborts at the preceding assert :342 -> hand-built.",
+      "CVE-2026-37234": "residual-state: needs a reconnect/second-setup sequence + residual oracle -> hand-built.",
+      "CVE-2026-37230": "single-message crash, confirmed autonomously at plugin_ric.c:204 via the codec bridge (outside the 8-pattern sweep, still automated)."
+    },
+    "note": "Distinct from CLEAN_ROOM_ONLY (the answer-free discovery-sweep recall). This axis classifies each ground-truth CVE by whether the AUTOMATED pipeline confirms it without a dedicated multi-step hand-built harness. CVE-2026-37230 is automated (codec-bridge crash at plugin_ric.c:204) though it sits outside the sweep; only 37226 and 37234 are hand-built. This 6/2 split is the headline the paper uses."
+  },
   "headline": {
     "all_ledger": "41 confirmed -> 35 distinct findings; recall 8/8 (strict 7/8)",
     "clean_room_only": "38 confirmed -> 32 distinct findings (30 crash sites + 2 mechanisms); recall 5/8 (strict 4/8)"
