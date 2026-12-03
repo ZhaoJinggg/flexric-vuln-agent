@@ -1,0 +1,572 @@
+{
+  "source": "skill_ledger.json",
+  "rule": "iFinder-aligned (Sec 5.2 + Sec 3): a real crash is a TP unless it lands on a PRIOR unrelated bug; distinct vuln = distinct failure point; recall = CVE has a confirming TP. Not stricter than iFinder.",
+  "folded_in_candidates": [
+    {
+      "cid": "PB3-003",
+      "cve": "CVE-2026-37230"
+    },
+    {
+      "cid": "PB3-CVE37226",
+      "cve": "CVE-2026-37226"
+    },
+    {
+      "cid": "PD3-CVE37234",
+      "cve": "CVE-2026-37234"
+    }
+  ],
+  "ALL_ledger": {
+    "entries": 41,
+    "stageA": {
+      "confirmed_tp": 41
+    },
+    "attributed_tp_total": 41,
+    "attributed_tp_by_route": {
+      "crash": 35,
+      "measurement": 2,
+      "mino": 4
+    },
+    "fp_incidental": [],
+    "distinct_findings_total": 35,
+    "distinct_crash_sites": 32,
+    "distinct_noncrash_mechanisms": 3,
+    "distinct_flaw_classes_secondary": 20,
+    "crash_sites": {
+      "plugin_ric.c:204": {
+        "n": 1,
+        "candidates": [
+          "PB3-003"
+        ]
+      },
+      "reg_e2_nodes.c:173": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-001"
+        ]
+      },
+      "assoc_rb_tree.c:457": {
+        "n": 3,
+        "candidates": [
+          "PB3-SIM-001",
+          "PB3-SIM-002",
+          "PB3-SIM-003"
+        ]
+      },
+      "generate_setup_response.c:71": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-011"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:611": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-001"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:913": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-002"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:385": {
+        "n": 1,
+        "candidates": [
+          "PB1-SIM-004"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:472": {
+        "n": 2,
+        "candidates": [
+          "PB1-SIM-007",
+          "PA2-SIM-008"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:759": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-002"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:848": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-003"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1371": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-005"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1881": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-006"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1917": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-007"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2272": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-010"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2282": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-011"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2541": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-005"
+        ]
+      },
+      "msg_handler_iapp.c:342": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-009"
+        ]
+      },
+      "msg_handler_iapp.c:381": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-010"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1299": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-004"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1952": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-008"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2219": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-009"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1107": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-006"
+        ]
+      },
+      "mac_dec_plain.c:77": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-001"
+        ]
+      },
+      "rlc_dec_plain.c:91": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-002"
+        ]
+      },
+      "pdcp_dec_plain.c:79": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-003"
+        ]
+      },
+      "gtp_dec_plain.c:91": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-004"
+        ]
+      },
+      "msg_handler_iapp.c:343": {
+        "n": 1,
+        "candidates": [
+          "PB3-CVE37226"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1448": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-004"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2336": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-003"
+        ]
+      },
+      "map_ric_id.c:227": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-008"
+        ]
+      },
+      "slice_dec_plain.c:233": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-006"
+        ]
+      },
+      "slice_dec_plain.c:196": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-005"
+        ]
+      }
+    },
+    "noncrash_mechanisms": {
+      "measurement:PC1": {
+        "n": 1,
+        "candidates": [
+          "PC1-SIM-004"
+        ]
+      },
+      "mino:non_interference": {
+        "n": 4,
+        "candidates": [
+          "PD1-SIM-003",
+          "PD2-SIM-001",
+          "PD2-SIM-002",
+          "PD1-SIM-001"
+        ]
+      },
+      "measurement:PD3": {
+        "n": 1,
+        "candidates": [
+          "PD3-CVE37234"
+        ]
+      }
+    },
+    "recall": {
+      "reproduced": [
+        "CVE-2024-34034",
+        "CVE-2026-37221",
+        "CVE-2026-37225",
+        "CVE-2026-37226",
+        "CVE-2026-37230",
+        "CVE-2026-37233",
+        "CVE-2026-37234",
+        "CVE-2026-37235"
+      ],
+      "reproduced_count": "8/8",
+      "missed": [],
+      "mino_shared_run": [
+        "CVE-2026-37233",
+        "CVE-2026-37235"
+      ],
+      "strict_independent_count": "7/8"
+    }
+  },
+  "CLEAN_ROOM_ONLY": {
+    "entries": 38,
+    "stageA": {
+      "confirmed_tp": 38
+    },
+    "attributed_tp_total": 38,
+    "attributed_tp_by_route": {
+      "crash": 33,
+      "measurement": 1,
+      "mino": 4
+    },
+    "fp_incidental": [],
+    "distinct_findings_total": 32,
+    "distinct_crash_sites": 30,
+    "distinct_noncrash_mechanisms": 2,
+    "distinct_flaw_classes_secondary": 17,
+    "crash_sites": {
+      "reg_e2_nodes.c:173": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-001"
+        ]
+      },
+      "assoc_rb_tree.c:457": {
+        "n": 3,
+        "candidates": [
+          "PB3-SIM-001",
+          "PB3-SIM-002",
+          "PB3-SIM-003"
+        ]
+      },
+      "generate_setup_response.c:71": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-011"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:611": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-001"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:913": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-002"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:385": {
+        "n": 1,
+        "candidates": [
+          "PB1-SIM-004"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:472": {
+        "n": 2,
+        "candidates": [
+          "PB1-SIM-007",
+          "PA2-SIM-008"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:759": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-002"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:848": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-003"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1371": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-005"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1881": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-006"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1917": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-007"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2272": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-010"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2282": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-011"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2541": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-005"
+        ]
+      },
+      "msg_handler_iapp.c:342": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-009"
+        ]
+      },
+      "msg_handler_iapp.c:381": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-010"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1299": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-004"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1952": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-008"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2219": {
+        "n": 1,
+        "candidates": [
+          "PB2-SIM-009"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1107": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-006"
+        ]
+      },
+      "mac_dec_plain.c:77": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-001"
+        ]
+      },
+      "rlc_dec_plain.c:91": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-002"
+        ]
+      },
+      "pdcp_dec_plain.c:79": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-003"
+        ]
+      },
+      "gtp_dec_plain.c:91": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-004"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1448": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-004"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:2336": {
+        "n": 1,
+        "candidates": [
+          "PA2-SIM-003"
+        ]
+      },
+      "map_ric_id.c:227": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-008"
+        ]
+      },
+      "slice_dec_plain.c:233": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-006"
+        ]
+      },
+      "slice_dec_plain.c:196": {
+        "n": 1,
+        "candidates": [
+          "PA1-SIM-005"
+        ]
+      }
+    },
+    "noncrash_mechanisms": {
+      "measurement:PC1": {
+        "n": 1,
+        "candidates": [
+          "PC1-SIM-004"
+        ]
+      },
+      "mino:non_interference": {
+        "n": 4,
+        "candidates": [
+          "PD1-SIM-003",
+          "PD2-SIM-001",
+          "PD2-SIM-002",
+          "PD1-SIM-001"
+        ]
+      }
+    },
+    "recall": {
+      "reproduced": [
+        "CVE-2024-34034",
+        "CVE-2026-37221",
+        "CVE-2026-37225",
+        "CVE-2026-37233",
+        "CVE-2026-37235"
+      ],
+      "reproduced_count": "5/8",
+      "missed": [
+        "CVE-2026-37226",
+        "CVE-2026-37230",
+        "CVE-2026-37234"
+      ],
+      "mino_shared_run": [
+        "CVE-2026-37233",
+        "CVE-2026-37235"
+      ],
+      "strict_independent_count": "4/8"
+    }
+  },
+  "FOLDED_IN_ONLY": {
+    "entries": 3,
+    "stageA": {
+      "confirmed_tp": 3
+    },
+    "attributed_tp_total": 3,
+    "attributed_tp_by_route": {
+      "crash": 2,
+      "measurement": 1
+    },
+    "fp_incidental": [],
+    "distinct_findings_total": 3,
+    "distinct_crash_sites": 2,
+    "distinct_noncrash_mechanisms": 1,
+    "distinct_flaw_classes_secondary": 3,
+    "crash_sites": {
+      "plugin_ric.c:204": {
+        "n": 1,
+        "candidates": [
+          "PB3-003"
+        ]
+      },
+      "msg_handler_iapp.c:343": {
+        "n": 1,
+        "candidates": [
+          "PB3-CVE37226"
+        ]
+      }
+    },
+    "noncrash_mechanisms": {
+      "measurement:PD3": {
+        "n": 1,
+        "candidates": [
+          "PD3-CVE37234"
+        ]
+      }
+    },
+    "recall": {
+      "reproduced": [
+        "CVE-2026-37226",
+        "CVE-2026-37230",
+        "CVE-2026-37234"
+      ],
+      "reproduced_count": "3/8",
+      "missed": [
+        "CVE-2026-37225",
+        "CVE-2024-34034",
+        "CVE-2026-37221",
+        "CVE-2026-37233",
+        "CVE-2026-37235"
+      ],
+      "mino_shared_run": [],
+      "strict_independent_count": "3/8"
+    }
+  },
+  "headline": {
+    "all_ledger": "41 confirmed -> 35 distinct findings; recall 8/8 (strict 7/8)",
+    "clean_room_only": "38 confirmed -> 32 distinct findings (30 crash sites + 2 mechanisms); recall 5/8 (strict 4/8)"
+  }
+}

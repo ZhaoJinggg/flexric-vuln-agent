@@ -88,7 +88,7 @@ patterns:
     When these assumptions are violated it can cause a crash or unexpected behavior, leading to DoS or
     other security impact.
   examples:
-  - 'reg_e2_nodes.c:143 finding (beyond ground truth): a malicious RAN node registers a duplicate E2-node
+  - 'a finding (beyond ground truth): a malicious RAN node registers a duplicate E2-node
     ID; the registration path asserts the node is not already present, so re-registration in the already-registered
     state trips an assertion crash'
 - id: PB3
