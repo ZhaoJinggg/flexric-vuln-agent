@@ -6,7 +6,7 @@
 
 ## Pipeline Summary
 - **Discovery (clean-room)**: **63 candidates across all 9 patterns**. 59 from the 2026-12-02 21:40–22:59 Opus 4.6 batch (PA1 PA2 PB1 PB2 PB3 PC1 PD1 PD2), **+4 PD3 backfilled 2026-12-03 via a stash-enforced clean-room run** (`_cr_stash.sh` physically removed ground_truth + per-CVE harnesses + results/; leak-check CLEAN). PD3 was the one pattern missed last night; now filled with the same answer-free method.
-- **Vetting**: 59 candidates vetted (all DONE) — 36 (PA1/PA2/PB1/PC1/PD1/PD2) rated HIGH/MED/LOW, 23 (PB2/PB3) rated feasible/infeasible
+- **Vetting**: 63 candidates vetted (all DONE) — 36 (PA1/PA2/PB1/PC1/PD1/PD2) HIGH/MED/LOW, 23 (PB2/PB3) feasible/infeasible, **4 (PD3) feasible — 2 HIGH / 2 MED (clean-room 12-03)**
 - **EA Confirm**: 41 confirmed crashes/effects → **35 distinct findings** (32 crash sites + 3 mechanisms) after iFinder de-dup (same failure point = one bug). All 41 are real RIC crashes/effects; the reduction is de-duplication, not rejection (no prior-unrelated-bug FPs in this ledger). Authoritative: `ifinder_recount.py`.
 - **Ground Truth**: **8/8** reproduced (strict **7/8** — 37233+37235 share one MINO run). Clean-room **DISCOVERY now 8/8 sites** (the PD3 backfill found 37234's residual-binding site); clean-room **CONFIRMED 5/8 (strict 4/8)** — 37226/37230/37234 are confirmed only by dedicated PoCs *outside* the clean room (EA gap, not discovery).
 
@@ -24,12 +24,12 @@ physically removed, leak-check CLEAN).
 | PC1 Resource Exhaustion | 6 | 3 HIGH / 3 MED |
 | PD1 Forged Identity | 5 | 4 HIGH / 1 MED |
 | PD2 Missing Ownership | 3 | 2 HIGH / 1 MED |
-| PD3 Residual Binding | 4 | vetting pending (clean-room) |
+| PD3 Residual Binding | 4 | 2 HIGH / 2 MED (all feasible) |
 | **Total** | **63** | **9 patterns** |
 
 Notes:
 - PA1/PA2/PB1/PC1/PD1/PD2 carry a HIGH/MED/LOW rating; PB2/PB3 `discovery_sim_*` files carry only `feasible: true/false` (different schema) — shown as feasible/infeasible above.
-- **PD3 Residual Binding (9th pattern)**: backfilled 2026-12-03 via a stash-enforced clean-room subagent (4 candidates in `discovery_sim_PD3.json`): PD3-SIM-001 (`e42_iapp.c:209` second-setup rebind without cleanup, cites the `msg_handler_iapp.c:215` id-mint), -002 (`e42_iapp.c:242` disconnect never calls `rm_map_xapps_sad` — a zero-caller "Not tested" stub), -003 (`map_ric_id.c:261` teardown skips CONTROL bindings), -004 (`msg_handler_iapp.c:362` xapp_id magnitude-only check). Covers CVE-37234's residual site. Vetting of PD3 is the remaining clean-room step.
+- **PD3 Residual Binding (9th pattern)**: backfilled 2026-12-03 via a stash-enforced clean-room subagent (4 candidates in `discovery_sim_PD3.json`): PD3-SIM-001 (`e42_iapp.c:209` second-setup rebind without cleanup, cites the `msg_handler_iapp.c:215` id-mint), -002 (`e42_iapp.c:242` disconnect never calls `rm_map_xapps_sad` — a zero-caller "Not tested" stub), -003 (`map_ric_id.c:261` teardown skips CONTROL bindings), -004 (`msg_handler_iapp.c:362` xapp_id magnitude-only check). Covers CVE-37234's residual site. PD3 vetting (clean-room, 12-03): all 4 feasible — 2 HIGH (SIM-001 binding-multiplication on a second setup, SIM-004 client-asserted xapp_id w/ magnitude-only check + a crash primitive), 2 MEDIUM (SIM-002/003 teardown leaks, need port-reuse/late-message precondition).
 - **PB3 gap**: 12 discovered (10 feasible) but the EA Confirm table below only covers 8 — the remaining feasible PB3 candidates are not yet EA-confirmed.
 
 ## EA Confirm Status
