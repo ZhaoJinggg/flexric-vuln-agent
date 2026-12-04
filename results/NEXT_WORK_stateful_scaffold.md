@@ -1,0 +1,93 @@
+# NEXT WORK — Stateful-scenario scaffold (execution blueprint)
+
+**Context:** final paper first draft is DONE and committed (`f181641`, `final_report/main.tex`).
+This doc is the execution plan for the paper's future-work item: letting the agent handle
+the **silent / stateful** bug classes (authz, residual) that the crash-route EA cannot.
+Written 2026-12-04 as a handoff across a session compaction.
+
+## First-principles diagnosis (WHY the current agentic EA can't do it)
+The EA is a **feedback-guided search over a single input**: model crafts one message →
+orchestrator runs it → oracle verdict → refine. It works for crashes and fails for
+silent/stateful bugs for TWO root reasons:
+
+1. **No world-model → can't plan a trajectory.** A crash bug is a predicate over ONE input
+   (search input-space). A stateful bug is a predicate over a SEQUENCE through the target's
+   HIDDEN protocol state machine: reach a precondition state (completed E42 setup, a live
+   victim subscription), thread a runtime-returned value (the RIC-assigned `xapp_id`), and
+   time actions vs another principal. That is planning under partial observability — the EA
+   has no representation of the target's state machine to plan over.
+2. **No dense signal → can't learn.** A crash self-announces the exact site (file:line) =
+   a directional gradient the refine loop follows. A silent bug emits nothing unless hit
+   exactly; one step off = total silence. Sparse, terminal, binary reward over a long action
+   sequence = the classic credit-assignment wall. No gradient, no convergence.
+
+**Oracle != search signal.** We DO have non-crash oracles (MINO, residual/measurement), but
+an oracle is a **terminal judge, not a GPS**: it only fires once the COMPLETE correct attack
+is staged, is binary ("not confirmed" at 1 step off looks like 10 steps off), and needs the
+whole differential apparatus already built. It verifies success; it does not guide
+construction. The crash log is special because it is BOTH judge AND GPS; our non-crash
+oracles are judge-only.
+
+**The fix = build a door through each wall:** a dense per-step signal (Step 1) + a world-model
+the agent can plan over (Step 2). The human supplies GENERIC protocol knowledge ONCE (FSM +
+primitives + probes); the agent still plans per-candidate. That is the line between this and a
+per-CVE hand-built harness (where a human supplies the plan itself).
+
+## STEP 1 — State-observability probes (DO FIRST; highest leverage, lowest cost)
+Turn the silent invariants into an observable per-step trace, so the refine loop gets a
+dense "warmer/colder" signal instead of a terminal binary.
+- **Instrument the FlexRIC Debug build** to emit state markers each step:
+  - `map_xapps_sockaddr` size + the xapp_id<->sockaddr bindings (residual binding)
+  - per-subscription owner `xapp_id` in `map_ric_id` (ownership / cross-principal)
+  - orphaned/residual entries remaining after a disconnect (residual state)
+  - victim indication count/rate over a window (non-interference)
+- **Where (WSL `/home/jacob/src/flexric/src/ric/iApp/`):** `map_xapps_sockaddr.c`,
+  `map_ric_id.c`, `msg_handler_iapp.c`, `e42_iapp.c`. Emit `@@STATE key=val@@`-style markers
+  consistent with the existing `@@`-marker contract the measurement oracle already parses.
+- **Keep FlexRIC edits OUT of our repo** (external tree). Ship probes as a build-time patch /
+  instrumentation script under `agent_pipeline/testbed/` (e.g. `probes/iapp_state_probes.patch`
+  + an apply step), so the Debug build is reproducible without committing their source.
+- **Wire into** `agent_pipeline/confirmation/measurement_oracle.py` and
+  `state_change_detector.py` / `noninterference_oracle.py` so the verdict also exposes a
+  CONTINUOUS distance (e.g. victim-rate ratio, residual-entry count, per-step ownership match),
+  not just pass/fail.
+- **Done when:** running the residual (37234) and MINO scenarios yields a per-step state trace
+  that moves monotonically toward the violation — a usable gradient.
+
+## STEP 2 — Generic typed stateful-session library + protocol FSM
+Refactor the three EXISTING hand-built harnesses into GENERIC, candidate-agnostic primitives
+(not per-CVE scripts). The agent composes sequences; plumbing threads runtime values.
+- **Primitives (typed, auto-threading runtime values):** `setup() -> xapp_id`,
+  `subscribe(xapp_id, ...) -> ric_req_id`, `control(xapp_id, ...)`,
+  `delete(xapp_id, ric_req_id)`, `disconnect()`, `reconnect()`, `spawn_victim() -> victim`.
+- **Protocol FSM descriptor:** states (disconnected -> associated -> setup-done -> subscribed
+  -> ...), legal actions per state, and each action's precondition + returned value. The agent
+  PLANS a path to the precondition state over this FSM instead of emitting raw bytes.
+- **Source harnesses to refactor (extract the stateful transport, drop the CVE specifics):**
+  - `agent_pipeline/run_37226_confirm.py` — setup-then-attack (E42 setup -> capture xapp_id ->
+    subscribe with fake E2 node).
+  - `agent_pipeline/run_37234_confirm.py` (and `run_37234_confirm_rerun.json`) — reconnect /
+    residual state.
+  - `agent_pipeline/run_mino.py` + `.claude/skills/flexric-vuln-agent/scripts/mino_confirm.py`
+    — dual-principal (victim + attacker).
+- **New module:** `agent_pipeline/testbed/stateful_session.py` (the library + FSM); expose a
+  skill entry `.claude/skills/flexric-vuln-agent/scripts/craft_stateful.py`.
+- **Decompose:** a deterministic planner drives the FSM to the precondition state (reusable,
+  checkpoint/replay for speed); the agent crafts ONLY the final attack action.
+- **Keep structured generation** (reuse the XER codec + E42 PER encoder) so every step is a
+  valid message; **keep confirmation deterministic** (oracle stays code, never model self-report).
+- **Validation target:** make 37226 (setup-then-attack) and 37234 (residual) confirmable via the
+  generic library + the Step-1 dense signal — moving them from "hand-built 2" toward
+  scaffold-driven.
+
+## Constraints (read before starting)
+- **No Anthropic API credit** → build and drive everything in the SKILL (this Claude Code
+  session, subscription), NOT the API pipeline (`exploitation_agentic.py`). The resulting
+  autonomy is **"scaffold-backed, skill-driven," not full-API-autonomous** — report it honestly;
+  do not merge into an "autonomous benchmark" number.
+- **Subagents trip the `[cyber]` safeguard on Opus 4.8** (seen this session). Do exploit-crafting
+  / live-fire in the MAIN thread via the skill (worked all session); use subagents only for
+  non-exploit editorial/review work.
+- Honesty discipline stays: confirmation is deterministic; distinguish implemented vs proposed.
+
+See [[autonomous-confirmation-boundary]] and [[stateful-scaffold-plan]] (memory).

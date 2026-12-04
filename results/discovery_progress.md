@@ -101,3 +101,5 @@ The autonomous EA generates PoCs **only for the crash route** (single-message in
 
 ## Next step
 Build a **stateful scenario scaffold** in the skill (`scripts/`): reusable primitives for setup-then-attack (E42 Setup → capture returned xapp_id → attack), reconnect/disconnect, and dual-principal (victim+attacker). This turns L3/L4 confirmation (PC1/PD3/PD1/PD2) and the stateful crash (37226) from hand-built harnesses into skill-driven, subscription-cost (no API) runs — closing the autonomous end-to-end gap for our two oracles.
+
+**Execution blueprint + first-principles: see `NEXT_WORK_stateful_scaffold.md`.** Root cause the EA can't do this today: (1) no world-model of the hidden protocol state machine → can't plan the multi-step trajectory; (2) no dense signal → the non-crash oracle is a terminal JUDGE, not a GPS. Fix = Step 1 state-observability probes (dense per-step signal) then Step 2 generic typed session library + FSM (world-model). Final paper first draft is committed `f181641` (`final_report/`).
