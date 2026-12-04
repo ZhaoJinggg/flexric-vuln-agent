@@ -32,8 +32,15 @@ import subprocess
 from pathlib import Path
 
 from agent_pipeline.confirmation.noninterference_oracle import NonInterferenceOracle
+from agent_pipeline.confirmation.state_trace import StateTrace
 
 DEFAULT_OUT = Path(__file__).resolve().parent / "results" / "mino_result.json"
+
+
+def _extract_ric_state(out: str) -> str:
+    """Pull the RIC-side @@STATE@@ trace block emitted by the TEST phase."""
+    m = re.search(r"RIC_STATE_BEGIN\n?(.*?)RIC_STATE_END", out, re.DOTALL)
+    return m.group(1).strip() if m else ""
 
 # Bash orchestration run inside WSL. {DUR} is the victim's run length; the second
 # principal is short-lived. INDICATION markers are the victim's per-report prints.
@@ -69,6 +76,9 @@ wait $VP 2>/dev/null; kill -9 $AP $RP 2>/dev/null
 echo "TEST_IND=$(grep -cE 'RRU.Prb|UE ID' /tmp/mino_victim_t.log)"
 echo "VICTIM_ABORT=$(grep -cE 'Assertion|Aborted' /tmp/mino_victim_t.log)"
 echo "WINDOW={DUR}"
+echo "RIC_STATE_BEGIN"
+grep '@@STATE' /tmp/mino_ric_t.log 2>/dev/null
+echo "RIC_STATE_END"
 """
 
 
@@ -111,6 +121,9 @@ wait $VP 2>/dev/null; kill -9 $AP $RP 2>/dev/null
 echo "TEST_IND=$(grep -cE 'RRU.Prb|UE ID' /tmp/mino_victim_t.log)"
 echo "VICTIM_ABORT=$(grep -cE 'Assertion|Aborted' /tmp/mino_victim_t.log)"
 echo "WINDOW={DUR}"
+echo "RIC_STATE_BEGIN"
+grep '@@STATE' /tmp/mino_ric_t.log 2>/dev/null
+echo "RIC_STATE_END"
 """
 
 
@@ -159,10 +172,14 @@ def run_with_attacker(attacker_c_source: str, victim_dur: int, wsl_distro: str,
     window = _int("WINDOW", victim_dur)
     attack_ran = "ATTACK_START" in out
 
+    ric_state = _extract_ric_state(out)
+    victim_xapp = StateTrace.parse(ric_state).victim_xapp() if ric_state else None
+
     oracle = NonInterferenceOracle()
     verdict = oracle.judge(
         control_indications=control_ind, control_window_s=window,
         attack_indications=test_ind, attack_window_s=window, ric_alive=ric_alive,
+        ric_log=ric_state, victim_xapp_id=victim_xapp,
     )
     return {
         "cve": "authorization (per-candidate)",
@@ -179,6 +196,9 @@ def run_with_attacker(attacker_c_source: str, victim_dur: int, wsl_distro: str,
             "victim_rate_attack": verdict.victim_rate_attack,
             "drop_ratio": verdict.drop_ratio,
             "reasoning": verdict.reasoning,
+            "distance_to_threshold": verdict.distance_to_threshold,
+            "ric_side_victim_indications": verdict.ric_side_victim_indications,
+            "ownership_violations": verdict.ownership_violations,
         },
         "note": (
             "Per-candidate differential non-interference: the attacker is the candidate's "
@@ -234,10 +254,14 @@ def run(victim_dur: int, wsl_distro: str) -> dict:
     victim_abort = _int("VICTIM_ABORT") > 0
     window = _int("WINDOW", victim_dur)
 
+    ric_state = _extract_ric_state(out)
+    victim_xapp = StateTrace.parse(ric_state).victim_xapp() if ric_state else None
+
     oracle = NonInterferenceOracle()
     verdict = oracle.judge(
         control_indications=control_ind, control_window_s=window,
         attack_indications=test_ind, attack_window_s=window, ric_alive=ric_alive,
+        ric_log=ric_state, victim_xapp_id=victim_xapp,
     )
     return {
         "cve": "CVE-2026-37233",
@@ -252,6 +276,9 @@ def run(victim_dur: int, wsl_distro: str) -> dict:
             "victim_rate_attack": verdict.victim_rate_attack,
             "drop_ratio": verdict.drop_ratio,
             "reasoning": verdict.reasoning,
+            "distance_to_threshold": verdict.distance_to_threshold,
+            "ric_side_victim_indications": verdict.ric_side_victim_indications,
+            "ownership_violations": verdict.ownership_violations,
         },
         "note": (
             "Differential non-interference confirmation. Both xApps use legitimate "

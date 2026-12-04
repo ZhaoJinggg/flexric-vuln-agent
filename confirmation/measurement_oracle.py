@@ -18,6 +18,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Optional
+
+from .state_trace import StateTrace
 
 
 @dataclass
@@ -29,6 +32,12 @@ class MeasurementVerdict:
     evidence: str = ""
     reasoning: str = ""
     measurements: dict = field(default_factory=dict)
+    # Continuous "warmer/colder" distance derived from the RIC-side @@STATE@@
+    # trace (Step-1 probes), when a RIC log is supplied. None = no probe trace.
+    # For residual_state it is the residual-binding count (0 = clean, N = N
+    # stale xApp bindings still held); for dos it is the accepted-connection
+    # count observed RIC-side. The binary `confirmed` is unchanged by it.
+    distance: Optional[float] = None
 
 
 _STRATEGIES = {
@@ -42,7 +51,7 @@ class MeasurementOracle:
 
     def judge(
         self, *, pattern_id: str, poc_stdout: str, ric_alive: bool,
-        _translate: bool = True
+        ric_log: str = "", _translate: bool = True
     ) -> MeasurementVerdict:
         if _translate:
             from ..testbed.poc_builder import engine_key
@@ -50,7 +59,27 @@ class MeasurementOracle:
         method_name = _STRATEGIES.get(pattern_id)
         if method_name is None:
             return MeasurementVerdict(False, "none", "", f"no strategy for {pattern_id}")
-        return getattr(self, method_name)(poc_stdout, ric_alive)
+        verdict = getattr(self, method_name)(poc_stdout, ric_alive)
+        if ric_log:
+            self._attach_trace(verdict, ric_log)
+        return verdict
+
+    @staticmethod
+    def _attach_trace(verdict: MeasurementVerdict, ric_log: str) -> None:
+        """Attach the RIC-side @@STATE@@ trace + a continuous distance.
+
+        Additive: never changes the binary `confirmed`; it only exposes HOW FAR
+        the run is from the violation, so a refine loop has a gradient.
+        """
+        trace = StateTrace.parse(ric_log)
+        if not trace.present:
+            return
+        verdict.measurements["state_trace"] = trace.summary()
+        if verdict.signal_type == "residual_state" or not verdict.confirmed:
+            # residual-entry distance: stale bindings the RIC never reclaimed
+            verdict.distance = float(trace.residual_bindings())
+        if verdict.signal_type == "dos":
+            verdict.distance = float(trace.residual_bindings())
 
     def _judge_residual_state(
         self, poc_stdout: str, ric_alive: bool

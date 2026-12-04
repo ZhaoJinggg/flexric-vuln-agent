@@ -1,0 +1,110 @@
+diff --git a/src/ric/iApp/e42_iapp.c b/src/ric/iApp/e42_iapp.c
+index 0aecd162..734ee581 100644
+--- a/src/ric/iApp/e42_iapp.c
++++ b/src/ric/iApp/e42_iapp.c
+@@ -15,6 +15,7 @@
+ #include "../../lib/async_event.h"
+ #include "../../lib/ep/sctp_msg.h"
+ #include "../../util/time_now_us.h"
++#include "../../util/alg_ds/ds/assoc_container/bimap.h"
+ 
+ #include <stdio.h>
+ #include <pthread.h>
+@@ -207,6 +208,8 @@ void e2_event_loop_iapp(e42_iapp_t* iapp)
+           if(ans.type == E42_SETUP_RESPONSE){
+             const uint16_t xapp_id = ans.u_msgs.e42_stp_resp.xapp_id;
+             e2ap_reg_sock_addr_iapp(&iapp->ep, xapp_id, &e.msg.info);;
++            printf("@@STATE evt=sock_reg xapp_id=%u sockaddr_map=%zu@@\n",
++                   (unsigned)xapp_id, bi_map_size(&iapp->ep.xapps.bimap)); fflush(stdout);
+           }
+ 
+           if(ans.type != NONE_E2_MSG_TYPE){
+@@ -240,6 +243,9 @@ void e2_event_loop_iapp(e42_iapp_t* iapp)
+           uint16_t const xapp_id = find_map_xapps_xid(&iapp->ep.xapps, &e.msg.info);
+           printf("[NEAR-RIC]: xApp %d disconnected!\n", xapp_id);
+           rm_if_pending_subs(iapp, xapp_id);
++          printf("@@STATE evt=disconnect xapp_id=%u sockaddr_map=%zu sub_map=%zu@@\n",
++                 (unsigned)xapp_id, bi_map_size(&iapp->ep.xapps.bimap),
++                 bi_map_size(&iapp->map_ric_id.bimap)); fflush(stdout);
+           break;
+         }
+       case CHECK_STOP_TOKEN_EVENT:
+diff --git a/src/ric/iApp/map_ric_id.c b/src/ric/iApp/map_ric_id.c
+index 3d9fee5b..bc1607f2 100644
+--- a/src/ric/iApp/map_ric_id.c
++++ b/src/ric/iApp/map_ric_id.c
+@@ -25,6 +25,7 @@
+ #include "xapp_ric_id.h"
+ 
+ #include <assert.h>
++#include <stdio.h>
+ 
+ static inline
+ int cmp_uint32(const void* m0_v, const void* m1_v)
+@@ -170,6 +171,9 @@ void rm_map_ric_id(map_ric_id_t* map, xapp_ric_id_t const* ric_id)
+   free_e2_node_ric_id(n);
+   free(n);
+ 
++  printf("@@STATE evt=sub_rm removed_owner_xapp=%u sub_map=%zu@@\n",
++         (unsigned)ric_id->xapp_id, bi_map_size(&map->bimap)); fflush(stdout);
++
+   rc = pthread_rwlock_unlock(&map->rw);
+   assert(rc == 0);
+ }
+diff --git a/src/ric/iApp/msg_handler_iapp.c b/src/ric/iApp/msg_handler_iapp.c
+index 30adcad4..22a08d28 100644
+--- a/src/ric/iApp/msg_handler_iapp.c
++++ b/src/ric/iApp/msg_handler_iapp.c
+@@ -32,6 +32,7 @@ a* You may obtain a copy of the License at
+ 
+ #include "iapp_if_generic.h"
+ #include "xapp_ric_id.h"
++#include "util/alg_ds/ds/assoc_container/bimap.h"
+ 
+ #include <stdio.h>
+ 
+@@ -216,6 +217,9 @@ e42_setup_response_t generate_setup_response(e42_iapp_t* iapp, e42_setup_request
+                              .len_e2_nodes_conn = ans.len,
+                              .nodes = ans.n};
+ 
++  printf("@@STATE evt=setup_resp xapp_id=%u next_xapp_id=%u@@\n",
++         (unsigned)sr.xapp_id, (unsigned)iapp->xapp_id); fflush(stdout);
++
+   return sr;
+ }
+ 
+@@ -272,6 +276,9 @@ e2ap_msg_t e2ap_handle_ric_indication_iapp(e42_iapp_t* iapp, const e2ap_msg_t* m
+ 
+   e2ap_send_sctp_msg_iapp(&iapp->ep, &sctp_msg);
+ 
++  printf("@@STATE evt=ind_fwd to_xapp=%u ric_req_id=%u@@\n",
++         (unsigned)x.xapp_id, (unsigned)x.ric_id.ric_req_id); fflush(stdout);
++
+   e2ap_msg_t none = {.type = NONE_E2_MSG_TYPE};
+   return none;
+ }
+@@ -319,6 +326,9 @@ e2ap_msg_t e2ap_handle_e42_ric_subscription_delete_request_iapp(e42_iapp_t* iapp
+   e2_node_ric_id_t n = find_ric_req_map_ric_id(&iapp->map_ric_id, &x);
+   assert(n.ric_req_type == SUBSCRIPTION_RIC_REQUEST_TYPE);
+ 
++  printf("@@STATE evt=sub_del_req requester_xapp=%u target_ric_req=%u@@\n",
++         (unsigned)src->xapp_id, (unsigned)n.ric_id.ric_req_id); fflush(stdout);
++
+   ric_subscription_delete_request_t dst = cp_ric_subscription_delete_request(&src->sdr);
+   dst.ric_id.ric_req_id = n.ric_id.ric_req_id;
+ 
+@@ -360,10 +370,13 @@ e2ap_msg_t e2ap_handle_e42_ric_subscription_request_iapp(e42_iapp_t* iapp, const
+ 
+ 
+   add_map_ric_id(&iapp->map_ric_id, &n, &xapp_ric_id);
+-  rc = pthread_rwlock_unlock(&iapp->map_ric_id.rw); 
++  rc = pthread_rwlock_unlock(&iapp->map_ric_id.rw);
+   assert(rc == 0);
+ 
+   printf("[iApp]: SUBSCRIPTION-REQUEST RAN_FUNC_ID %d RIC_REQ_ID %d tx \n", xapp_ric_id.ric_id.ran_func_id, xapp_ric_id.ric_id.ric_req_id);
++  printf("@@STATE evt=sub_add owner_xapp=%u ric_req_id=%u sub_map=%zu@@\n",
++         (unsigned)xapp_ric_id.xapp_id, (unsigned)n.ric_id.ric_req_id,
++         bi_map_size(&iapp->map_ric_id.bimap)); fflush(stdout);
+ 
+   e2ap_msg_t ans = {.type = NONE_E2_MSG_TYPE};
+   return ans; 

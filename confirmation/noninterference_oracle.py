@@ -24,7 +24,10 @@ over non-interference itself.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Optional
+
+from .state_trace import StateTrace
 
 # Lines the KPM monitor xApp prints per received indication (its observable stream).
 INDICATION_MARKERS = re.compile(r"RRU\.Prb|UE ID|amf_ue_ngap_id|gnb_cu_ue", re.IGNORECASE)
@@ -45,6 +48,15 @@ class InterferenceVerdict:
     drop_ratio: float           # 1 - attack/control (0..1); fraction of stream lost
     ric_alive: bool
     reasoning: str
+    # Continuous distance to the confirmation threshold: drop_threshold - drop.
+    # <= 0 means the drop already clears the bar (gradient for a refine loop:
+    # the smaller this gets, the closer the staged attack is to confirmation).
+    distance_to_threshold: float = 0.0
+    # Optional RIC-side corroboration from the @@STATE@@ trace (Step-1 probes):
+    # the victim's forwarded-indication count measured inside the RIC, and any
+    # cross-principal (ownership-violating) delete localised on the RIC side.
+    ric_side_victim_indications: Optional[int] = None
+    ownership_violations: list = field(default_factory=list)
 
 
 class NonInterferenceOracle:
@@ -71,6 +83,8 @@ class NonInterferenceOracle:
         attack_indications: int,
         attack_window_s: float,
         ric_alive: bool,
+        ric_log: str = "",
+        victim_xapp_id: Optional[int] = None,
     ) -> InterferenceVerdict:
         r_ctrl = control_indications / control_window_s if control_window_s > 0 else 0.0
         r_atk = attack_indications / attack_window_s if attack_window_s > 0 else 0.0
@@ -99,6 +113,21 @@ class NonInterferenceOracle:
             )
             confirmed = False
 
+        # RIC-side corroboration from the @@STATE@@ probe trace, if supplied.
+        ric_side_victim_ind: Optional[int] = None
+        viols: list = []
+        if ric_log:
+            trace = StateTrace.parse(ric_log)
+            if trace.present:
+                if victim_xapp_id is not None:
+                    ric_side_victim_ind = trace.indications_to(victim_xapp_id)
+                viols = [
+                    {"requester_xapp": v.requester_xapp,
+                     "target_ric_req": v.target_ric_req,
+                     "owner_xapp": v.owner_xapp}
+                    for v in trace.ownership_violations()
+                ]
+
         return InterferenceVerdict(
             confirmed=confirmed,
             victim_rate_control=round(r_ctrl, 3),
@@ -106,4 +135,7 @@ class NonInterferenceOracle:
             drop_ratio=round(drop, 3),
             ric_alive=ric_alive,
             reasoning=reason,
+            distance_to_threshold=round(self.drop_threshold - drop, 3),
+            ric_side_victim_indications=ric_side_victim_ind,
+            ownership_violations=viols,
         )

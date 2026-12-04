@@ -33,7 +33,34 @@ the agent can plan over (Step 2). The human supplies GENERIC protocol knowledge 
 primitives + probes); the agent still plans per-candidate. That is the line between this and a
 per-CVE hand-built harness (where a human supplies the plan itself).
 
-## STEP 1 — State-observability probes (DO FIRST; highest leverage, lowest cost)
+## STEP 1 — State-observability probes  ✅ DONE (2026-12-04)
+
+**Built & validated live on both silent scenarios.** 7 `@@STATE key=val@@` probes
+instrument the iApp (setup_resp / sock_reg / disconnect / sub_add / sub_del_req /
+sub_rm / ind_fwd), shipped as a build-time patch (NOT committed into FlexRIC):
+`agent_pipeline/testbed/probes/{iapp_state_probes.patch, apply_probes.sh, README.md}`.
+Parser + continuous distance: `agent_pipeline/confirmation/state_trace.py`
+(`StateTrace`), wired into `measurement_oracle.py` (adds `distance` = residual-binding
+count) and `noninterference_oracle.py` (adds `distance_to_threshold`,
+`ric_side_victim_indications`, `ownership_violations`); `run_mino.py` now captures the
+TEST RIC trace and passes it through. All additive — no signature breaks, backward-compat
+verified.
+
+Live evidence:
+- **Residual (37234):** RIC trace shows `sockaddr_map=1 -> 2` across abrupt
+  disconnect+reconnect (map never shrinks → residual-binding distance = 2, a continuous
+  gradient; a clean disconnect would show 1).
+- **MINO / cross-principal (37233):** the trace DIRECTLY witnesses the violation RIC-side —
+  `sub_del_req requester_xapp=8 target_ric_req=1021` while `sub_add owner_xapp=7 ric_req_id=1021`,
+  i.e. xApp 8 deleting xApp 7's subscription. `ownership_violations=[{req=8,target=1021,owner=7}]`
+  plus the differential rate collapse (14.2→1.6 ind/s, 89%). The authz bypass is now a
+  deterministic RIC-side fact, not only an inferred black-box rate drop.
+
+**Done-when (MET):** residual (37234) and MINO scenarios yield a per-step state trace that
+moves monotonically toward the violation — a usable gradient + a direct RIC-side witness.
+
+---
+
 Turn the silent invariants into an observable per-step trace, so the refine loop gets a
 dense "warmer/colder" signal instead of a terminal binary.
 - **Instrument the FlexRIC Debug build** to emit state markers each step:
