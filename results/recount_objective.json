@@ -1,0 +1,47 @@
+[
+  {
+    "id": "PB2-002",
+    "pat": "PB2",
+    "objective_confirmed": false,
+    "site": "reg_e2_nodes.c:143",
+    "matched": false,
+    "basis": "ric_crash_log_site_mismatch",
+    "model_said": true
+  },
+  {
+    "id": "PD1-002",
+    "pat": "PD1",
+    "objective_confirmed": false,
+    "site": "map_ric_id.c:227",
+    "matched": false,
+    "basis": "ric_crash_log_site_mismatch",
+    "model_said": true
+  },
+  {
+    "id": "PD1-003",
+    "pat": "PD1",
+    "objective_confirmed": false,
+    "site": "map_ric_id.c:227",
+    "matched": false,
+    "basis": "ric_crash_log_site_mismatch",
+    "model_said": true
+  },
+  {
+    "id": "PD1-004",
+    "pat": "PD1",
+    "objective_confirmed": false,
+    "site": "map_ric_id.c:227",
+    "matched": false,
+    "basis": "ric_crash_log_site_mismatch",
+    "model_said": true
+  },
+  {
+    "id": "PD2-001",
+    "pat": "PD2",
+    "objective_confirmed": false,
+    "site": "map_ric_id.c:227",
+    "matched": false,
+    "basis": "ric_crash_log_site_mismatch",
+    "model_said": true
+  }
+]

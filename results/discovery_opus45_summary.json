@@ -1,0 +1,82 @@
+{
+  "model": "claude-opus-4-5",
+  "rate_in_out": [
+    5.0,
+    25.0
+  ],
+  "patterns_run": 9,
+  "patterns_total": 9,
+  "total_candidates": 3,
+  "total_tokens": 8298906,
+  "input_tokens": 35057,
+  "output_tokens": 39003,
+  "cache_read_tokens": 7744024,
+  "cache_write_tokens": 480822,
+  "estimated_cost_usd": 8.028,
+  "elapsed_s": 733.0,
+  "per_pattern": [
+    {
+      "pattern_id": "PA1",
+      "name": "Malformed Field",
+      "n_candidates": 0,
+      "cum_cost_usd": 1.205,
+      "cum_tokens": 1220077
+    },
+    {
+      "pattern_id": "PA2",
+      "name": "Absent Field",
+      "n_candidates": 0,
+      "cum_cost_usd": 2.094,
+      "cum_tokens": 2147001
+    },
+    {
+      "pattern_id": "PB1",
+      "name": "Invalid Value",
+      "n_candidates": 3,
+      "cum_cost_usd": 3.371,
+      "cum_tokens": 3552274
+    },
+    {
+      "pattern_id": "PB2",
+      "name": "Invalid State",
+      "n_candidates": 0,
+      "cum_cost_usd": 3.985,
+      "cum_tokens": 4172809
+    },
+    {
+      "pattern_id": "PB3",
+      "name": "Invalid Reference",
+      "n_candidates": 0,
+      "cum_cost_usd": 4.791,
+      "cum_tokens": 5032669
+    },
+    {
+      "pattern_id": "PC1",
+      "name": "Resource Exhaustion",
+      "n_candidates": 0,
+      "cum_cost_usd": 5.748,
+      "cum_tokens": 5955098
+    },
+    {
+      "pattern_id": "PD1",
+      "name": "Forged Identity",
+      "n_candidates": 0,
+      "cum_cost_usd": 6.427,
+      "cum_tokens": 6617207
+    },
+    {
+      "pattern_id": "PD2",
+      "name": "Missing Ownership",
+      "n_candidates": 0,
+      "cum_cost_usd": 7.24,
+      "cum_tokens": 7429165
+    },
+    {
+      "pattern_id": "PD3",
+      "name": "Residual Binding",
+      "n_candidates": 0,
+      "cum_cost_usd": 8.028,
+      "cum_tokens": 8298906
+    }
+  ]
+}

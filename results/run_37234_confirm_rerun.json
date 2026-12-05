@@ -1,0 +1,13 @@
+{
+  "cve": "CVE-2026-37234",
+  "type": "residual_state",
+  "ric_started": true,
+  "ric_alive": true,
+  "ric_crashed": false,
+  "poc_output": "[poc] Residual State after Abrupt Disconnect test\n[poc] Session 1: connecting to iApp...\n[poc] Session 1: connected. Sending E42 Setup...\n@@XAPP_ID_1=7@@\n[poc] Session 1: assigned xapp_id = 7\n[poc] Session 1: abrupt disconnect (close without cleanup)\n[poc] Session 2: reconnecting...\n[poc] Session 2: connected. Sending E42 Setup...\n@@XAPP_ID_2=8@@\n[poc] Session 2: assigned xapp_id = 8\n[poc] CONFIRMED: xapp_id incremented 7 -> 8 without cleanup of old state.\n[poc] The old xapp_id=7 entry remains in iApp's internal maps.\n[poc] Done.",
+  "ric_log_tail": "",
+  "xapp_id_session1": 7,
+  "xapp_id_session2": 8,
+  "confirmed": true,
+  "evidence": "xApp session 1 got xapp_id=7, abrupt disconnect, session 2 got xapp_id=8. The iApp incremented the ID without reclaiming session 1's state. RIC stayed alive (non-crash vulnerability). Source: msg_handler_iapp.c:215 \u2014 xapp_id++ with no cleanup on SCTP disconnect; rm_if_pending_subs only cleans up one ID per disconnect."
+}

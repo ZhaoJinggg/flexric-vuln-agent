@@ -1,0 +1,266 @@
+{
+  "model": "claude-haiku-5-5",
+  "verdicts": [
+    {
+      "candidate_id": "PB2-001",
+      "pattern_id": "PB2",
+      "feasible": true,
+      "rationale": "Read the E2 Setup Request path on the RIC side. near_ric.c e2_event_loop_ric/sctp_msg_arrived_event decodes any SCTP payload and calls e2ap_msg_handle_ric with no per-association state check. msg_handler_ric.c e2ap_handle_setup_request_ric() does no lookup of conn_e2_nodes and no state check before add_e2_node_iapp_api() -> add_e2_node_iapp() (e42_iapp.c:315-322) -> add_reg_e2_node() (reg_e2_nodes.c:166-174), which asserts \"Trying to add an already existing E2 Node\". The node ID comes from the attacker-supplied Setup Request, so a second Setup Request with the same Global E2 Node ID triggers the assert. Even with asserts disabled, the handler pushes a duplicate e2_node_t into conn_e2_nodes.\n[Spec basis: Not specified in excerpts; FlexRIC-private secure-coding defect.]"
+    },
+    {
+      "candidate_id": "PB2-002",
+      "pattern_id": "PB2",
+      "feasible": true,
+      "rationale": "Read msg_handler_ric.c e2ap_msg_handle_ric (lines 88-97): it asserts check_valid_msg_type(msg_type) and then asserts ric->handle_msg[msg_type] != NULL before calling it. init_handle_msg_ric (near_ric.c:153-173) registers handlers only for RIC_SUBSCRIPTION_RESPONSE/FAILURE/DELETE_RESPONSE/DELETE_FAILURE, RIC_INDICATION, control ack/failure, error indication, E2_SETUP_REQUEST, reset req/resp, service update, node config update, connection update ack/failure. Any other decoded type (for example RIC_SUBSCRIPTION_REQUEST, E2_SETUP_RESPONSE, E2_CONNECTION_UPDATE, RIC_SERVICE_QUERY) has a NULL slot, so a RAN node that sends such a message in the initiating/successful/unsuccessful slot will abort on the assert, or call a NULL pointer if asserts are compiled out. The dispatch in near_ric.c sctp_msg"
+    },
+    {
+      "candidate_id": "PB2-003",
+      "pattern_id": "PB2",
+      "feasible": true,
+      "rationale": "msg_handler_ric.c: e2ap_handle_reset_request_ric (line 343-352), e2ap_handle_reset_response_ric (355-364), e2ap_handle_service_update_ric (367-376), e2ap_handle_node_configuration_update_ric (379-388), e2ap_handle_connection_update_ack_ric (391-400), e2ap_handle_connection_update_failure_ric (403-412) all contain assert(0 != 0 && \"Not Implemented\") (or equivalent) directly after the type assert. These are registered in init_handle_msg_ric (near_ric.c:166-172) and are routed from sctp_msg_arrived_event with no state check. The decoder (e2ap_get_msg_type, ProcedureCode_id_Reset initiatingMessage -> E2AP_RESET_REQUEST; RICserviceUpdate initiatingMessage -> RIC_SERVICE_UPDATE; E2nodeConfigurationUpdate -> E2_NODE_CONFIGURATION_UPDATE) accepts these from any peer. A RAN node therefore needs onl"
+    },
+    {
+      "candidate_id": "PB2-004",
+      "pattern_id": "PB2",
+      "feasible": true,
+      "rationale": "msg_handler_ric.c e2ap_handle_subscription_response_ric (lines 104-134) builds pending_event_ric_t ev = {SUBSCRIPTION_REQUEST_PENDING_EVENT, id = resp->ric_id} from the RAN-supplied RIC Request ID and calls stop_pending_event() before any check. stop_pending_event (lines 68-86) calls bi_map_extract_right(&ric->pending, ...). In bimap.c:116-140, the right-side extract calls assoc_extract(&map->right, key2) with no pre-check; assoc_rb_tree.c:456-457 asserts \"Trying to extract a key not found in the tree\" for a missing key. If asserts are compiled out, z_node == tree->dummy is passed to extract_node/free_node, which is memory corruption. The ric_id is taken directly from the decoded RIC_SUBSCRIPTION_RESPONSE PDU, so an attacker chooses a key that is absent from ric->pending. The response is a"
+    },
+    {
+      "candidate_id": "PB2-005",
+      "pattern_id": "PB2",
+      "feasible": true,
+      "rationale": "msg_handler_ric.c e2ap_handle_subscription_delete_response_ric (lines 149-165) builds pending_event_ric_t ev = {SUBSCRIPTION_DELETE_REQUEST_PENDING_EVENT, id = resp->ric_id} from the RAN-supplied RIC Request ID and calls stop_pending_event() with no pre-check that the key is outstanding. stop_pending_event -> bi_map_extract_right -> assoc_rb_tree_extract assert at assoc_rb_tree.c:457 for a missing key (same as PB2-004). Registered in init_handle_msg_ric (near_ric.c:160), reached from sctp_msg_arrived_event with no state gate. The ric_id is attacker-controlled on the wire. An unsolicited RIC_SUBSCRIPTION_DELETE_RESPONSE with a non-pending ric_id therefore hits the assert (abort in debug builds) or corrupts the tree when asserts are disabled. Reachable from any connected E2 node.\n[Spec basis"
+    },
+    {
+      "candidate_id": "PB2-006",
+      "pattern_id": "PB2",
+      "feasible": true,
+      "rationale": "Path: near_ric.c sctp_msg_arrived_event decodes the E2 message and calls e2ap_msg_handle_ric (msg_handler_ric.c:88-97), which dispatches by message type with no setup-state or pending-state gate. e2ap_handle_indication_ric (msg_handler_ric.c:206-215) takes ric_ind->ric_id.ran_func_id straight from the wire and calls sm_plugin_ric(&ric->plugin, ran_func_id) with no prior check. sm_plugin_ric (plugin_ric.c:196-209) only asserts that the ID is present in sm_ds (line 204). The RAN node fully controls this uint16 field, so any value not loaded in the RIC plugin reaches the assert. In an NDEBUG build the assert is compiled out, sm is NULL, and sm->proc.on_indication is dereferenced. Nothing upstream validates the ID against the RAN functions announced in E2 Setup (the codec only decodes the valu"
+    },
+    {
+      "candidate_id": "PB2-007",
+      "pattern_id": "PB2",
+      "feasible": true,
+      "rationale": "Path: e2ap_handle_e42_ric_subscription_request_iapp (msg_handler_iapp.c:334-370) receives e42_sr->xapp_id and e42_sr->id from the xApp's wire message. The decoder copies them directly (e2ap_msg_dec_asn.c:370, :479), and nothing overwrites them with the socket-derived identity. The only checks are assert(valid_xapp_id(...)) at line 342 (xapp_id <= iapp->xapp_id) and assert(valid_global_e2_node(...)) at line 343 (E2 node must be in iapp->e2_nodes). The E42 dispatcher (msg_handler_iapp.c:63) has no registration or setup gate. An xApp that sends a SUBSCRIPTION_REQUEST naming a non-existent E2 node or an out-of-range xapp_id trips an assert, aborting the shared iApp/near-RIC process in debug builds. In release builds it proceeds to fwd_ric_subscription_request_gen with an unvalidated node. The "
+    },
+    {
+      "candidate_id": "PB2-008",
+      "pattern_id": "PB2",
+      "feasible": true,
+      "rationale": "Path: e2ap_handle_e42_ric_subscription_delete_request_iapp (msg_handler_iapp.c:307-331) builds xapp_ric_id_t x from src->sdr.ric_id and src->xapp_id, both decoded from the xApp's wire message (e2ap_msg_dec_asn.c:2295, :2543). It calls find_ric_req_map_ric_id (map_ric_id.c:215-235). That function only asserts it != end at line 227 (\\\"Not found xApp RIC ID\\\") and then dereferences the found value. No has_value check exists, unlike find_xapp_map_ric_id. An xApp that names an unknown (xapp_id, ric_id) pair triggers the assert. In release builds the code dereferences the end iterator, which is undefined behaviour. The E42 dispatcher has no gate. The xApp fully controls both values, so this is reachable.\n[Spec basis: E2AP 8.2.2.4 says an unknown RIC Request ID must be answered with a DELETE FAIL"
+    },
+    {
+      "candidate_id": "PB2-009",
+      "pattern_id": "PB2",
+      "feasible": true,
+      "rationale": "Path: near_ric.c decodes a RIC_INDICATION from the E2 node and routes it through msg_handler_ric.c:238 (notify_msg_iapp_api) to e2ap_handle_ric_indication_iapp (msg_handler_iapp.c:240-277). That handler looks up the mapping by src->ric_id.ric_req_id (line 248). The map is keyed only on the RIC request ID, not on the sending node. When a mapping exists, lines 258-259 only assert that src->ric_id.ran_func_id and ric_inst_id equal the stored values. The RAN node controls both fields on the wire. A malicious E2 node that holds an active subscription (or knows a sequential RIC request ID) and sends an indication with a different ran_func_id hits the assert, crashing the iApp. Without the assert, the mismatched indication is forwarded to the xApp. No prior check validates the fields against the "
+    },
+    {
+      "candidate_id": "PB3-001",
+      "pattern_id": "PB3",
+      "feasible": true,
+      "rationale": "Path: near_ric.c decodes a RIC_SUBSCRIPTION_RESPONSE from the E2 node and dispatches it to e2ap_handle_subscription_response_ric (msg_handler_ric.c:104-134). That handler builds pending_event_ric_t ev with .id = resp->ric_id, a wire-supplied value, and calls stop_pending_event (msg_handler_ric.c:69-86). stop_pending_event calls bi_map_extract_right (bimap.c:116-131), which calls assoc_extract on the right tree. assoc_rb_tree_extract (assoc_rb_tree.c:451-466) asserts z_node != tree->dummy at line 457. An unmatched ric_id therefore hits the assert. In release builds the dummy node's value is used, and then *fd is dereferenced at line 82 and rm_fd_asio_ric is called on garbage. Nothing gates the response on a pending SUBSCRIPTION_REQUEST_PENDING_EVENT. The RIC does not check that the response"
+    },
+    {
+      "candidate_id": "PB3-002",
+      "pattern_id": "PB3",
+      "feasible": true,
+      "rationale": "Handler e2ap_handle_subscription_delete_response_ric (msg_handler_ric.c:149-165) builds pending_event_ric_t from resp->ric_id (decoded from the RAN's message, e2ap_msg_dec_asn.c:834-839 with only an upper-bound check) and calls stop_pending_event (msg_handler_ric.c:69-86) with no prior existence check. stop_pending_event calls bi_map_extract_right (bimap.c:116-140), which calls assoc_rb_tree_extract (assoc_rb_tree.c:451-466). That function asserts the key exists ('Trying to extract a key not found in the tree'). So an unsolicited or duplicate RIC_SUBSCRIPTION_DELETE_RESPONSE with an unknown ric_id aborts the RIC in debug builds, and in release builds dereferences the tree's dummy node and then `*fd` on a NULL/garbage value (msg_handler_ric.c:82). Nothing upstream gates this: e2ap_msg_handl"
+    },
+    {
+      "candidate_id": "PB3-003",
+      "pattern_id": "PB3",
+      "feasible": true,
+      "rationale": "e2ap_handle_indication_ric (msg_handler_ric.c:206-243) takes ran_func_id = ric_ind->ric_id.ran_func_id and calls sm_plugin_ric(&ric->plugin, ran_func_id) (msg_handler_ric.c:215) without checking the ID is registered. The only decoder check is an upper bound (e2ap_msg_dec_asn.c:928: RANfunctionID < MAX_RAN_FUNC_ID), so any in-range unregistered value gets through. sm_plugin_ric (plugin_ric.c:196-209) asserts it is found and then reads assoc_value of the end iterator when that fails in release. The result is passed to sm->proc.on_indication (msg_handler_ric.c:227) with no NULL check. Nothing in the RIC message handler table (near_ric.c:160-162) or the async dispatch (near_ric.c:414-444) gates RIC_INDICATION on subscription state or on known RAN functions. The iApp path is not needed for the "
+    },
+    {
+      "candidate_id": "PB3-004",
+      "pattern_id": "PB3",
+      "feasible": false,
+      "rationale": "The candidate has no description, ie_field, or missing_validation, so there is no specific missing check to confirm. I read e2ap_handle_ric_indication_iapp (msg_handler_iapp.c:240-277) and find_xapp_map_ric_id (map_ric_id.c:177-213). For an unknown RIC Request ID the handler already checks has_value and returns NONE (lines 250-254). For a known ID it asserts ran_func_id and ric_inst_id match the stored mapping (lines 258-259). The RIC-side handler (msg_handler_ric.c:206-243) already asserts that the SM exists. I did not find an unvalidated field on the reachable path that the candidate names. The separate concern I did find is not this candidate's claim: eq_e2_node_ric_req (map_ric_id.c:121-131) matches only ric_req_id and ignores the sending E2 node. A RAN node could therefore send an ind"
+    },
+    {
+      "candidate_id": "PB3-004b",
+      "pattern_id": "PB3",
+      "feasible": false,
+      "rationale": "The candidate's premise is that after an xApp disconnects, the xApp ID is gone and find_map_xapps_sad asserts. I checked this. In e42_iapp.c:237-244, on SCTP_CONNECTION_SHUTDOWN_EVENT the code calls rm_if_pending_subs, which only sends delete requests (e42_iapp.c:168-185, gen_e2ap_subs_delete at 155-166). It does not remove the xApp from the sockaddr map. The only function that does that is rm_map_xapps_sad (map_xapps_sockaddr.c:157), and a repo-wide grep shows no caller. So ep.xapps keeps the disconnected xApp's entry, and find_map_xapps_sad (map_xapps_sockaddr.c:179-200) still succeeds for that xapp_id. The assert the candidate depends on is therefore not reached in the claimed way. The map_ric_id entry staying behind is real (rm_map_ric_id is only called from the delete/control-ack resp"
+    },
+    {
+      "candidate_id": "PB3-005",
+      "pattern_id": "PB3",
+      "feasible": false,
+      "rationale": "The candidate's trigger is an unsolicited RIC_SUBSCRIPTION_RESPONSE whose RIC Request ID is absent from iapp->map_ric_id. Before the message reaches the iApp, e2ap_handle_subscription_response_ric (msg_handler_ric.c:104-134) calls stop_pending_event with a SUBSCRIPTION_REQUEST_PENDING_EVENT key (line 113). That performs the existence check upstream: an unknown key asserts in assoc_rb_tree_extract, so notify_msg_iapp_api (line 129) is never reached for an unsolicited response. The iApp handler e2ap_handle_subscription_response_iapp (msg_handler_iapp.c:86-116) only runs when a matching RIC-side pending entry exists. Pending entries are created together with map_ric_id entries for iApp-originated requests (msg_handler_iapp.c:353 path), so the normal case has a mapping. The one residual case, "
+    },
+    {
+      "candidate_id": "PB3-006",
+      "pattern_id": "PB3",
+      "feasible": true,
+      "rationale": "Request handler e2ap_handle_e42_ric_subscription_delete_request_iapp (msg_handler_iapp.c:307-331) builds xapp_ric_id_t from attacker-supplied sdr.ric_id and xapp_id with no prior validation, then calls find_ric_req_map_ric_id (map_ric_id.c:215-235). On a miss that function only asserts (it != end) and returns a copy taken from the end iterator, so n is uninitialised. The handler then uses n.ric_req_type in an assert, copies n.ric_id.ric_req_id into dst, and passes &n.e2_node_id to fwd_ric_subscription_request_delete_gen. The Debug default build (CMakeLists default_build_type \"Debug\") keeps the assert live, so any connected xApp can abort the iApp with one delete for a non-existent (ran_func_id, ric_req_id) tuple. In a Release build the uninitialised node id is forwarded to the E2 node. Als"
+    },
+    {
+      "candidate_id": "PB3-007",
+      "pattern_id": "PB3",
+      "feasible": true,
+      "rationale": "The delete request handler (msg_handler_iapp.c:307-331) takes src->xapp_id from the message and uses it as the lookup key without comparing it to the xApp that owns the connection. The event loop (e42_iapp.c:196-230) passes the message straight to e2ap_msg_handle_iapp with no sender binding. The lookup is weaker still: eq_xapp_ric_gen_id (xapp_ric_id.c:29) compares m0->xapp_id with itself, so the xapp_id field never affects the match and the delete succeeds on (ran_func_id, ric_req_id) alone. The delete is then forwarded to the E2 node with the owner's RIC request id, and the response is routed to the owner (msg_handler_iapp.c:118-159 on the response side, which does not re-check ownership either). I read both directions: the response handler only routes by ric_req_id and performs no owner"
+    },
+    {
+      "candidate_id": "PB3-008",
+      "pattern_id": "PB3",
+      "feasible": true,
+      "rationale": "The subscription request handler (msg_handler_iapp.c:334-370) checks the E2 node only with assert(valid_global_e2_node(iapp, &e42_sr->id)) at line 343, and the xapp_id with assert(valid_xapp_id) at line 342. Both are attacker-controlled fields from the xApp message. In the default Debug build these asserts remain live, so an xApp naming a GlobalE2node-ID that is not registered aborts the iApp. The attacker does not need the node registered; any unknown id works. In a Release build the request proceeds to fwd_ric_subscription_request_gen (line 353) with an unvalidated node id, and find_map_e2_node_sad then asserts. I read the response side (e2ap_handle_subscription_response_iapp, msg_handler_iapp.c:86-116): it asserts the RIC Req Id exists, but this does not validate the E2 node in the requ"
+    },
+    {
+      "candidate_id": "PB3-009",
+      "pattern_id": "PB3",
+      "feasible": true,
+      "rationale": "In e2ap_handle_e42_ric_subscription_request_iapp (msg_handler_iapp.c:334-370), xapp_ric_id.xapp_id is set from e42_sr->xapp_id (line 345-346). The only check is valid_xapp_id (line 342), which accepts any id <= iapp->xapp_id, meaning any id ever issued. No check binds the value to the sending connection; the event loop (e42_iapp.c:196-230) never does so. The mapping is then stored by add_map_ric_id (line 362). Responses are routed by find_map_xapps_sad(x.xapp_id) (msg_handler_iapp.c:108 for the subscription response, and 268-270 for indications), so they go to the victim xApp's socket whose id the attacker supplied. I read the response direction (e2ap_handle_subscription_response_iapp, lines 86-116): it routes purely by ric_req_id and has no ownership check, and the indication handler (lin"
+    },
+    {
+      "candidate_id": "PB3-010",
+      "pattern_id": "PB3",
+      "feasible": true,
+      "rationale": "The RAN-originated path is: E2 node RIC_INDICATION \u2192 near_ric handler e2ap_handle_indication_ric (src/ric/msg_handler_ric.c:206-240), which only selects the SM plugin by the indication's ran_func_id and then calls notify_msg_iapp_api(msg) for the iApp. The iApp handler e2ap_handle_ric_indication_iapp (msg_handler_iapp.c:240-277) looks up the subscription by ric_req_id only (find_xapp_map_ric_id, map_ric_id.c:177-213). It does not check the E2 node that sent the indication. It then uses assert(ran_func_id == x.ric_id.ran_func_id) and assert(ric_inst_id == \u2026) at lines 258-259. Those are the only checks, and they are asserts that are active in the default Debug build. A RAN node that sends an indication with a loaded but different ran_func_id, reusing a ric_req_id for its own subscription, ab"
+    },
+    {
+      "candidate_id": "PB3-011",
+      "pattern_id": "PB3",
+      "feasible": true,
+      "rationale": "e2ap_handle_subscription_request_agent (msg_handler_agent.c:169-216) takes ran_func_id from the decoded request and calls sm_plugin_ag(&ag->plugin, ran_func_id) at line 182 with no prior check that the RAN function is loaded. The only pre-check, supported_ric_subscription_request (lines 129-135), asserts on action count/type and does not check ran_func_id. sm_plugin_ag (plugin_agent.c:335-350) asserts that the entry exists (\"RAN function ID not found\") and, with NDEBUG, returns a non-matching iterator's value. The result is then dereferenced at line 184 (sm->proc.on_subscription) and stored at line 191. Reachability: the iApp E42 handler e2ap_handle_e42_ric_subscription_request_iapp (msg_handler_iapp.c:334-370) validates only xapp_id and the E2 node ID (valid_xapp_id / valid_global_e2_node"
+    },
+    {
+      "candidate_id": "PC1-001",
+      "pattern_id": "PC1",
+      "feasible": true,
+      "rationale": "fwd_ric_subscription_request (near_ric.c:807-835) creates a timerfd per request (create_timer_ms_asio_ric, 3000 ms) and inserts a pending entry (bi_map_insert into ric->pending) before sending the request. There is no per-xApp or global cap, and nothing in the iApp E42 handler (msg_handler_iapp.c:334-370) checks for outstanding requests. The iApp checks only xapp_id and node ID. Entries are released only by stop_pending_event on a matching response (msg_handler_ric.c:112/157/257). On timeout the PENDING_EVENT branch (near_ric.c:472-478) only consumes the fd and does not remove the entry. create_timer_ms_asio_ric (asio_ric.c:68-78) asserts tfd != -1, so once the process runs out of file descriptors the RIC aborts. An xApp that pipelines a burst of valid E42 subscription requests faster than"
+    },
+    {
+      "candidate_id": "PC1-002",
+      "pattern_id": "PC1",
+      "feasible": true,
+      "rationale": "e2ap_handle_e42_ric_subscription_request_iapp (msg_handler_iapp.c:353-362) takes new_ric_id from fwd_ric_subscription_request_gen, which is a uint16_t return from a counter that wraps (near_ric.c:812 uses ric->req_id++ on an atomic int and truncates to uint16). It then calls add_map_ric_id, which asserts that no existing entry has the same ric_req_id (map_ric_id.c:143-148). eq_e2_node_ric_req compares only ric_req_id (map_ric_id.c:126-130), so a collision with any live entry, from any xApp or node, aborts the iApp. Live entries are never removed on a successful subscription response (e2ap_handle_subscription_response_iapp, msg_handler_iapp.c:86-116, only forwards and does not remove). They are removed only on delete response (msg_handler_iapp.c:118-159) or control ack. An attacker xApp can"
+    },
+    {
+      "candidate_id": "PC1-003",
+      "pattern_id": "PC1",
+      "feasible": true,
+      "rationale": "The candidate names the wrong attacker. The RIC_SUBSCRIPTION_REQUEST that reaches the agent is sent by the near-RIC on behalf of an xApp via the E42 path (msg_handler_iapp.c:334-370 forwards without quota), so the xApp is the effective source. e2ap_handle_subscription_request_agent (msg_handler_agent.c:169-216) does no duplicate-subscription check and no cap. Each request calls sm->proc.on_subscription and, for periodic requests (t.ms > 0), create_timer_ms_asio_agent (asio_agent.c:108-118), which asserts tfd != -1. The fd is stored in ag->ind_event and persists until a delete (stop_ind_event). Repeating identical RIC_SUBSCRIPTION_REQUESTs with no delete therefore accumulates one timerfd per request until RLIMIT_NOFILE is hit. The next create_timer_ms_asio_agent then aborts the E2 node. The"
+    },
+    {
+      "candidate_id": "PC1-004",
+      "pattern_id": "PC1",
+      "feasible": true,
+      "rationale": "e2ap_handle_e42_ric_subscription_request_iapp (msg_handler_iapp.c:334-343) takes xapp_id and the global E2 node ID from the decoded E42 message body. The iApp receive path (e42_iapp.c:120-150) does not override them from the socket. The handler's only guards are assert(valid_xapp_id(...)) and assert(valid_global_e2_node(...)) (lines 342-343), which abort the process on attacker-chosen values (xapp_id greater than the highest assigned ID, or a node ID not in iapp->e2_nodes). No error cause is returned. The same pattern appears in the control handler (lines 381-382). The assert is the only check, so this is an attacker-triggered abort in builds where asserts are active. In NDEBUG builds the assert is compiled out and the request is forwarded with an unknown node ID, which is a different fail"
+    },
+    {
+      "candidate_id": "PD1-001",
+      "pattern_id": "PD1",
+      "feasible": true,
+      "rationale": "Read msg_handler_iapp.c e2ap_handle_e42_ric_subscription_request_iapp (lines 334-370): the only checks are assert(valid_xapp_id) (xapp_id <= iapp->xapp_id, an upper bound on sequentially issued IDs) and assert(valid_global_e2_node). The xapp_id from the payload (decoded at e2ap_msg_dec_asn.c:370) is stored in the map via add_map_ric_id. Nothing compares it to the xApp that owns the SCTP connection. The socket-to-xApp binding is made only once, in e42_iapp.c:208-209 (e2ap_reg_sock_addr_iapp on E42_SETUP_RESPONSE), and the dispatch loop (e42_iapp.c:197-204) never rechecks it per message. xApp IDs are issued sequentially from 7 (e42_iapp.c:63, generate_setup_response increments iapp->xapp_id++), so an attacker can enumerate valid victim IDs. The forged owner is then used for routing: indicati"
+    },
+    {
+      "candidate_id": "PD1-002",
+      "pattern_id": "PD1",
+      "feasible": true,
+      "rationale": "Read e2ap_handle_e42_ric_subscription_delete_request_iapp (msg_handler_iapp.c:307-331). It builds x = {ric_id from the message, xapp_id = src->xapp_id}, where xapp_id is the payload value (e2ap_msg_dec_asn.c:2295), and calls find_ric_req_map_ric_id (map_ric_id.c:215-235). The delete is then forwarded to the E2 node with the real ric_req_id (line 325). There is no check that src->xapp_id equals the requesting socket's bound xApp ID. Because eq_xapp_ric_gen_id (xapp_ric_id.c:29) compares m0->xapp_id with itself, the xapp_id is not checked even in the lookup. The match therefore depends only on the ric_id fields. Prerequisite handlers were read in both directions: setup (lines 223-238) binds the socket but does not restrict later messages, and the subscription request (334-370) stores whateve"
+    },
+    {
+      "candidate_id": "PD1-003",
+      "pattern_id": "PD1",
+      "feasible": true,
+      "rationale": "Read e2ap_handle_e42_ric_control_request_iapp (msg_handler_iapp.c:373-406). The payload xapp_id (decoded at e2ap_msg_dec_asn.c:1007) passes only assert(valid_xapp_id) (upper bound, line 284) and valid_global_e2_node. It is not compared with the socket owner. The request is forwarded to the E2 node (fwd_ric_control_request_gen, line 391) and recorded in the map with the claimed xapp_id (add_map_ric_id, line 398). The RIC ACK and failure responses are routed through find_map_xapps_sad(x.xapp_id) (e2ap_handle_e42_ric_control_ack_iapp, msg_handler_iapp.c:161-198, line 186), so an attacker can claim another xApp's ID and receive that xApp's control acknowledgements, or cause them to be delivered to the victim's socket. Setup (223-238) and the dispatch path (e42_iapp.c:197-209) were read; no per"
+    },
+    {
+      "candidate_id": "PD1-004",
+      "pattern_id": "PD1",
+      "feasible": true,
+      "rationale": "Read the E2-side indication path. msg_handler_ric.c:206-243 (e2ap_handle_indication_ric) dispatches the indication by ran_func_id to the SM plugin, publishes it, and then calls notify_msg_iapp_api(msg) unchanged. It never checks the sending E2 node's identity against the subscription's owner. In msg_handler_iapp.c:240-277 (e2ap_handle_ric_indication_iapp), the only routing key is find_xapp_map_ric_id(src->ric_id.ric_req_id) (map_ric_id.c:177). There is no e2_node_id check, and the map stores the node ID but never compares it. The RIC Request ID comes from a global sequential counter (near_ric.c:551/714/812 ric->req_id++), so it is guessable across nodes. A connected E2 node that knows or guesses another node's RIC Request ID can inject indications that are forwarded to the owning xApp sock"
+    },
+    {
+      "candidate_id": "PD2-001",
+      "pattern_id": "PD2",
+      "feasible": true,
+      "rationale": "Confirmed in the code. xapp_ric_id.c:24-33 (eq_xapp_ric_gen_id) calls eq_xapp_id(m0->xapp_id, m0->xapp_id), comparing the left operand with itself, so the xapp_id check is always true. The lookup in find_ric_req_map_ric_id (map_ric_id.c:215-226) therefore matches on ric_id only. In e2ap_handle_e42_ric_subscription_delete_request_iapp (msg_handler_iapp.c:307-331), x.xapp_id = src->xapp_id from the attacker-controlled payload (e2ap_msg_dec_asn.c:2295). The handler does not compare it to the socket's bound xApp ID, so an attacker xApp can delete another xApp's RAN subscription by supplying the victim's RIC Request ID and RAN function ID. The forwarded delete (line 325) is sent to the E2 node, and the subscription is removed after the response (rm_map_ric_id). Prerequisites were read both ways"
+    },
+    {
+      "candidate_id": "PD3-001",
+      "pattern_id": "PD3",
+      "feasible": false,
+      "rationale": "Read e2ap_handle_e42_setup_request_iapp and generate_setup_response (e42_iapp.c / msg_handler_iapp.c:200-238): each E42_SETUP_REQUEST simply returns iapp->xapp_id++ with no state, and the event loop (e42_iapp.c:207-209) binds that new ID to the requester's own sctp_info. Read add_map_xapps_sad (map_xapps_sockaddr.c:127-155): it asserts uniqueness of the xapp_id key only, and the right-side sctp_info key is allowed to repeat. The only effect is that one xApp's own SCTP association carries several xapp_ids. Disconnect cleanup (e42_iapp.c:237-243) then removes subscriptions for only one of them, so the leftover entries belong to the attacker's own connection. Nothing crosses into another xApp's state, no other party's messages are redirected, and no memory-safety issue is shown. The described"
+    },
+    {
+      "candidate_id": "PD3-002",
+      "pattern_id": "PD3",
+      "feasible": true,
+      "rationale": "Read e2ap_handle_e42_ric_subscription_delete_request_iapp (msg_handler_iapp.c:307-331). It builds the lookup key x = {ric_id = src->sdr.ric_id, xapp_id = src->xapp_id}, where src->xapp_id is decoded directly from the E42RICsubscriptionDeleteRequest wire IE (e2ap_msg_dec_asn.c:2291-2295). It never compares that value with the sending SCTP association (find_map_xapps_xid is not consulted in this path). find_ric_req_map_ric_id (map_ric_id.c:215-235) matches on the (xapp_id, ric_id) right-side key, so any xApp can supply another xApp's xapp_id and that xApp's RIC request ID. The found entry's ric_req_id is then used to forward RIC_SUBSCRIPTION_DELETE to the E2 node (line 325). Two outcomes follow from attacker input: (a) a cross-xApp subscription deletion when the victim's (xapp_id, ric_req_id"
+    },
+    {
+      "candidate_id": "PD3-003",
+      "pattern_id": "PD3",
+      "feasible": true,
+      "rationale": "Read the RIC E2 setup path in order. sctp_msg_arrived_event (near_ric.c:428-432) calls e2ap_reg_sock_addr_ric (endpoint_ric.c:139-146) \u2192 add_map_e2_node_sad (map_e2_node_sockaddr.c:85-114) before the handler runs. The only duplicate checks in that function (the node-ID and sctp_info finds, lines 93-109) are inside #if DEBUG, so release builds insert a second binding without checking. Then e2ap_handle_setup_request_ric (msg_handler_ric.c:299-340) calls add_e2_node_iapp_api \u2192 add_e2_node_iapp \u2192 add_reg_e2_node (reg_e2_nodes.c:137-188). That function is NOT DEBUG-gated: it runs assert(it_node == end_node && \"Trying to add an already existing E2 Node\") at line 173 when the node ID is already registered. Since the iApp registry entry for a node is removed only on disconnect, a second E2 Setup R"
+    }
+  ],
+  "minus_vetting": {
+    "configuration": "minus_vetting",
+    "tp": 8,
+    "fp": 25,
+    "fn": 3,
+    "new_findings": 0,
+    "precision": "24.2%",
+    "recall": "72.7%",
+    "f1": "36.4%",
+    "total_candidates": 0,
+    "feasible_candidates": 0,
+    "confirmed_candidates": 0,
+    "wall_clock_seconds": 0.0,
+    "total_tokens": 0,
+    "estimated_cost_usd": 0.0,
+    "matched_cves": [
+      "CVE-2024-34034",
+      "CVE-2026-37221",
+      "CVE-2026-37226",
+      "CVE-2026-37230",
+      "CVE-2026-37234"
+    ],
+    "missed_cves": [
+      "CVE-2026-37225",
+      "CVE-2026-37233",
+      "CVE-2026-37235"
+    ]
+  },
+  "full_new_va": {
+    "configuration": "full",
+    "tp": 4,
+    "fp": 25,
+    "fn": 4,
+    "new_findings": 0,
+    "precision": "13.8%",
+    "recall": "50.0%",
+    "f1": "21.6%",
+    "total_candidates": 0,
+    "feasible_candidates": 0,
+    "confirmed_candidates": 0,
+    "wall_clock_seconds": 0.0,
+    "total_tokens": 0,
+    "estimated_cost_usd": 0.0,
+    "matched_cves": [
+      "CVE-2024-34034",
+      "CVE-2026-37221",
+      "CVE-2026-37226",
+      "CVE-2026-37230"
+    ],
+    "missed_cves": [
+      "CVE-2026-37225",
+      "CVE-2026-37233",
+      "CVE-2026-37234",
+      "CVE-2026-37235"
+    ]
+  },
+  "counts": {
+    "feasible": 29,
+    "infeasible": 4,
+    "unresolved": 0
+  },
+  "tokens": 4729590,
+  "est_cost_usd": 0.516
+}

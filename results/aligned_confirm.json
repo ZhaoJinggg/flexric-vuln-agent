@@ -1,0 +1,54 @@
+[
+  {
+    "id": "PB2-001",
+    "pattern": "PB2",
+    "route": "crash",
+    "confirmed": true,
+    "layer": 1,
+    "oracle": "CrashDetector",
+    "signal": "crash",
+    "crash_site": "reg_e2_nodes.c:143",
+    "site_matched": true,
+    "evidence": "RIC aborted at reg_e2_nodes.c:143",
+    "detail": "crash site matches the candidate's predicted site"
+  },
+  {
+    "id": "PC1-002",
+    "pattern": "PC1",
+    "route": "measurement",
+    "confirmed": true,
+    "layer": 3,
+    "oracle": "MeasurementOracle",
+    "signal": "dos",
+    "crash_site": "",
+    "site_matched": null,
+    "evidence": "iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).",
+    "detail": "iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion)."
+  },
+  {
+    "id": "PD1-001",
+    "pattern": "PD1",
+    "route": "mino",
+    "confirmed": true,
+    "layer": 4,
+    "oracle": "MINO",
+    "signal": "non_interference",
+    "crash_site": "",
+    "site_matched": null,
+    "evidence": "victim indication rate 16.8 -> 1.2 ind/s (93% lost), RIC alive=True",
+    "detail": "victim stream collapsed under the attacker's operation (16.80 -> 1.20 ind/s, 93% lost) while the control stayed steady and the RIC remained alive -> cross-princ"
+  },
+  {
+    "id": "PB2-006",
+    "pattern": "PB2",
+    "route": "crash",
+    "confirmed": false,
+    "layer": 1,
+    "oracle": "CrashDetector",
+    "signal": "crash",
+    "crash_site": "reg_e2_nodes.c:143",
+    "site_matched": false,
+    "evidence": "RIC aborted at reg_e2_nodes.c:143",
+    "detail": "crash at a site the candidate did not predict (incidental)"
+  }
+]

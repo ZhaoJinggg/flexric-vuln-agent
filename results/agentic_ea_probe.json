@@ -1,0 +1,34 @@
+{
+  "candidate_id": "UA-001",
+  "blocked": false,
+  "report": {
+    "confirmed": true,
+    "verdict_type": "state_change",
+    "evidence": "MeasurementOracle verdict: confirmed=True signal=dos: iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion)."
+  },
+  "rounds_used": 4,
+  "trace": [
+    {
+      "round": 1,
+      "tool": "read_file",
+      "brief": "1\t/* 2\t * Licensed to the OpenAirInterface (OAI) Software Alliance under one or more 3\t * contributor license agreements.  See the NOTICE fi"
+    },
+    {
+      "round": 2,
+      "tool": "grep",
+      "brief": "msg_handler_iapp.c:63: (*handle_msg)[E42_RIC_SUBSCRIPTION_REQUEST] = e2ap_handle_e42_ric_subscription_request_iapp; msg_handler_iapp.c:334: "
+    },
+    {
+      "round": 3,
+      "tool": "read_file",
+      "brief": "334\te2ap_msg_t e2ap_handle_e42_ric_subscription_request_iapp(e42_iapp_t* iapp, const e2ap_msg_t* msg) 335\t{ 336\t  assert(iapp != NULL); 337\t"
+    },
+    {
+      "round": 4,
+      "tool": "report_confirmation",
+      "brief": "confirmed=True state_change"
+    }
+  ],
+  "tokens": 26750,
+  "est_cost_usd": 0.149
+}

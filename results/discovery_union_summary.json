@@ -1,0 +1,28 @@
+{
+  "input_counts": {
+    "first_run": 26,
+    "haiku": 33,
+    "opus": 3
+  },
+  "union_total": 26,
+  "by_source_combo": {
+    "first_run+haiku": 5,
+    "first_run": 8,
+    "first_run+haiku+opus": 2,
+    "haiku": 10,
+    "opus": 1
+  },
+  "found_by_all_three": 2,
+  "class_only_unknown_site": 2,
+  "per_pattern": {
+    "PA1": 0,
+    "PA2": 0,
+    "PB1": 3,
+    "PB2": 8,
+    "PB3": 1,
+    "PC1": 6,
+    "PD1": 1,
+    "PD2": 2,
+    "PD3": 5
+  }
+}

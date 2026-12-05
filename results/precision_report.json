@@ -1,0 +1,122 @@
+{
+  "n_candidates": 28,
+  "raw_confirmed": 26,
+  "raw_confirmed_by_verdict": {
+    "crash": 13,
+    "dos": 6,
+    "state_change": 7
+  },
+  "distinct_findings_total": 5,
+  "distinct_crash_sites": 3,
+  "crash_confirmations": 13,
+  "crash_sites": {
+    "crash@e2ap_msg_dec_asn.c:2704": {
+      "n_candidates": 1,
+      "candidate_ids": [
+        "e59fca0d"
+      ]
+    },
+    "crash@reg_e2_nodes.c:143": {
+      "n_candidates": 2,
+      "candidate_ids": [
+        "b03ba9a5",
+        "MIV-005"
+      ]
+    },
+    "crash@map_ric_id.c:227": {
+      "n_candidates": 10,
+      "candidate_ids": [
+        "MIV-001",
+        "MIV-002",
+        "MIV-003",
+        "MIV-004",
+        "MIV-006",
+        "MOC-001",
+        "MOC-002",
+        "MOC-003",
+        "MOC-004",
+        "MOC-005"
+      ]
+    }
+  },
+  "noncrash_distinct_observations": {
+    "dos:[dos] iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. R": {
+      "n_candidates": 6,
+      "candidate_ids": [
+        "UA-001",
+        "UA-002",
+        "UA-003",
+        "UA-004",
+        "UA-005",
+        "UA-006"
+      ]
+    },
+    "state_change:[residual_state] E42 Setup Response xapp_id: session1=7, session2=8 (incremented without c": {
+      "n_candidates": 7,
+      "candidate_ids": [
+        "RS-001",
+        "RS-002",
+        "RS-003",
+        "RS-004",
+        "RS-005",
+        "RS-006",
+        "RS-007"
+      ]
+    }
+  },
+  "exact_path_confirmations": 0,
+  "per_pattern": {
+    "absent_field": {
+      "candidates": 1,
+      "confirmed": 1,
+      "distinct_findings": 1
+    },
+    "unchecked_reference": {
+      "candidates": 1,
+      "confirmed": 1,
+      "distinct_findings": 1
+    },
+    "missing_identity_validation": {
+      "candidates": 8,
+      "confirmed": 6,
+      "distinct_findings": 2
+    },
+    "missing_ownership_check": {
+      "candidates": 5,
+      "confirmed": 5,
+      "distinct_findings": 1
+    },
+    "unbounded_allocation": {
+      "candidates": 6,
+      "confirmed": 6,
+      "distinct_findings": 1
+    },
+    "residual_state": {
+      "candidates": 7,
+      "confirmed": 7,
+      "distinct_findings": 1
+    }
+  },
+  "harness_style_candidate_level": {
+    "tp": 2,
+    "fp": 24,
+    "fn": 6,
+    "precision": 0.0769,
+    "recall": 0.25,
+    "ground_truth_total": 8,
+    "ground_truth_matched": [
+      "CVE-2024-34034",
+      "CVE-2026-37234"
+    ],
+    "ground_truth_missed": [
+      "CVE-2026-37225",
+      "CVE-2026-37226",
+      "CVE-2026-37221",
+      "CVE-2026-37230",
+      "CVE-2026-37233",
+      "CVE-2026-37235"
+    ],
+    "note": "TP counts candidates (many per CVE); recall counts distinct CVEs."
+  },
+  "note": "Candidate-level counts overstate distinct bugs: many candidates are different call sites that reach the same sink and were confirmed by one shared PoC, so they crash at the same observed site (or show the same non-crash observation). Pattern-class mapping, not exact-path reproduction, means a confirmation shows the bug class is reachable, not that each candidate is an independent vulnerability."
+}

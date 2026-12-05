@@ -1,0 +1,26 @@
+{
+  "cve": "authorization (per-candidate)",
+  "compile_ok": true,
+  "attacker_ran": true,
+  "control_indications": 645,
+  "test_indications": 72,
+  "window_s": 35,
+  "ric_alive": false,
+  "victim_xapp_aborted": true,
+  "verdict": {
+    "confirmed": false,
+    "victim_rate_control": 18.429,
+    "victim_rate_attack": 2.057,
+    "drop_ratio": 0.888,
+    "reasoning": "RIC did not stay alive -> this is a crash, not a state change (out of scope for MINO)",
+    "distance_to_threshold": -0.088,
+    "ric_side_victim_indications": 5,
+    "ownership_violations": []
+  },
+  "note": "Per-candidate differential non-interference: the attacker is the candidate's OWN generated cross-principal PoC (not the fixed 37233 second-xApp). Confirmed by the victim's observed indication-rate collapse with the RIC alive.",
+  "_raw": "CONTROL_IND=645\nATTACK_START\nATTACK_RC=0\nRIC_ALIVE=0\nTEST_IND=72\nVICTIM_ABORT=1\nWINDOW=35\nRIC_STATE_BEGIN\n@@STATE evt=setup_resp xapp_id=7 next_xapp_id=8@@\n@@STATE evt=sock_reg xapp_id=7 sockaddr_map=1@@\n@@STATE evt=sub_add owner_xapp=7 ric_req_id=1021 sub_map=1@@\n@@STATE evt=ind_fwd to_xapp=7 ric_req_id=1@@\n@@STATE evt=ind_fwd to_xapp=7 ric_req_id=1@@\n@@STATE evt=ind_fwd to_xapp=7 ric_req_id=1@@\n@@STATE evt=setup_resp xapp_id=8 next_xapp_id=9@@\n@@STATE evt=sock_reg xapp_id=8 sockaddr_map=2@@\n@@STATE evt=ind_fwd to_xapp=7 ric_req_id=1@@\n@@STATE evt=ind_fwd to_xapp=7 ric_req_id=1@@\nRIC_STATE_END\n",
+  "scenario": "37233_natural_exit",
+  "scenario_description": "Cross-principal: subscribe then exit naturally",
+  "oracle": "noninterference",
+  "generated_by": "generic_session_library"
+}

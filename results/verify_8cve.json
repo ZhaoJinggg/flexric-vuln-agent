@@ -1,0 +1,90 @@
+[
+  {
+    "cve": "CVE-2026-37225",
+    "pattern": "absent_field",
+    "route": "crash",
+    "confirmed": true,
+    "layer": 1,
+    "oracle": "CrashDetector",
+    "signal": "crash",
+    "site": "e2ap_msg_dec_asn.c:2704",
+    "evidence": "RIC aborted at e2ap_msg_dec_asn.c:2704"
+  },
+  {
+    "cve": "CVE-2026-37226",
+    "pattern": "unchecked_reference",
+    "route": "crash",
+    "confirmed": true,
+    "layer": 1,
+    "oracle": "CrashDetector",
+    "signal": "crash",
+    "site": "reg_e2_nodes.c:143",
+    "evidence": "RIC aborted at reg_e2_nodes.c:143"
+  },
+  {
+    "cve": "CVE-2024-34034",
+    "pattern": "unbounded_allocation",
+    "route": "measurement",
+    "confirmed": true,
+    "layer": 3,
+    "oracle": "MeasurementOracle",
+    "signal": "dos",
+    "site": "",
+    "evidence": "iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion)."
+  },
+  {
+    "cve": "CVE-2026-37221",
+    "pattern": "unchecked_reference",
+    "route": "crash",
+    "confirmed": true,
+    "layer": 1,
+    "oracle": "CrashDetector",
+    "signal": "crash",
+    "site": "reg_e2_nodes.c:143",
+    "evidence": "RIC aborted at reg_e2_nodes.c:143"
+  },
+  {
+    "cve": "CVE-2026-37230",
+    "pattern": "unchecked_reference",
+    "route": "crash",
+    "confirmed": true,
+    "layer": 1,
+    "oracle": "CrashDetector",
+    "signal": "crash",
+    "site": "reg_e2_nodes.c:143",
+    "evidence": "RIC aborted at reg_e2_nodes.c:143"
+  },
+  {
+    "cve": "CVE-2026-37233",
+    "pattern": "missing_ownership_check",
+    "route": "mino",
+    "confirmed": true,
+    "layer": 4,
+    "oracle": "MINO",
+    "signal": "non_interference",
+    "site": "",
+    "evidence": "victim indication rate 16.8 -> 1.2 ind/s (93% lost), RIC alive=True"
+  },
+  {
+    "cve": "CVE-2026-37234",
+    "pattern": "residual_state",
+    "route": "measurement",
+    "confirmed": true,
+    "layer": 3,
+    "oracle": "MeasurementOracle",
+    "signal": "residual_state",
+    "site": "",
+    "evidence": "E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive."
+  },
+  {
+    "cve": "CVE-2026-37235",
+    "pattern": "missing_identity_validation",
+    "route": "mino",
+    "confirmed": true,
+    "layer": 4,
+    "oracle": "MINO",
+    "signal": "non_interference",
+    "site": "",
+    "evidence": "victim indication rate 16.8 -> 1.2 ind/s (93% lost), RIC alive=True"
+  }
+]

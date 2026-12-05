@@ -1,0 +1,126 @@
+{
+  "summary": {
+    "total": 1,
+    "reached": 1,
+    "confirmed": 1,
+    "reach_rate": "1/1",
+    "confirm_rate": "1/1",
+    "model": "claude-sonnet-4-20250514",
+    "budget": 5
+  },
+  "results": [
+    {
+      "candidate_id": "PB2-001",
+      "pattern_id": "PB2",
+      "reached": true,
+      "status": "reached",
+      "attempts": 1,
+      "elapsed_s": 12.4,
+      "verdict": {
+        "confirmed": true,
+        "oracle": "CrashDetector",
+        "signal_type": "crash",
+        "evidence": "RIC aborted at reg_e2_nodes.c:143",
+        "crash_site": "reg_e2_nodes.c:143",
+        "site_matched": true
+      },
+      "final_spec": {
+        "candidate_id": "PB2-001",
+        "pattern_id": "PB2",
+        "engine": "duplicate_e2_node",
+        "actors": [
+          {
+            "role": "attacker",
+            "actor_id": "attacker_xapp",
+            "lifetime": "transient"
+          },
+          {
+            "role": "observer",
+            "actor_id": "observer",
+            "lifetime": "persistent"
+          }
+        ],
+        "setup": [
+          {
+            "kind": "start_xapp",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "role": "attacker",
+              "lifetime": "transient"
+            },
+            "note": "connect xApp"
+          },
+          {
+            "kind": "start_xapp",
+            "actor_id": "observer",
+            "params": {
+              "role": "observer",
+              "lifetime": "persistent"
+            },
+            "note": "connect xApp"
+          },
+          {
+            "kind": "register_e2_node",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "func_id": "148",
+              "node_identity": "gNB-77"
+            },
+            "note": "register E2 node"
+          },
+          {
+            "kind": "set_identifier",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "ric_request_id": "9999",
+              "xapp_id": "9999",
+              "reuse_of": "legitimate_xapp"
+            },
+            "note": "set forged identifiers"
+          }
+        ],
+        "trigger": [
+          {
+            "kind": "send_e2_message",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "message_type": "SUBSCRIPTION",
+              "fields": "<PLACEHOLDER>"
+            },
+            "note": "E2 message under test \u2014 structure only, no payload"
+          },
+          {
+            "kind": "observe",
+            "actor_id": "observer",
+            "params": {
+              "observe": "ric_liveness_and_indication_stream"
+            },
+            "note": "read RIC state for the reach predicate"
+          }
+        ],
+        "target": {
+          "predicted_site": "reg_e2_nodes.c",
+          "predicted_sites": [
+            "reg_e2_nodes.c"
+          ],
+          "class_predicate": "",
+          "predicate_params": {}
+        },
+        "revision": 0,
+        "history": [
+          "propose: LLM-guided from duplicate_e2_node class + candidate description"
+        ]
+      },
+      "observed_history": [
+        "ObservedSignal(attempt=1, site=reg_e2_nodes.c:143, ric_alive=False, measurement={})"
+      ]
+    }
+  ],
+  "events": [
+    "[candidate PB2-001] pattern=PB2 budget=5",
+    "  propose -> ScenarioSpec(cand=PB2-001, engine=duplicate_e2_node, rev=0, actors=2, setup=4, trigger=2, target=reg_e2_nodes.c)",
+    "  attempt 1: run  -> ObservedSignal(attempt=1, site=reg_e2_nodes.c:143, ric_alive=False, measurement={})",
+    "  attempt 1: reached? YES -> handing to confirmation authority",
+    "  verdict -> confirmed=True oracle=CrashDetector evidence='RIC aborted at reg_e2_nodes.c:143'"
+  ]
+}

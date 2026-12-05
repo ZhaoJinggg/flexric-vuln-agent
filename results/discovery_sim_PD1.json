@@ -1,0 +1,62 @@
+[
+  {
+    "candidate_id": "PD1-SIM-001",
+    "pattern_id": "PD1",
+    "entry_point": "e2ap_handle_e42_setup_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "generate_setup_response",
+    "line_number": 215,
+    "description": "E42 Setup assigns xapp_id = iapp->xapp_id++ (monotonic counter starting at 7) to any connecting xApp. The ID is returned in the E42 Setup Response and registered in the bimap (e2ap_reg_sock_addr_iapp at e42_iapp.c:209). No credential exchange, no mutual authentication, no TLS client cert. The xapp_id is a predictable counter exposed on the wire — any xApp that connects gets an ID, and can predict all previously-assigned IDs (they are sequential integers).",
+    "missing_validation": "No connection-level credential or mutual authentication binding between the xApp and its assigned xapp_id. The ID is a plain monotonic counter, not a cryptographic token.",
+    "identity_field": "xapp_id (uint16_t, assigned in e42_setup_response_t.xapp_id)",
+    "feasibility_notes": "Feasible. The xapp_id counter starts at 7 and increments. If xApp-A connected first and got ID 7, any later xApp knows xApp-A's ID is 7. The E42 protocol is FlexRIC-private, not standardized E2AP, so there is no spec-mandated authentication."
+  },
+  {
+    "candidate_id": "PD1-SIM-002",
+    "pattern_id": "PD1",
+    "entry_point": "e2ap_handle_e42_ric_subscription_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_e42_ric_subscription_request_iapp",
+    "line_number": 342,
+    "description": "E42 subscription request handler takes xapp_id from the decoded message (e42_sr->xapp_id at line 346) and only validates it via valid_xapp_id() which checks xapp_id <= iapp->xapp_id (range check, line 342). It does NOT compare the SCTP connection the message arrived on against the SCTP connection registered for that xapp_id. A malicious xApp-B can send a subscription request with xApp-A's xapp_id, and the subscription will be registered under xApp-A's identity — indications will be routed to xApp-A's connection, but the subscription exists under a forged identity.",
+    "missing_validation": "No comparison of the message sender's SCTP connection (e.msg.info) against the connection registered for the claimed xapp_id in map_xapps_sockaddr. valid_xapp_id() is a range check only.",
+    "identity_field": "e42_sr->xapp_id (from decoded E42RICsubscriptionRequest XAPP_ID IE)",
+    "feasibility_notes": "Feasible. The xapp_id flows from wire → ASN.1 decode (e2ap_msg_dec_asn.c:479) → handler. The connection info (e.msg.info) is available in the event loop (e42_iapp.c:200) but is NOT passed to or checked in the handler."
+  },
+  {
+    "candidate_id": "PD1-SIM-003",
+    "pattern_id": "PD1",
+    "entry_point": "e2ap_handle_e42_ric_subscription_delete_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_e42_ric_subscription_delete_request_iapp",
+    "line_number": 316,
+    "description": "E42 subscription delete request handler takes xapp_id directly from the decoded message (src->xapp_id at line 316) with NO valid_xapp_id() check at all. The xapp_id is used to construct xapp_ric_id which is then used for map lookup (find_ric_req_map_ric_id) and subscription forwarding. A malicious xApp-B can delete xApp-A's subscription by sending a delete request with xApp-A's xapp_id and the target subscription's ric_req_id.",
+    "missing_validation": "No connection-level validation AND no valid_xapp_id() range check. The xapp_id is blindly used from the message to construct the lookup key.",
+    "identity_field": "src->xapp_id (from decoded E42RICsubscriptionDeleteRequest XAPP_ID IE)",
+    "feasibility_notes": "Feasible and most severe of the PD1 candidates — not even the weak range check exists. Cross-principal subscription deletion is possible."
+  },
+  {
+    "candidate_id": "PD1-SIM-004",
+    "pattern_id": "PD1",
+    "entry_point": "e2ap_handle_e42_ric_control_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_e42_ric_control_request_iapp",
+    "line_number": 381,
+    "description": "E42 control request handler takes xapp_id from the decoded message (e42_cr->xapp_id at line 385) and validates only via valid_xapp_id() range check (line 381). No SCTP connection comparison. A malicious xApp-B can send control commands as xApp-A, potentially altering RAN behavior under a false identity.",
+    "missing_validation": "No comparison of the message sender's SCTP connection against the connection registered for the claimed xapp_id. valid_xapp_id() is a range check only.",
+    "identity_field": "e42_cr->xapp_id (from decoded E42RICcontrolRequest XAPP_ID IE)",
+    "feasibility_notes": "Feasible. Same pattern as PD1-SIM-002 (subscription) — xapp_id from wire, range-only validation, no connection binding check."
+  },
+  {
+    "candidate_id": "PD1-SIM-005",
+    "pattern_id": "PD1",
+    "entry_point": "e2ap_handle_subscription_response_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_subscription_response_iapp",
+    "line_number": 108,
+    "description": "Subscription response routing uses xapp_id from the map_ric_id lookup to find the destination SCTP address (find_map_xapps_sad at line 108). If a forged-identity subscription was registered (via PD1-SIM-002), the response/indication routing will misroute based on the forged identity's connection binding. This is a secondary sink — the initial identity forgery happens at PD1-SIM-002/003/004, and misrouting is the downstream consequence.",
+    "missing_validation": "No independent validation that the routing target matches the original subscriber's connection. Trusts the map_ric_id entry, which was populated using the unvalidated xapp_id.",
+    "identity_field": "x.xapp_id (from map_ric_id lookup result, originally from forged message)",
+    "feasibility_notes": "Feasible but secondary — this is the consequence of PD1-SIM-002/003/004, not independently exploitable."
+  }
+]

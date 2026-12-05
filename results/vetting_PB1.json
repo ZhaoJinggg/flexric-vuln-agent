@@ -1,0 +1,66 @@
+[
+  {
+    "candidate_id": "PB1-SIM-001",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "copy_cause() asserts enum ranges (e.g., ricRequest < 14). Cause ricRequest is ENUMERATED with extension marker in E2AP — asn1c may pass extended values. Needs empirical test of whether asn1c APER decoder accepts values beyond the base enum."
+  },
+  {
+    "candidate_id": "PB1-SIM-002",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Subscription response decoder uses older range (ricRequest < 11) vs copy_cause (< 14). Inconsistency creates a window for values 11-13. Same ASN.1 extensibility question as PB1-SIM-001."
+  },
+  {
+    "candidate_id": "PB1-SIM-003",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Copy-paste bug: E2 Setup Response rejected-RAN-functions cause handler checks src->cause.choice.protocol in the Cause_PR_misc case. Wrong field + wrong range. Any misc cause value triggers wrong-field check."
+  },
+  {
+    "candidate_id": "PB1-SIM-004",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "30+ assertions like criticality == Criticality_reject. Criticality is ENUMERATED {reject(0), ignore(1), notify(2)} — non-extensible, PER allows all 3 values. Sending criticality=ignore (valid per ASN.1) crashes FlexRIC. Very broad attack surface."
+  },
+  {
+    "candidate_id": "PB1-SIM-005",
+    "rating": "LOW",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": true,
+    "notes": "RICcontrolAckRequest ENUMERATED has 3 values without extension marker. PER constrains to 0-2 (2 bits). Value >= 3 is impossible via valid PER encoding. Only exploitable with raw byte crafting that bypasses PER, which asn1c decoder would reject."
+  },
+  {
+    "candidate_id": "PB1-SIM-006",
+    "rating": "LOW",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": true,
+    "notes": "TransactionID is INTEGER(0..255). PER constrains to 8 bits (0-255). Values >= 256 impossible via PER. Assert is unreachable."
+  },
+  {
+    "candidate_id": "PB1-SIM-007",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "ProcedureCode is INTEGER(0..255), PER allows any value 0-255. Only 12 cases handled in switch. Unhandled procedure code (e.g., 1, 4, 5, 12-255) triggers assert(0!=0). Easy to exploit via SCTP injection."
+  },
+  {
+    "candidate_id": "PB1-SIM-008",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Handler dispatch uses msg_type as array index with assert-only whitelist. In debug builds, reaches assert-crash. In NDEBUG, unguarded NULL function pointer call. Requires msg_type that passes e2ap_get_msg_type but isn't in check_valid_msg_type. Feasible but conditional on PB1-SIM-007 not crashing first."
+  }
+]

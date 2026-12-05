@@ -2,6 +2,7 @@
 
 Bridges the generic session library (stateful_session.py) to the existing
 TestbedRunner: compile the generated C → execute → parse result → oracle.
+Supports crash, measurement, and noninterference (MINO) oracles.
 
 $0 cost — no LLM calls.
 """
@@ -22,6 +23,7 @@ from agent_pipeline.testbed.stateful_session import (
 from agent_pipeline.testbed.runner import TestbedRunner, TestbedResult
 from agent_pipeline.confirmation.measurement_oracle import MeasurementOracle
 from agent_pipeline.confirmation.state_trace import StateTrace
+from agent_pipeline.confirmation.noninterference_oracle import NonInterferenceOracle
 
 
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "results"
@@ -80,12 +82,55 @@ def run_scenario(
         verdict.update(_judge_crash(result))
     elif scenario.oracle == "measurement":
         verdict.update(_judge_measurement(result, scenario.name))
+    elif scenario.oracle == "noninterference":
+        verdict["confirmed"] = False
+        verdict["note"] = (
+            "noninterference oracle requires the MINO orchestration layer. "
+            "Use run_scenario_mino() for needs_victim=True scenarios."
+        )
     else:
         verdict["confirmed"] = False
         verdict["note"] = f"Oracle '{scenario.oracle}' not wired to run_scenario yet"
 
     _save(verdict, out_path, scenario.name)
     return verdict
+
+
+def run_scenario_mino(
+    scenario: AttackScenario,
+    *,
+    wsl_distro: str = "Ubuntu-22.04",
+    out_path: Optional[Path] = None,
+) -> dict:
+    """Run a noninterference (MINO) scenario via the differential orchestration.
+
+    Compiles the scenario's generated C as the attacker PoC, then delegates to
+    ``run_mino.run_with_attacker()`` which manages the control/test phases and
+    the victim xApp lifecycle.
+
+    Returns the same verdict structure as ``run_mino.run_with_attacker()``.
+    """
+    from agent_pipeline.run_mino import run_with_attacker
+
+    c_source = build_scenario(scenario)
+    poc_name = f"poc_{scenario.name}"
+    victim_dur = scenario.victim_duration
+
+    result = run_with_attacker(
+        attacker_c_source=c_source,
+        victim_dur=victim_dur,
+        wsl_distro=wsl_distro,
+        needs_asn=True,
+        poc_name=poc_name,
+    )
+
+    result["scenario"] = scenario.name
+    result["scenario_description"] = scenario.description
+    result["oracle"] = "noninterference"
+    result["generated_by"] = "generic_session_library"
+
+    _save(result, out_path, scenario.name)
+    return result
 
 
 def _judge_crash(result: TestbedResult) -> dict:

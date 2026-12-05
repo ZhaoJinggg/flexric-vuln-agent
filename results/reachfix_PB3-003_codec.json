@@ -1,0 +1,49 @@
+{
+ "candidate_id": "PB3-003",
+ "blocked": false,
+ "confirmed": true,
+ "verdict": {
+  "confirmed": true,
+  "layer": 1,
+  "oracle": "CrashDetector",
+  "signal_type": "crash",
+  "evidence": "RIC aborted at plugin_ric.c:204",
+  "crash_site": "plugin_ric.c:204",
+  "site_matched": true
+ },
+ "objective_basis": "CrashDetector",
+ "attempts": 1,
+ "ric_runs": [
+  {
+   "attempt": 1,
+   "ric_exit": 134,
+   "site": "plugin_ric.c:204",
+   "compiled": true
+  }
+ ],
+ "refinements": [],
+ "trace": [
+  {
+   "round": 1,
+   "tool": "read_file",
+   "brief": "220\t                        .len_msg = ric_ind->msg.len, 221\t  }; 222\t  if(ric_ind->call_process_id != NULL){ 223\t    da"
+  },
+  {
+   "round": 1,
+   "tool": "generate_e2ap_variant",
+   "brief": "OK: produced a VALID RIC_INDICATION with RANfunctionID=999 (218 bytes), re-encoded by FlexRIC's own codec so it passes t"
+  },
+  {
+   "round": 1,
+   "tool": "submit_poc",
+   "brief": "PoC received (2151 bytes). The orchestrator will now compile it and run it against a fresh RIC, then report the RIC's ow"
+  },
+  {
+   "round": 1,
+   "tool": "(confirm L1)",
+   "brief": "crash plugin_ric.c:204"
+  }
+ ],
+ "tokens": 10654,
+ "est_cost_usd": 0.038
+}

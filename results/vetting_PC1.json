@@ -1,0 +1,50 @@
+[
+  {
+    "candidate_id": "PC1-SIM-001",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Confirmed CVE-2024-34034 pattern. E42 subscription table unbounded growth. add_map_ric_id → bi_map_insert with no quota. Directly reachable via E42 subscription request."
+  },
+  {
+    "candidate_id": "PC1-SIM-002",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Pending events bimap grows with each subscription forwarded. Timer fd created per pending event. Cleanup uncertain — consume_fd runs but bimap entry cleanup unclear. Requires unresponsive E2 node or high request rate."
+  },
+  {
+    "candidate_id": "PC1-SIM-003",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "pub_sub listener seq_arr_t grows unboundedly. Slower growth than bimap. Requires many subscriptions to same RAN function. Secondary to PC1-SIM-001."
+  },
+  {
+    "candidate_id": "PC1-SIM-004",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "xApp connection table unbounded via E42 setup. Multiple SCTP connections from different ports. BONUS: rm_map_xapps_sad has assert(0!=0) on disconnect — instant crash on any xApp teardown."
+  },
+  {
+    "candidate_id": "PC1-SIM-005",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "req_id uint16_t overflow after ~64K requests. Deterministic crash from duplicate key in bimap. Requires sustained request rate but achievable in minutes."
+  },
+  {
+    "candidate_id": "PC1-SIM-006",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Terminal crash path: all allocation failures are assert-based. Guaranteed SIGABRT when any unbounded structure exhausts memory. This is the endpoint of all PC1 attacks."
+  }
+]

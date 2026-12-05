@@ -1,0 +1,71 @@
+[
+  {
+    "id": "PB2-006",
+    "pat": "PB2",
+    "objective_confirmed": false,
+    "site": "reg_e2_nodes.c:143",
+    "matched": false,
+    "basis": "ric_crash_log_site_mismatch",
+    "model_said": null,
+    "ric_runs": [
+      {
+        "ric_exit": 134,
+        "site": "reg_e2_nodes.c:143",
+        "oracle_confirmed": null
+      },
+      {
+        "ric_exit": 134,
+        "site": "assoc_rb_tree.c:457",
+        "oracle_confirmed": null
+      }
+    ]
+  },
+  {
+    "id": "PD1-001",
+    "pat": "PD1",
+    "objective_confirmed": false,
+    "site": "map_ric_id.c:227",
+    "matched": false,
+    "basis": "ric_crash_log_site_mismatch",
+    "model_said": true,
+    "ric_runs": [
+      {
+        "ric_exit": 134,
+        "site": "map_ric_id.c:227",
+        "oracle_confirmed": null
+      }
+    ]
+  },
+  {
+    "id": "PB2-001",
+    "pat": "PB2",
+    "objective_confirmed": true,
+    "site": "reg_e2_nodes.c:143",
+    "matched": true,
+    "basis": "ric_crash_log",
+    "model_said": true,
+    "ric_runs": [
+      {
+        "ric_exit": 134,
+        "site": "reg_e2_nodes.c:143",
+        "oracle_confirmed": null
+      }
+    ]
+  },
+  {
+    "id": "PC1-002",
+    "pat": "PC1",
+    "objective_confirmed": true,
+    "site": "-",
+    "matched": false,
+    "basis": "measurement_oracle",
+    "model_said": true,
+    "ric_runs": [
+      {
+        "ric_exit": 0,
+        "site": "",
+        "oracle_confirmed": true
+      }
+    ]
+  }
+]

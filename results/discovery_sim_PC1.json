@@ -1,0 +1,68 @@
+[
+  {
+    "candidate_id": "PC1-SIM-001",
+    "pattern_id": "PC1",
+    "entry_point": "e2ap_handle_subscription_request_agent (via E42 subscription request)",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/map_ric_id.c",
+    "function_name": "add_map_ric_id",
+    "line_number": -1,
+    "description": "E42 subscription table (map_ric_id bimap) grows unboundedly via e2ap_handle_e42_ric_subscription_request_iapp → add_map_ric_id → bi_map_insert. Each subscription request inserts a new entry with no per-xApp quota. Repeated E42_RIC_SUBSCRIPTION_REQUEST messages from one or more xApps grow the bimap without limit until OOM. The only 'protection' is assert(val1 != NULL && \"Memory exhausted\") in bi_map_insert, which crashes on OOM instead of graceful rejection.",
+    "missing_validation": "No upper bound on total subscriptions, no per-xApp quota, no capacity check before bi_map_insert. OOM crash via assert.",
+    "feasibility_notes": "HIGH FEASIBILITY — this is the confirmed CVE-2024-34034 pattern. Send repeated E42 subscription requests from a single xApp connection. Each creates a map_ric_id entry + a forwarded E2AP subscription to the E2 node."
+  },
+  {
+    "candidate_id": "PC1-SIM-002",
+    "pattern_id": "PC1",
+    "entry_point": "fwd_ric_subscription_request (near_ric.c:807)",
+    "file_path": "/home/jacob/src/flexric/src/ric/near_ric.c",
+    "function_name": "fwd_ric_subscription_request",
+    "line_number": 807,
+    "description": "Each subscription forwarded to E2 node creates a timer fd + pending event in ric->pending bi_map (line 826: bi_map_insert). The timer fd has a 3000ms timeout. If the E2 node never responds, the timer fires (PENDING_EVENT), printf fires, consume_fd runs, BUT the pending entry may not be properly cleaned up from the bimap. Even if cleaned, the creation rate can exceed the timeout cleanup rate. The timer file descriptors grow the pending bimap and consume kernel fd resources.",
+    "missing_validation": "No limit on pending events. No cleanup of pending entry from bimap on timeout (only consume_fd runs). Timer fd leak if E2 node is unresponsive.",
+    "feasibility_notes": "MEDIUM FEASIBILITY — requires that the E2 node either does not respond or responds slowly. Each pending event creates a timer fd via timerfd_create. If the attacker controls the subscription rate, they can exhaust timer fds before timeouts clear them."
+  },
+  {
+    "candidate_id": "PC1-SIM-003",
+    "pattern_id": "PC1",
+    "entry_point": "register_listeners_for_ran_func_id (near_ric.c)",
+    "file_path": "/home/jacob/src/flexric/src/ric/near_ric.c",
+    "function_name": "register_listeners_for_ran_func_id",
+    "line_number": -1,
+    "description": "pub_sub listener array (seq_arr_t) grows unboundedly via seq_push_back for each subscription. Each successful subscription registers a listener for the RAN function ID. The seq_arr_t uses realloc to grow dynamically with no capacity limit. This is the subscriber-side analog of PC1-SIM-001.",
+    "missing_validation": "No upper bound on listeners per ran_func_id. seq_arr_t grows via realloc without limit.",
+    "feasibility_notes": "MEDIUM FEASIBILITY — this grows the per-RAN-function listener list. Impact is memory exhaustion but requires many subscriptions to the same RAN function. Slower growth than the bimap approach (PC1-SIM-001)."
+  },
+  {
+    "candidate_id": "PC1-SIM-004",
+    "pattern_id": "PC1",
+    "entry_point": "e2ap_handle_e42_setup_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/map_xapps_sockaddr.c",
+    "function_name": "add_map_xapps_sad",
+    "line_number": -1,
+    "description": "xApp connection table (map_xapps_sockaddr bimap) grows unboundedly via E42_SETUP_REQUEST → add_map_xapps_sad → bi_map_insert. Each E42 setup request from a new SCTP connection adds an entry. iapp->xapp_id increments without bound (uint32_t, starts at 7). Repeated connections from different source ports grow the bimap. NOTE: rm_map_xapps_sad has assert(0!=0 && \"Not tested, it should work\") — xApp DISCONNECT crashes immediately.",
+    "missing_validation": "No limit on total xApp connections. No per-IP connection quota. xapp_id counter has no upper bound. Additionally, disconnect path has an instant-crash assert.",
+    "feasibility_notes": "HIGH FEASIBILITY — open multiple SCTP connections from different source ports, each sends E42_SETUP_REQUEST. Each gets an xapp_id and bimap entry. The disconnect-crash in rm_map_xapps_sad is a bonus DoS (PB2 pattern)."
+  },
+  {
+    "candidate_id": "PC1-SIM-005",
+    "pattern_id": "PC1",
+    "entry_point": "fwd_ric_subscription_request / fwd_ric_control_request (near_ric.c)",
+    "file_path": "/home/jacob/src/flexric/src/ric/near_ric.c",
+    "function_name": "multiple",
+    "line_number": -1,
+    "description": "req_id (atomic_int, starts at 1021) is incremented at lines 551, 714, 812, 878 and cast to uint16_t for use as ric_req_id. After ~64K requests (65535-1021=64514 increments), the uint16_t wraps to 0. This creates duplicate keys in the pending bimap (bi_map_insert) which uses the ric_req_id as part of the key. If a duplicate key is inserted into the red-black tree backing the bimap, the tree's assert fires → SIGABRT. Even without the assert, duplicate keys corrupt the tree's invariants.",
+    "missing_validation": "No modular arithmetic or overflow check on req_id. No uniqueness check before insertion. The uint16_t cast silently wraps.",
+    "feasibility_notes": "MEDIUM FEASIBILITY — requires ~64K subscription/control requests to trigger the wrap. At network speed this could be achieved in minutes. The crash is deterministic once the counter wraps."
+  },
+  {
+    "candidate_id": "PC1-SIM-006",
+    "pattern_id": "PC1",
+    "entry_point": "all allocation paths",
+    "file_path": "/home/jacob/src/flexric/src/util/alg_ds/ds/assoc_container/bimap.c",
+    "function_name": "bi_map_insert",
+    "line_number": -1,
+    "description": "All data structures (bimap, assoc_rb_tree, seq_arr) use assert(ptr != NULL && \"Memory exhausted\") after malloc/calloc/realloc. When any allocation fails due to OOM, the process crashes via SIGABRT instead of returning an error code. This is the terminal crash path for all PC1 candidates — exhaustion of any unbounded structure eventually hits OOM and crashes here.",
+    "missing_validation": "No graceful OOM handling anywhere in the data structure layer. All allocation failures are fatal asserts.",
+    "feasibility_notes": "HIGH FEASIBILITY — this is the guaranteed crash endpoint of any resource exhaustion attack. The only question is how long it takes to reach OOM, which depends on system memory and allocation rate."
+  }
+]

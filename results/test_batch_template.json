@@ -1,0 +1,57 @@
+[
+  {
+    "candidate_id": "MIV-001",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": [],
+    "poc_provenance": "template"
+  },
+  {
+    "candidate_id": "MIV-002",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": [],
+    "poc_provenance": "template"
+  },
+  {
+    "candidate_id": "MIV-003",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": [],
+    "poc_provenance": "template"
+  },
+  {
+    "candidate_id": "MIV-004",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": [],
+    "poc_provenance": "template"
+  },
+  {
+    "candidate_id": "MIV-005",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "reg_e2_nodes.c:143",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: len_cca > 0; Location: reg_e2_nodes.c:143 | nearRT-RIC: /home/jacob/src/flexric/src/lib/msg_hand/reg_e2_nodes.c:143: add_reg_e2_node: Assertion `len_cca > 0' failed.",
+    "refinements": [],
+    "poc_provenance": "template"
+  }
+]

@@ -1,0 +1,588 @@
+[
+  {
+    "union_id": "U-PB2-001",
+    "candidate_id": "U-PB2-001",
+    "pattern_id": "PB2",
+    "pattern_name": "Invalid State",
+    "all_patterns": [
+      "PB2",
+      "PB3",
+      "PD1",
+      "PD2",
+      "PD3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_e42_ric_subscription_delete_request_iapp",
+    "source": "first_run+haiku",
+    "n_sources": 2,
+    "source_ids": {
+      "first_run": "MOC-001",
+      "haiku": "PD3-002"
+    },
+    "matched_cve": null,
+    "description": "A malicious xApp can send a delete request carrying another xApp's xapp_id and a guessed ric_req_id. IDs are small and sequential, starting at xapp_id 7. This cancels the victim's subscription on the E2 node. The victim's map entry is then removed when the delete response arrives, and the victim stops receiving indications. This matches the cross-xApp subscription deletion pattern (CVE-2026-37233).",
+    "descriptions_by_source": {
+      "first_run": "A malicious xApp can send a delete request carrying another xApp's xapp_id and a guessed ric_req_id. IDs are small and sequential, starting at xapp_id 7. This cancels the victim's subscription on the E2 node. The victim's map entry is then removed when the delete response arrives, and the victim stops receiving indications. This matches the cross-xApp subscription deletion pattern (CVE-2026-37233).",
+      "haiku": "The E42 RIC subscription delete handler takes src->xapp_id from the message and uses it, together with the requestor's RIC request ID, to look up and delete the subscription (find_ric_req_map_ric_id at line 319, then fwd_ric_subscription_request_delete_gen at 325). It never verifies that xapp_id is bound to the sending SCTP connection (find_map_xapps_sad / find_map_xapps_xid are not consulted). An"
+    }
+  },
+  {
+    "union_id": "U-PB2-002",
+    "candidate_id": "U-PB2-002",
+    "pattern_id": "PB2",
+    "pattern_name": "Invalid State",
+    "all_patterns": [
+      "PB2",
+      "PB3",
+      "PC1",
+      "PD1",
+      "PD2",
+      "PD3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_e42_ric_subscription_request_iapp",
+    "source": "first_run+haiku",
+    "n_sources": 2,
+    "source_ids": {
+      "first_run": "RS-005",
+      "haiku": "PD1-001"
+    },
+    "matched_cve": null,
+    "description": "The E42 RIC Subscription Request carries a caller-asserted XAPP-ID (decoded at e2ap_msg_dec_asn.c:370 from IE id-XAPP-ID). The iApp only checks valid_xapp_id (xapp_id <= iapp->xapp_id, i.e., any ID ever issued) and never compares it with the xApp that owns the SCTP connection (the socket is bound to an xApp ID only once at E42 setup via e2ap_reg_sock_addr_iapp). The forged xapp_id is stored as the",
+    "descriptions_by_source": {
+      "first_run": "The xApp's request ID is rebound to a new RIC-side ID. The old subscription keeps running on the E2 node and is no longer reachable by the xApp's delete request (find_ric_req_map_ric_id and bi_map_extract_right operate on an ambiguous key). Indications and resources leak until the E2 node or xApp disconnects. The xApp can do this repeatedly to exhaust E2-node subscriptions.",
+      "haiku": "The E42 RIC Subscription Request carries a caller-asserted XAPP-ID (decoded at e2ap_msg_dec_asn.c:370 from IE id-XAPP-ID). The iApp only checks valid_xapp_id (xapp_id <= iapp->xapp_id, i.e., any ID ever issued) and never compares it with the xApp that owns the SCTP connection (the socket is bound to an xApp ID only once at E42 setup via e2ap_reg_sock_addr_iapp). The forged xapp_id is stored as the"
+    }
+  },
+  {
+    "union_id": "U-PC1-001",
+    "candidate_id": "U-PC1-001",
+    "pattern_id": "PC1",
+    "pattern_name": "Resource Exhaustion",
+    "all_patterns": [
+      "PC1",
+      "PD1"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_e42_ric_control_request_iapp",
+    "source": "first_run+haiku",
+    "n_sources": 2,
+    "source_ids": {
+      "first_run": "UA-004",
+      "haiku": "PD1-003"
+    },
+    "matched_cve": null,
+    "description": "The E42 RIC Control Request carries a caller-asserted XAPP-ID (e2ap_msg_dec_asn.c:1007). It is only range-checked by valid_xapp_id, then forwarded to the E2 node and recorded in the map with that xapp_id (lines 384-398). Its RIC ACK/failure responses are then routed to the socket registered for the claimed xApp ID, so an xApp can impersonate another and receive its control acknowledgements or have",
+    "descriptions_by_source": {
+      "first_run": "Control requests accumulate state (map entries, timer fds, pending events) without bound. A single xApp can exhaust RIC resources.",
+      "haiku": "The E42 RIC Control Request carries a caller-asserted XAPP-ID (e2ap_msg_dec_asn.c:1007). It is only range-checked by valid_xapp_id, then forwarded to the E2 node and recorded in the map with that xapp_id (lines 384-398). Its RIC ACK/failure responses are then routed to the socket registered for the claimed xApp ID, so an xApp can impersonate another and receive its control acknowledgements or have"
+    }
+  },
+  {
+    "union_id": "U-PB2-003",
+    "candidate_id": "U-PB2-003",
+    "pattern_id": "PB2",
+    "pattern_name": "Invalid State",
+    "all_patterns": [
+      "PB2",
+      "PB3",
+      "PD1"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_ric_indication_iapp",
+    "source": "first_run+haiku",
+    "n_sources": 2,
+    "source_ids": {
+      "first_run": "MIV-004",
+      "haiku": "PD1-004"
+    },
+    "matched_cve": null,
+    "description": "Any connected E2 node can send indications, responses and acks for a RIC request ID it does not own, since the IDs are small sequential integers. It can forge data to another node's xApp, remove that node's subscription or control state with a crafted delete response or control ack, or trigger the assert on mismatched ran_func_id and ric_inst_id. The subscription response and control ack paths also assert on an unknown ID instead of returning an error. A pending event is also stopped by id only: stop_pending_event keys on ric_id, so a forged response can cancel another node's pending timer.",
+    "descriptions_by_source": {
+      "first_run": "Any connected E2 node can send indications, responses and acks for a RIC request ID it does not own, since the IDs are small sequential integers. It can forge data to another node's xApp, remove that node's subscription or control state with a crafted delete response or control ack, or trigger the assert on mismatched ran_func_id and ric_inst_id. The subscription response and control ack paths also assert on an unknown ID instead of returning an error. A pending event is also stopped by id only: stop_pending_event keys on ric_id, so a forged response can cancel another node's pending timer.",
+      "haiku": "A RAN node's RIC Indication is routed only by RIC Request ID (find_xapp_map_ric_id at line 248); the iApp never checks that the indication comes from the E2 node (e2_node_id) that owns the subscription. Any connected E2 node that learns or guesses a RIC request ID assigned to another node's subscription can inject indications that are forwarded to the owning xApp, and vice versa for subscription r"
+    }
+  },
+  {
+    "union_id": "U-PD1-001",
+    "candidate_id": "U-PD1-001",
+    "pattern_id": "PD1",
+    "pattern_name": "Forged Identity",
+    "all_patterns": [
+      "PD1",
+      "PD3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/near_ric.c",
+    "function_name": "sctp_msg_arrived_event",
+    "source": "first_run",
+    "n_sources": 1,
+    "source_ids": {
+      "first_run": "RS-003"
+    },
+    "matched_cve": null,
+    "description": "One connection can be bound to several node IDs, and one node ID can be bound to several connections. On shutdown, rm_map_sad_e2_node removes only one binding. The other IDs stay in map_e2_node_sad and conn_e2_nodes as ghost nodes. A duplicate node ID leaves orphaned left-tree entries and routes traffic to a stale sctp_info. In the non-DEBUG build, add_reg_e2_node (reg_e2_nodes.c:173) then hits assert('Trying to add an already existing E2 Node'), which gives a remote crash after the bindings have already been created.",
+    "descriptions_by_source": {
+      "first_run": "One connection can be bound to several node IDs, and one node ID can be bound to several connections. On shutdown, rm_map_sad_e2_node removes only one binding. The other IDs stay in map_e2_node_sad and conn_e2_nodes as ghost nodes. A duplicate node ID leaves orphaned left-tree entries and routes traffic to a stale sctp_info. In the non-DEBUG build, add_reg_e2_node (reg_e2_nodes.c:173) then hits assert('Trying to add an already existing E2 Node'), which gives a remote crash after the bindings have already been created."
+    }
+  },
+  {
+    "union_id": "U-PC1-002",
+    "candidate_id": "U-PC1-002",
+    "pattern_id": "PC1",
+    "pattern_name": "Resource Exhaustion",
+    "all_patterns": [
+      "PC1",
+      "PD1",
+      "PD2"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "generate_setup_response",
+    "source": "first_run",
+    "n_sources": 1,
+    "source_ids": {
+      "first_run": "UA-003"
+    },
+    "matched_cve": null,
+    "description": "A malicious xApp can send repeated E42 Setup Requests. This consumes xApp IDs and memory (node array copies and sockaddr map entries). Once the 16-bit ID space wraps, the duplicate-ID assertion aborts the RIC. This is a denial of service on the RIC.",
+    "descriptions_by_source": {
+      "first_run": "A malicious xApp can send repeated E42 Setup Requests. This consumes xApp IDs and memory (node array copies and sockaddr map entries). Once the 16-bit ID space wraps, the duplicate-ID assertion aborts the RIC. This is a denial of service on the RIC."
+    }
+  },
+  {
+    "union_id": "U-PD2-001",
+    "candidate_id": "U-PD2-001",
+    "pattern_id": "PD2",
+    "pattern_name": "Missing Ownership",
+    "all_patterns": [
+      "PD2"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/map_ric_id.c",
+    "function_name": "find_ric_req_map_ric_id",
+    "source": "first_run",
+    "n_sources": 1,
+    "source_ids": {
+      "first_run": "MOC-002"
+    },
+    "matched_cve": null,
+    "description": "Ownership is never checked, and a failed lookup is an assert rather than an error response. A bad (xapp_id, ric_id) pair crashes the RIC, and a valid foreign pair deletes the victim's subscription.",
+    "descriptions_by_source": {
+      "first_run": "Ownership is never checked, and a failed lookup is an assert rather than an error response. A bad (xapp_id, ric_id) pair crashes the RIC, and a valid foreign pair deletes the victim's subscription."
+    }
+  },
+  {
+    "union_id": "U-PB3-001",
+    "candidate_id": "U-PB3-001",
+    "pattern_id": "PB3",
+    "pattern_name": "Invalid Reference",
+    "all_patterns": [
+      "PB3",
+      "PD2"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_subscription_response_iapp",
+    "source": "first_run+haiku",
+    "n_sources": 2,
+    "source_ids": {
+      "first_run": "MOC-004",
+      "haiku": "PB3-005"
+    },
+    "matched_cve": null,
+    "description": "A RAN node sends RIC_SUBSCRIPTION_RESPONSE whose RIC Request ID has no entry in iapp->map_ric_id (unsolicited, or after the mapping was removed). find_xapp_map_ric_id returns has_value=false, but the only check is assert(xpctd.has_value == true) at line 95. In Debug this aborts the RIC. In release, x = xpctd.xapp_ric_id is an uninitialized value, and x.ric_id.ran_func_id / x.xapp_id are then used ",
+    "descriptions_by_source": {
+      "first_run": "A malicious or compromised E2 node can send indications, responses or delete responses with a ric_req_id belonging to another node's subscription. It can inject data to a victim xApp or cause the subscription mapping to be removed. A mismatched ran_func_id or ric_inst_id triggers asserts (lines 98 and 99) that abort the RIC.",
+      "haiku": "A RAN node sends RIC_SUBSCRIPTION_RESPONSE whose RIC Request ID has no entry in iapp->map_ric_id (unsolicited, or after the mapping was removed). find_xapp_map_ric_id returns has_value=false, but the only check is assert(xpctd.has_value == true) at line 95. In Debug this aborts the RIC. In release, x = xpctd.xapp_ric_id is an uninitialized value, and x.ric_id.ran_func_id / x.xapp_id are then used "
+    }
+  },
+  {
+    "union_id": "U-PD2-002",
+    "candidate_id": "U-PD2-002",
+    "pattern_id": "PD2",
+    "pattern_name": "Missing Ownership",
+    "all_patterns": [
+      "PD2"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/agent/msg_handler_agent.c",
+    "function_name": "stop_ind_event",
+    "source": "first_run",
+    "n_sources": 1,
+    "source_ids": {
+      "first_run": "MOC-005"
+    },
+    "matched_cve": null,
+    "description": "At the E2 agent, a subscription delete request is honoured for any ric_id regardless of the requester. Subscription IDs are small, so one RIC or xApp's subscriptions can be removed by another peer. This is the agent-side counterpart of MOC-001.",
+    "descriptions_by_source": {
+      "first_run": "At the E2 agent, a subscription delete request is honoured for any ric_id regardless of the requester. Subscription IDs are small, so one RIC or xApp's subscriptions can be removed by another peer. This is the agent-side counterpart of MOC-001."
+    }
+  },
+  {
+    "union_id": "U-PB1-001",
+    "candidate_id": "U-PB1-001",
+    "pattern_id": "PB1",
+    "pattern_name": "Invalid Value",
+    "all_patterns": [
+      "PB1",
+      "PB3",
+      "PC1",
+      "PD3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/agent/msg_handler_agent.c",
+    "function_name": "e2ap_handle_subscription_request_agent",
+    "source": "first_run+haiku+opus",
+    "n_sources": 3,
+    "source_ids": {
+      "first_run": "RS-006",
+      "haiku": "PB3-011",
+      "opus": "PB1-002"
+    },
+    "matched_cve": null,
+    "description": "In e2ap_handle_subscription_request_agent, the ran_func_id from the RIC Subscription Request message is extracted and passed directly to sm_plugin_ag() without validation. The sm_plugin_ag function uses find_if() to look up the SM, and if not found, only an assert() guards the result. With assertions disabled, the code continues to dereference an invalid iterator via assoc_value(), leading to undefined behavior. A malicious Near-RT RIC can send a RIC Subscription Request with an invalid ran_func_id to crash the E2 agent.",
+    "descriptions_by_source": {
+      "first_run": "A duplicate subscription for the same RIC request ID leaves the earlier timer fd and indication event orphaned. The agent keeps emitting duplicate indications. A later subscription delete (stop_ind_event) removes only one entry, so the old one keeps running. Repeating the request exhausts file descriptors and timers on the E2 node.",
+      "haiku": "A RIC sends RIC_SUBSCRIPTION_REQUEST with a RAN Function ID that is not loaded in the E2 agent's SM plugin table. sm_plugin_ag() asserts the entry exists; in release the returned sm is an invalid pointer, and sm->proc.on_subscription(sm, &data) at line 184 is called on it with no NULL check. The sm pointer is also stored in the ind_event table (ev.sm = sm, line 191) for later use by periodic/aperi",
+      "opus": "In e2ap_handle_subscription_request_agent, the ran_func_id from the RIC Subscription Request message is extracted and passed directly to sm_plugin_ag() without validation. The sm_plugin_ag function uses find_if() to look up the SM, and if not found, only an assert() guards the result. With assertions disabled, the code continues to dereference an invalid iterator via assoc_value(), leading to undefined behavior. A malicious Near-RT RIC can send a RIC Subscription Request with an invalid ran_func_id to crash the E2 agent."
+    }
+  },
+  {
+    "union_id": "U-PC1-003",
+    "candidate_id": "U-PC1-003",
+    "pattern_id": "PC1",
+    "pattern_name": "Resource Exhaustion",
+    "all_patterns": [
+      "PC1"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/msg_handler_ric.c",
+    "function_name": "e2ap_handle_setup_request_ric",
+    "source": "first_run",
+    "n_sources": 1,
+    "source_ids": {
+      "first_run": "UA-005"
+    },
+    "matched_cve": null,
+    "description": "A RAN node can send repeated E2 Setup Requests and make the RIC grow its node registries without bound. This leads to memory exhaustion. The node list is also copied for every E42 setup and subscription lookup, so CPU use grows as well.",
+    "descriptions_by_source": {
+      "first_run": "A RAN node can send repeated E2 Setup Requests and make the RIC grow its node registries without bound. This leads to memory exhaustion. The node list is also copied for every E42 setup and subscription lookup, so CPU use grows as well."
+    }
+  },
+  {
+    "union_id": "U-PB1-002",
+    "candidate_id": "U-PB1-002",
+    "pattern_id": "PB1",
+    "pattern_name": "Invalid Value",
+    "all_patterns": [
+      "PB1",
+      "PB3",
+      "PC1"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/msg_handler_ric.c",
+    "function_name": "e2ap_handle_indication_ric",
+    "source": "first_run+haiku+opus",
+    "n_sources": 3,
+    "source_ids": {
+      "first_run": "UA-006",
+      "haiku": "PB3-003",
+      "opus": "PB1-001"
+    },
+    "matched_cve": null,
+    "description": "In e2ap_handle_indication_ric, the ran_func_id from the RIC Indication message is extracted and passed directly to sm_plugin_ric() without validation that the SM exists. The sm_plugin_ric function uses find_if() to look up the SM, and if not found, only an assert() checks the result. With assertions disabled (common in production builds with -DNDEBUG), the code continues to call assoc_value() with an invalid iterator, resulting in undefined behavior (NULL pointer dereference or memory corruption). A malicious E2 node can send a RIC Indication with an invalid ran_func_id to crash the Near-RT RIC.",
+    "descriptions_by_source": {
+      "first_run": "A RAN node can flood the RIC with indications, which amplifies into SM decoding and fan-out to subscribers and the iApp. There is no throttling. Resource use is limited only by the transport. This is a low-to-medium DoS and uses the same missing-capacity-check pattern.",
+      "haiku": "A RAN node sends RIC_INDICATION whose RAN Function ID is not registered in the near-RIC SM plugin table. sm_plugin_ric() looks it up with find_if and asserts it is found; in release the returned value is an end-iterator's value (garbage pointer), and sm->proc.on_indication(sm, &data) is invoked on it at line 227 with no NULL/existence check. This matches the CVE-2026-37230 pattern (unregistered RA",
+      "opus": "In e2ap_handle_indication_ric, the ran_func_id from the RIC Indication message is extracted and passed directly to sm_plugin_ric() without validation that the SM exists. The sm_plugin_ric function uses find_if() to look up the SM, and if not found, only an assert() checks the result. With assertions disabled (common in production builds with -DNDEBUG), the code continues to call assoc_value() with an invalid iterator, resulting in undefined behavior (NULL pointer dereference or memory corruption). A malicious E2 node can send a RIC Indication with an invalid ran_func_id to crash the Near-RT RIC."
+    }
+  },
+  {
+    "union_id": "U-PD3-001",
+    "candidate_id": "U-PD3-001",
+    "pattern_id": "PD3",
+    "pattern_name": "Residual Binding",
+    "all_patterns": [
+      "PD3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/e42_iapp.c",
+    "function_name": "e2_event_loop_iapp",
+    "source": "first_run",
+    "n_sources": 1,
+    "source_ids": {
+      "first_run": "RS-001"
+    },
+    "matched_cve": null,
+    "description": "One SCTP connection can be bound to many xApp IDs. On SCTP shutdown, find_map_xapps_xid() returns only one ID, and rm_if_pending_subs() cleans up only that ID. Subscriptions made under the other IDs stay in map_ric_id and stay active on the E2 nodes. They are never torn down, so indications keep being generated for a dead connection. find_map_xapps_xid also asserts when the lookup is ambiguous, which can crash the RIC.",
+    "descriptions_by_source": {
+      "first_run": "One SCTP connection can be bound to many xApp IDs. On SCTP shutdown, find_map_xapps_xid() returns only one ID, and rm_if_pending_subs() cleans up only that ID. Subscriptions made under the other IDs stay in map_ric_id and stay active on the E2 nodes. They are never torn down, so indications keep being generated for a dead connection. find_map_xapps_xid also asserts when the lookup is ambiguous, which can crash the RIC."
+    }
+  },
+  {
+    "union_id": "U-PD3-002",
+    "candidate_id": "U-PD3-002",
+    "pattern_id": "PD3",
+    "pattern_name": "Residual Binding",
+    "all_patterns": [
+      "PD3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/map_xapps_sockaddr.c",
+    "function_name": "rm_map_xapps_sad",
+    "source": "first_run",
+    "n_sources": 1,
+    "source_ids": {
+      "first_run": "RS-002"
+    },
+    "matched_cve": null,
+    "description": "The stale binding stays in the maps after the xApp disconnects. If the peer address and association are reused, find_map_xapps_xid can return a stale xApp ID. Indications, subscription responses and control acks can then be forwarded to the wrong or dead xApp. Pending control-request entries leak. add_map_xapps_sad asserts if an ID is ever re-registered.",
+    "descriptions_by_source": {
+      "first_run": "The stale binding stays in the maps after the xApp disconnects. If the peer address and association are reused, find_map_xapps_xid can return a stale xApp ID. Indications, subscription responses and control acks can then be forwarded to the wrong or dead xApp. Pending control-request entries leak. add_map_xapps_sad asserts if an ID is ever re-registered."
+    }
+  },
+  {
+    "union_id": "U-PD3-003",
+    "candidate_id": "U-PD3-003",
+    "pattern_id": "PD3",
+    "pattern_name": "Residual Binding",
+    "all_patterns": [
+      "PD3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/not_handler_ric.c",
+    "function_name": "not_handler_ric",
+    "source": "first_run",
+    "n_sources": 1,
+    "source_ids": {
+      "first_run": "RS-004"
+    },
+    "matched_cve": null,
+    "description": "Subscription entries for the departed node stay in map_ric_id forever. If the node reconnects with the same ID, it is bound to a new connection while the old state remains. A later RIC_SUBSCRIPTION_DELETE_RESPONSE or RIC_INDICATION for a stale ric_req_id still matches. e2ap_handle_subscription_response_ric / e2ap_handle_subscription_delete_response_ric call stop_pending_event, which asserts and crashes when the pending event is gone or has already timed out. e2ap_handle_indication_ric forwards indications for stale subscriptions to xApps.",
+    "descriptions_by_source": {
+      "first_run": "Subscription entries for the departed node stay in map_ric_id forever. If the node reconnects with the same ID, it is bound to a new connection while the old state remains. A later RIC_SUBSCRIPTION_DELETE_RESPONSE or RIC_INDICATION for a stale ric_req_id still matches. e2ap_handle_subscription_response_ric / e2ap_handle_subscription_delete_response_ric call stop_pending_event, which asserts and crashes when the pending event is gone or has already timed out. e2ap_handle_indication_ric forwards indications for stale subscriptions to xApps."
+    }
+  },
+  {
+    "union_id": "U-PB2-004",
+    "candidate_id": "U-PB2-004",
+    "pattern_id": "PB2",
+    "pattern_name": "Invalid State",
+    "all_patterns": [
+      "PB2"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/lib/msg_hand/reg_e2_nodes.c",
+    "function_name": "add_reg_e2_node",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PB2-001"
+    },
+    "matched_cve": null,
+    "description": "A RAN node that is already registered (E2 SETUP already completed) can send another E2_SETUP_REQUEST with the same Global E2 node ID. e2ap_handle_setup_request_ric() never checks whether the node is already connected (no lookup in ric->conn_e2_nodes, no state check on the association). It calls add_e2_node_iapp_api() -> add_e2_node_iapp() -> add_reg_e2_node(), which asserts that the node is not al",
+    "descriptions_by_source": {
+      "haiku": "A RAN node that is already registered (E2 SETUP already completed) can send another E2_SETUP_REQUEST with the same Global E2 node ID. e2ap_handle_setup_request_ric() never checks whether the node is already connected (no lookup in ric->conn_e2_nodes, no state check on the association). It calls add_e2_node_iapp_api() -> add_e2_node_iapp() -> add_reg_e2_node(), which asserts that the node is not al"
+    }
+  },
+  {
+    "union_id": "U-PB2-005",
+    "candidate_id": "U-PB2-005",
+    "pattern_id": "PB2",
+    "pattern_name": "Invalid State",
+    "all_patterns": [
+      "PB2"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/msg_handler_ric.c",
+    "function_name": "e2ap_msg_handle_ric",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PB2-002"
+    },
+    "matched_cve": null,
+    "description": "The RIC's top-level E2AP dispatcher does not validate that the decoded message type is one the RAN may send in its current state. The decoder (e2ap_get_msg_type) maps any initiatingMessage/successfulOutcome/unsuccessfulOutcome procedure code to a type without direction or state filtering. A RAN node can send RIC-originated or out-of-sequence messages such as RIC_SUBSCRIPTION_REQUEST, RIC_SUBSCRIPT",
+    "descriptions_by_source": {
+      "haiku": "The RIC's top-level E2AP dispatcher does not validate that the decoded message type is one the RAN may send in its current state. The decoder (e2ap_get_msg_type) maps any initiatingMessage/successfulOutcome/unsuccessfulOutcome procedure code to a type without direction or state filtering. A RAN node can send RIC-originated or out-of-sequence messages such as RIC_SUBSCRIPTION_REQUEST, RIC_SUBSCRIPT"
+    }
+  },
+  {
+    "union_id": "U-PB2-006",
+    "candidate_id": "U-PB2-006",
+    "pattern_id": "PB2",
+    "pattern_name": "Invalid State",
+    "all_patterns": [
+      "PB2"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/msg_handler_ric.c",
+    "function_name": "e2ap_handle_reset_request_ric",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PB2-003"
+    },
+    "matched_cve": null,
+    "description": "Message types that the RIC's dispatcher accepts (E2AP_RESET_REQUEST, RIC_SERVICE_UPDATE, E2_NODE_CONFIGURATION_UPDATE, E2_CONNECTION_UPDATE_ACKNOWLEDGE/FAILURE, E2AP_RESET_RESPONSE) are routed to handlers that unconditionally assert(0 != 0 \"Not Implemented\") (msg_handler_ric.c lines 348, 360, 372, 384, 396, 408). A RAN node in any state can send such a message after E2 setup and crash the near-RIC",
+    "descriptions_by_source": {
+      "haiku": "Message types that the RIC's dispatcher accepts (E2AP_RESET_REQUEST, RIC_SERVICE_UPDATE, E2_NODE_CONFIGURATION_UPDATE, E2_CONNECTION_UPDATE_ACKNOWLEDGE/FAILURE, E2AP_RESET_RESPONSE) are routed to handlers that unconditionally assert(0 != 0 \"Not Implemented\") (msg_handler_ric.c lines 348, 360, 372, 384, 396, 408). A RAN node in any state can send such a message after E2 setup and crash the near-RIC"
+    }
+  },
+  {
+    "union_id": "U-PB2-007",
+    "candidate_id": "U-PB2-007",
+    "pattern_id": "PB2",
+    "pattern_name": "Invalid State",
+    "all_patterns": [
+      "PB2",
+      "PB3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/msg_handler_ric.c",
+    "function_name": "stop_pending_event",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PB3-002"
+    },
+    "matched_cve": null,
+    "description": "A RAN node sends RIC_SUBSCRIPTION_DELETE_RESPONSE with a RIC Request ID that has no matching SUBSCRIPTION_DELETE_REQUEST_PENDING_EVENT (unsolicited, duplicate, or after the first response removed the entry). The handler builds a pending key from resp->ric_id and calls stop_pending_event -> bi_map_extract_right without an existence check; the extract asserts (Debug) or returns an invalid pointer th",
+    "descriptions_by_source": {
+      "haiku": "A RAN node sends RIC_SUBSCRIPTION_DELETE_RESPONSE with a RIC Request ID that has no matching SUBSCRIPTION_DELETE_REQUEST_PENDING_EVENT (unsolicited, duplicate, or after the first response removed the entry). The handler builds a pending key from resp->ric_id and calls stop_pending_event -> bi_map_extract_right without an existence check; the extract asserts (Debug) or returns an invalid pointer th"
+    }
+  },
+  {
+    "union_id": "U-PB2-008",
+    "candidate_id": "U-PB2-008",
+    "pattern_id": "PB2",
+    "pattern_name": "Invalid State",
+    "all_patterns": [
+      "PB2"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/plugin_ric.c",
+    "function_name": "sm_plugin_ric",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PB2-006"
+    },
+    "matched_cve": null,
+    "description": "e2ap_handle_indication_ric() (msg_handler_ric.c:206-215) calls sm_plugin_ric(&ric->plugin, ran_func_id) with the RAN-supplied RICindication RAN function ID without checking that the function is registered for this E2 node or that an indication for it is expected (no subscription/ pending-state check). sm_plugin_ric asserts the entry exists (plugin_ric.c:204, \"RAN function ID not found in the RAN\")",
+    "descriptions_by_source": {
+      "haiku": "e2ap_handle_indication_ric() (msg_handler_ric.c:206-215) calls sm_plugin_ric(&ric->plugin, ran_func_id) with the RAN-supplied RICindication RAN function ID without checking that the function is registered for this E2 node or that an indication for it is expected (no subscription/ pending-state check). sm_plugin_ric asserts the entry exists (plugin_ric.c:204, \"RAN function ID not found in the RAN\")"
+    }
+  },
+  {
+    "union_id": "U-PC1-004",
+    "candidate_id": "U-PC1-004",
+    "pattern_id": "PC1",
+    "pattern_name": "Resource Exhaustion",
+    "all_patterns": [
+      "PC1"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/near_ric.c",
+    "function_name": "fwd_ric_subscription_request",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PC1-001"
+    },
+    "matched_cve": null,
+    "description": "Every xApp E42 RIC Subscription Request causes fwd_ric_subscription_request to allocate a new timerfd (create_timer_ms_asio_ric), register it with epoll, and insert a pending-event entry into ric->pending (bi_map_insert), then send the request to the E2 node. Nothing bounds the number of outstanding pending events / timers per xApp or globally. A malicious or buggy xApp can flood valid E42 subscri",
+    "descriptions_by_source": {
+      "haiku": "Every xApp E42 RIC Subscription Request causes fwd_ric_subscription_request to allocate a new timerfd (create_timer_ms_asio_ric), register it with epoll, and insert a pending-event entry into ric->pending (bi_map_insert), then send the request to the E2 node. Nothing bounds the number of outstanding pending events / timers per xApp or globally. A malicious or buggy xApp can flood valid E42 subscri"
+    }
+  },
+  {
+    "union_id": "U-PC1-005",
+    "candidate_id": "U-PC1-005",
+    "pattern_id": "PC1",
+    "pattern_name": "Resource Exhaustion",
+    "all_patterns": [
+      "PC1"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/map_ric_id.c",
+    "function_name": "add_map_ric_id",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PC1-002"
+    },
+    "matched_cve": null,
+    "description": "The iApp keeps a map (map_ric_id) from RIC request id to xApp id for every active subscription. add_map_ric_id inserts with no capacity bound and no per-xApp quota. The only guard is assert(it == end && \"ric_req_id already in the map\"). The RIC request id comes from ric->req_id++, a uint16_t counter shared across all xApps, so it wraps after 65536 requests. Once a long-lived subscription holds an ",
+    "descriptions_by_source": {
+      "haiku": "The iApp keeps a map (map_ric_id) from RIC request id to xApp id for every active subscription. add_map_ric_id inserts with no capacity bound and no per-xApp quota. The only guard is assert(it == end && \"ric_req_id already in the map\"). The RIC request id comes from ric->req_id++, a uint16_t counter shared across all xApps, so it wraps after 65536 requests. Once a long-lived subscription holds an "
+    }
+  },
+  {
+    "union_id": "U-PC1-006",
+    "candidate_id": "U-PC1-006",
+    "pattern_id": "PC1",
+    "pattern_name": "Resource Exhaustion",
+    "all_patterns": [
+      "PC1"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/agent/asio_agent.c",
+    "function_name": "create_timer_ms_asio_agent",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PC1-003"
+    },
+    "matched_cve": null,
+    "description": "On the E2 agent, each RIC_SUBSCRIPTION_REQUEST creates a timerfd (create_timer_ms_asio_agent) and registers it with epoll, then inserts an entry into ag->ind_event via bi_map_insert (msg_handler_agent.c:199/205). There is no cap on the number of active subscriptions, no per-RIC quota, and no check for duplicate ric_req_id. Each request also calls sm->proc.on_subscription, which can allocate. Failu",
+    "descriptions_by_source": {
+      "haiku": "On the E2 agent, each RIC_SUBSCRIPTION_REQUEST creates a timerfd (create_timer_ms_asio_agent) and registers it with epoll, then inserts an entry into ag->ind_event via bi_map_insert (msg_handler_agent.c:199/205). There is no cap on the number of active subscriptions, no per-RIC quota, and no check for duplicate ric_req_id. Each request also calls sm->proc.on_subscription, which can allocate. Failu"
+    }
+  },
+  {
+    "union_id": "U-PD3-004",
+    "candidate_id": "U-PD3-004",
+    "pattern_id": "PD3",
+    "pattern_name": "Residual Binding",
+    "all_patterns": [
+      "PD3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/e42_iapp.c",
+    "function_name": "generate_setup_response / e2_event_loop_iapp (disconnect: rm_if_pending_subs)",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PD3-001"
+    },
+    "matched_cve": null,
+    "description": "A single xApp SCTP association can send E42_SETUP_REQUEST repeatedly. Each request makes generate_setup_response() allocate a new xapp_id (iapp->xapp_id++, msg_handler_iapp.c:215), and the event loop registers it via e2ap_reg_sock_addr_iapp (e42_iapp.c:208-209), mapping the new xapp_id to the SAME sctp_info. add_map_xapps_sad (map_xapps_sockaddr.c:127-155) only checks uniqueness of the xapp_id key",
+    "descriptions_by_source": {
+      "haiku": "A single xApp SCTP association can send E42_SETUP_REQUEST repeatedly. Each request makes generate_setup_response() allocate a new xapp_id (iapp->xapp_id++, msg_handler_iapp.c:215), and the event loop registers it via e2ap_reg_sock_addr_iapp (e42_iapp.c:208-209), mapping the new xapp_id to the SAME sctp_info. add_map_xapps_sad (map_xapps_sockaddr.c:127-155) only checks uniqueness of the xapp_id key"
+    }
+  },
+  {
+    "union_id": "U-PD3-005",
+    "candidate_id": "U-PD3-005",
+    "pattern_id": "PD3",
+    "pattern_name": "Residual Binding",
+    "all_patterns": [
+      "PD3"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/ric/map_e2_node_sockaddr.c",
+    "function_name": "add_map_e2_node_sad",
+    "source": "haiku",
+    "n_sources": 1,
+    "source_ids": {
+      "haiku": "PD3-003"
+    },
+    "matched_cve": null,
+    "description": "The E2 node connection<->identity binding is inserted by add_map_e2_node_sad (map_e2_node_sockaddr.c:85-113) via endpoint_ric.c:145 (e2ap_reg_sock_addr_ric). The only checks that a global E2 node ID or an SCTP info is not already registered are compiled under #if DEBUG (lines 93-109). In release builds, a second E2 setup that presents a different node ID on the same SCTP association, or a reconnec",
+    "descriptions_by_source": {
+      "haiku": "The E2 node connection<->identity binding is inserted by add_map_e2_node_sad (map_e2_node_sockaddr.c:85-113) via endpoint_ric.c:145 (e2ap_reg_sock_addr_ric). The only checks that a global E2 node ID or an SCTP info is not already registered are compiled under #if DEBUG (lines 93-109). In release builds, a second E2 setup that presents a different node ID on the same SCTP association, or a reconnec"
+    }
+  },
+  {
+    "union_id": "U-PB1-003",
+    "candidate_id": "U-PB1-003",
+    "pattern_id": "PB1",
+    "pattern_name": "Invalid Value",
+    "all_patterns": [
+      "PB1"
+    ],
+    "file_path": "/home/jacob/src/flexric/src/agent/msg_handler_agent.c",
+    "function_name": "e2ap_handle_control_request_agent",
+    "source": "opus",
+    "n_sources": 1,
+    "source_ids": {
+      "opus": "PB1-003"
+    },
+    "matched_cve": null,
+    "description": "In e2ap_handle_control_request_agent, the ran_func_id from the RIC Control Request message is extracted and passed directly to sm_plugin_ag() without validation that the SM exists. Similar to the subscription request vulnerability, if the ran_func_id is not found, assoc_value() is called with an invalid iterator, causing undefined behavior when assertions are disabled.",
+    "descriptions_by_source": {
+      "opus": "In e2ap_handle_control_request_agent, the ran_func_id from the RIC Control Request message is extracted and passed directly to sm_plugin_ag() without validation that the SM exists. Similar to the subscription request vulnerability, if the ran_func_id is not found, assoc_value() is called with an invalid iterator, causing undefined behavior when assertions are disabled."
+    }
+  }
+]

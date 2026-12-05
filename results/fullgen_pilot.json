@@ -1,0 +1,41 @@
+{
+  "summary": {
+    "total": 2,
+    "reached": 0,
+    "confirmed": 0,
+    "reach_rate": "0/2",
+    "confirm_rate": "0/2",
+    "model": "claude-sonnet-4-20250514",
+    "budget": 3
+  },
+  "results": [
+    {
+      "candidate_id": "PB2-002",
+      "pattern_id": "PB2",
+      "reached": false,
+      "status": "error: 'str' object has no attribute 'get'",
+      "attempts": 0,
+      "elapsed_s": 1.2,
+      "verdict": null,
+      "final_spec": null,
+      "observed_history": []
+    },
+    {
+      "candidate_id": "PB3-001",
+      "pattern_id": "PB3",
+      "reached": false,
+      "status": "error: 'str' object has no attribute 'get'",
+      "attempts": 0,
+      "elapsed_s": 0.5,
+      "verdict": null,
+      "final_spec": null,
+      "observed_history": []
+    }
+  ],
+  "events": [
+    "[candidate PB2-002] pattern=PB2 budget=3",
+    "  propose -> ScenarioSpec(cand=PB2-002, engine=duplicate_e2_node, rev=0, actors=2, setup=4, trigger=2, target=msg_handler_ric.c)",
+    "[candidate PB3-001] pattern=PB3 budget=3",
+    "  propose -> ScenarioSpec(cand=PB3-001, engine=unchecked_reference, rev=0, actors=2, setup=4, trigger=2, target=msg_handler_ric.c)"
+  ]
+}

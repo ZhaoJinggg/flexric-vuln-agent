@@ -1,0 +1,90 @@
+[
+  {
+    "candidate_id": "PB1-SIM-001",
+    "pattern_id": "PB1",
+    "entry_point": "e2ap_msg_dec_asn (decoder)",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "copy_cause",
+    "line_number": 293,
+    "description": "The copy_cause() function uses assert() to validate Cause sub-enum values from decoded messages. For example, assert(src.choice.ricRequest < 14) at line 293, assert(src.choice.ricService < 3) at line 298, assert(src.choice.transport < 2) at line 308, assert(src.choice.protocol < 7) at line 313, assert(src.choice.misc < 4) at line 318. If a crafted message carries a Cause sub-value >= the allowed range (e.g., ricRequest=14 or misc=5), the assertion fires and crashes the RIC. The assert at line 303 also hardcodes assert(src.choice.e2Node == 0), so any e2Node cause value > 0 also crashes.",
+    "missing_validation": "No semantic/range validation of Cause sub-enum values before use; only assert-based checks that crash on out-of-range values instead of graceful error handling.",
+    "feasibility_notes": "FEASIBLE — this is the global copy_cause() used by subscription response, subscription failure, control failure, error indication, and E2 setup response (rejected RAN functions) decoders. The Cause IE is part of many E2AP response/failure messages. PER encoding can carry any long value in the sub-enum CHOICE; asn1c may still constrain but values at the boundary are exploitable. Must test whether asn1c's ENUMERATED constraint fires before the FlexRIC assert."
+  },
+  {
+    "candidate_id": "PB1-SIM-002",
+    "pattern_id": "PB1",
+    "entry_point": "e2ap_msg_dec_asn (decoder)",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_subscription_response",
+    "line_number": 685,
+    "description": "In the subscription response decoder, the cause switch at line 679 handles Cause_PR_ricRequest through Cause_PR_misc with assert-based range checks (e.g., assert(src->cause.choice.ricRequest < 11) at line 685). Note this uses the OLDER range (<11) compared to copy_cause (<14), creating an inconsistency. If ricRequest is 11, 12, or 13 this path crashes while copy_cause would accept it. Additionally, default case at line 716 also asserts.",
+    "missing_validation": "Inconsistent range checks between two separate cause decoding paths; both use assert() instead of error return.",
+    "feasibility_notes": "FEASIBLE — the RIC_SUBSCRIPTION_RESPONSE decoder path processes this cause switch for RICaction_NotAdmitted items. Sending a subscription response with a not-admitted action whose cause.ricRequest value is 11-13 would crash at this older check but survive the newer copy_cause. Requires a valid subscription response with not-admitted items."
+  },
+  {
+    "candidate_id": "PB1-SIM-003",
+    "pattern_id": "PB1",
+    "entry_point": "e2ap_msg_dec_asn (decoder)",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_setup_response",
+    "line_number": 1703,
+    "description": "In the E2 Setup Response decoder's rejected-RAN-functions cause handling, line 1703 has a bug: assert(src->cause.choice.protocol < 4) is used for the Cause_PR_misc case. This should check src->cause.choice.misc, not protocol. So any misc cause value >= 4 crashes, and furthermore the range 4 (instead of 7 for protocol) is wrong if this was meant to validate protocol. This is a copy-paste error that creates a stricter-than-intended assertion.",
+    "missing_validation": "Copy-paste bug: protocol field checked when misc is the active union branch; assert-based validation instead of error return.",
+    "feasibility_notes": "FEASIBLE — the E2 Setup Response path is exercised during normal E2 node registration. If the RIC sends a setup response with rejected RAN functions (len_rej > 0) carrying a misc cause value, the wrong field is checked. However, since this is in the response path (RIC→agent), triggering from the network side requires sending a spoofed E2 setup response. Can be triggered via SCTP injection."
+  },
+  {
+    "candidate_id": "PB1-SIM-004",
+    "pattern_id": "PB1",
+    "entry_point": "e2ap_msg_dec_asn (decoder)",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "multiple decoders",
+    "line_number": 184,
+    "description": "Throughout the decoder, Criticality fields in IEs are validated with assert(src->criticality == Criticality_reject). There are 30+ such assertions across subscription request (line 385, 394, 402), E42 subscription request (line 477, 487, 529, 538, 546), subscription response (line 605, 613, 624, 634), subscription failure (line 742, 750, 758), setup response (line 1716), etc. If a crafted message carries a criticality value other than 'reject' (e.g., 'ignore' or 'notify') for these IEs, the assertion fires and crashes the RIC.",
+    "missing_validation": "No semantic validation of criticality values; assert-based checks instead of graceful reject/ignore per E2AP spec.",
+    "feasibility_notes": "FEASIBLE — this was partially validated in prior PB2 runs where PB2-SIM-002 crashed at the decoder level due to a criticality mismatch. The Criticality enum is 3-valued (reject=0, ignore=1, notify=2) in ASN.1. PER encoding allows transmitting any of the three. The decoder asserts only 'reject' is used for most IEs. Sending a valid message structure with criticality=ignore for a mandatory IE crashes the decoder. The attack surface is very broad — applies to virtually every decoded message type."
+  },
+  {
+    "candidate_id": "PB1-SIM-005",
+    "pattern_id": "PB1",
+    "entry_point": "e2ap_msg_dec_asn (decoder)",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_control_request / e2ap_dec_e42_control_request",
+    "line_number": 1075,
+    "description": "RICcontrolAckRequest field is validated with assert(ric_ctrl->value.choice.RICcontrolAckRequest < 3) at lines 1075 and 1224. The enum has values 0=noAck, 1=ack, 2=nAck. If a value >= 3 is provided, the assertion crashes. In release builds without asserts, the value would be used unchecked.",
+    "missing_validation": "Assert-only range validation of RICcontrolAckRequest enum; no graceful error handling for out-of-range values.",
+    "feasibility_notes": "FEASIBLE — requires sending a RIC Control Request with an out-of-range RICcontrolAckRequest value. PER ENUMERATED encoding might constrain this to valid values, limiting exploitability. Needs testing whether the PER decoder accepts extension markers or values beyond the defined set."
+  },
+  {
+    "candidate_id": "PB1-SIM-006",
+    "pattern_id": "PB1",
+    "entry_point": "e2ap_msg_dec_asn (decoder)",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_error_indication / e2ap_dec_reset_request / e2ap_dec_setup_response",
+    "line_number": 1445,
+    "description": "TransactionID values are validated with assert(trans_id->value.choice.TransactionID < 256) at lines 1445, 1603, 1826, 1899. The TransactionID type in ASN.1 is INTEGER(0..255). A crafted message with TransactionID >= 256 crashes the decoder.",
+    "missing_validation": "Assert-only range check for TransactionID; no graceful error return for out-of-range values.",
+    "feasibility_notes": "LOWER FEASIBILITY — the ASN.1 PER encoding of INTEGER(0..255) is constrained to exactly 8 bits (0-255), so the PER decoder itself prevents values >= 256. This assertion is unreachable via valid PER encoding. Only exploitable if raw bytes are crafted to bypass PER constraints, which asn1c typically handles before reaching FlexRIC code."
+  },
+  {
+    "candidate_id": "PB1-SIM-007",
+    "pattern_id": "PB1",
+    "entry_point": "e2ap_get_msg_type (decoder dispatch)",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_get_msg_type",
+    "line_number": 2687,
+    "description": "The main PDU-to-message-type dispatch switch has a default: assert(0!=0 && 'unhandled message') at line 2687 and assert(0!=0 && 'Invalid Path') at line 2689. If a message arrives with a ProcedureCode not in the switch (e.g., a future E2AP extension or a crafted invalid value), the decoder crashes via assertion.",
+    "missing_validation": "No graceful handling of unknown procedure codes; assert-based crash instead of returning an error or discarding the message.",
+    "feasibility_notes": "FEASIBLE — ProcedureCode is an INTEGER(0..255) in ASN.1, with many valid values not handled by FlexRIC's switch. Sending a message with an unhandled procedureCode (e.g., any value not in the 12 handled cases) crashes the decoder. The PER encoding allows any value 0-255, and asn1c passes it through since ProcedureCode has no ENUMERATED constraint."
+  },
+  {
+    "candidate_id": "PB1-SIM-008",
+    "pattern_id": "PB1",
+    "entry_point": "e2ap_msg_handle_ric (handler dispatch)",
+    "file_path": "/home/jacob/src/flexric/src/ric/msg_handler_ric.c",
+    "function_name": "e2ap_msg_handle_ric",
+    "line_number": 95,
+    "description": "The handler dispatch uses msg_type as a direct array index: assert(ric->handle_msg[msg_type] != NULL) then ric->handle_msg[msg_type](ric, msg) at lines 95-96. The check_valid_msg_type() guard at line 93 is an assert that lists only 15 of 35 enum values. In a release build with NDEBUG, all three asserts vanish, allowing any msg_type value (including uninitialised array slots or out-of-bounds indices) to be used as a function pointer, resulting in NULL dereference or arbitrary code execution.",
+    "missing_validation": "The msg_type whitelist (check_valid_msg_type) is assert-only; in release builds it's stripped, leaving unguarded array indexing by an attacker-controlled enum value.",
+    "feasibility_notes": "FEASIBLE BUT CONDITIONAL — requires NDEBUG to be set (release build). In debug builds, the assert fires and crashes with SIGABRT, which is still DoS. In release builds, calling through a NULL function pointer gives SIGSEGV, also DoS. The msg_type value comes from e2ap_get_msg_type() which itself asserts on unknown procedure codes (PB1-SIM-007), so for this to trigger, msg_type must be a valid enum value that passes e2ap_get_msg_type but isn't in check_valid_msg_type — e.g., E2_SETUP_FAILURE(13), RIC_SERVICE_UPDATE_ACKNOWLEDGE(17), etc."
+  }
+]

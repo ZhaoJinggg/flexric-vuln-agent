@@ -1,0 +1,68 @@
+[
+  {
+    "candidate_id": "PA1-SIM-001",
+    "pattern_id": "PA1",
+    "entry_point": "e2ap_handle_indication_ric",
+    "file_path": "/home/jacob/src/flexric/src/sm/mac_sm/dec/mac_dec_plain.c",
+    "function_name": "mac_dec_ind_msg_plain",
+    "line_number": 61,
+    "description": "MAC SM indication message plain decoder reads ret.len_ue_stats (uint32_t) from the first 4 bytes of the ind_msg buffer (line 61: memcpy(&ret.len_ue_stats, ind_msg, len_sizeof)). This count is used to calloc(ret.len_ue_stats, sizeof(mac_ue_stats_impl_t)) at line 64 and then loop ret.len_ue_stats times at line 69-71, copying sizeof(mac_ue_stats_impl_t) per iteration from the buffer. If a malicious E2 node sends a RIC_INDICATION with a crafted ind_msg OCTET STRING containing a large len_ue_stats value but truncated payload, the loop performs out-of-bounds reads past the buffer. The trailing assert(ptr == ind_msg + len) at line 77 fires AFTER the OOB reads.",
+    "missing_validation": "No validation that ret.len_ue_stats * sizeof(mac_ue_stats_impl_t) + sizeof(ret.len_ue_stats) + sizeof(ret.tstamp) <= len before entering the copy loop. The length is trusted from the network buffer.",
+    "feasibility_notes": "FEASIBLE but requires the attacker to be a compromised/malicious E2 node (RAN). The ind_msg is an opaque OCTET STRING inside RIC_INDICATION, so the E2AP ASN.1 decoder passes it through without schema-level validation of internal structure. The plain encoding is used by default for MAC/RLC/PDCP/GTP SMs. The OOB read occurs before the sanity assert, so at minimum it causes SIGABRT (DoS). With a carefully sized payload, heap-adjacent data may be read into the calloc'd array."
+  },
+  {
+    "candidate_id": "PA1-SIM-002",
+    "pattern_id": "PA1",
+    "entry_point": "e2ap_handle_indication_ric",
+    "file_path": "/home/jacob/src/flexric/src/sm/rlc_sm/dec/rlc_dec_plain.c",
+    "function_name": "rlc_dec_ind_msg_plain",
+    "line_number": 73,
+    "description": "RLC SM indication message plain decoder reads ret.len (uint32_t) from the buffer (line 73: memcpy(&ret.len, ind_msg, sizeof(ret.len))). This is used to calloc(ret.len, sizeof(rlc_radio_bearer_stats_t)) at line 75 and loop ret.len times at lines 80-83. Same vulnerability pattern as MAC: a crafted ind_msg with large ret.len but short payload causes OOB reads. The assert at line 91 fires after the damage.",
+    "missing_validation": "No check that ret.len * sizeof(rlc_radio_bearer_stats_t) + header_overhead <= len before the copy loop.",
+    "feasibility_notes": "FEASIBLE — same attack path as PA1-SIM-001. RLC SM uses plain encoding by default. Identical code pattern."
+  },
+  {
+    "candidate_id": "PA1-SIM-003",
+    "pattern_id": "PA1",
+    "entry_point": "e2ap_handle_indication_ric",
+    "file_path": "/home/jacob/src/flexric/src/sm/pdcp_sm/dec/pdcp_dec_plain.c",
+    "function_name": "pdcp_dec_ind_msg_plain",
+    "line_number": 60,
+    "description": "PDCP SM indication message plain decoder reads ret.len (uint32_t) from the buffer (line 60: memcpy(&ret.len, ind_msg, sizeof(ret.len))). Used to calloc(ret.len, sizeof(pdcp_radio_bearer_stats_t)) at line 64 and loop ret.len times at lines 68-71. Same vulnerability pattern. OOB read before trailing assert at line 79.",
+    "missing_validation": "No check that ret.len * sizeof(pdcp_radio_bearer_stats_t) + header_overhead <= len.",
+    "feasibility_notes": "FEASIBLE — same pattern as MAC/RLC. PDCP SM uses plain encoding."
+  },
+  {
+    "candidate_id": "PA1-SIM-004",
+    "pattern_id": "PA1",
+    "entry_point": "e2ap_handle_indication_ric",
+    "file_path": "/home/jacob/src/flexric/src/sm/gtp_sm/dec/gtp_dec_plain.c",
+    "function_name": "gtp_dec_ind_msg_plain",
+    "line_number": 73,
+    "description": "GTP SM indication message plain decoder reads ret.len from the buffer (line 73: memcpy(&ret.len, ind_msg, sizeof(ret.len))). Used to calloc(ret.len, sizeof(gtp_ngu_t_stats_t)) at line 75 and loop ret.len times at line 81. Same OOB read vulnerability pattern.",
+    "missing_validation": "No check that ret.len * sizeof(gtp_ngu_t_stats_t) + header_overhead <= len.",
+    "feasibility_notes": "FEASIBLE — same pattern. GTP SM uses plain encoding."
+  },
+  {
+    "candidate_id": "PA1-SIM-005",
+    "pattern_id": "PA1",
+    "entry_point": "e2ap_handle_indication_ric",
+    "file_path": "/home/jacob/src/flexric/src/sm/slice_sm/dec/slice_dec_plain.c",
+    "function_name": "fill_edf",
+    "line_number": 196,
+    "description": "Slice SM EDF slice decoder reads edf->len_over from the buffer (line 196: memcpy(&edf->len_over, it, sizeof(edf->len_over))). Used to calloc(edf->len_over, sizeof(uint32_t)) at line 201 and loop at lines 205-208. If the buffer is shorter than declared, OOB reads occur.",
+    "missing_validation": "No check that edf->len_over * sizeof(uint32_t) fits within the remaining buffer. The function returns a size that the caller accumulates but does not bounds-check mid-fill.",
+    "feasibility_notes": "FEASIBLE but indirect: requires the slice type to be EDF and the data to reach this code path. Same attacker model (malicious E2 node)."
+  },
+  {
+    "candidate_id": "PA1-SIM-006",
+    "pattern_id": "PA1",
+    "entry_point": "e2ap_handle_indication_ric",
+    "file_path": "/home/jacob/src/flexric/src/sm/slice_sm/dec/slice_dec_plain.c",
+    "function_name": "fill_ul_dl_slice_conf",
+    "line_number": 299,
+    "description": "Slice SM decoder reads conf->len_slices from the buffer (line 299: memcpy(&conf->len_slices, it, sizeof(conf->len_slices))). Used to calloc(conf->len_slices, sizeof(fr_slice_t)) at line 304 and loop at line 308. Same OOB read pattern when the declared count exceeds the actual payload.",
+    "missing_validation": "No check that conf->len_slices * sizeof(fr_slice_t) fits within the remaining buffer size.",
+    "feasibility_notes": "FEASIBLE — same attack path via crafted RIC_INDICATION ind_msg with slice SM payload."
+  }
+]

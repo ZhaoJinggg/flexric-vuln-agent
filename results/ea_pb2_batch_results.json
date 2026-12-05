@@ -1,0 +1,135 @@
+[
+  {
+    "candidate_id": "PB2-SIM-002",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "e2ap_msg_dec_asn.c:759",
+    "crash_func": "e2ap_dec_subscription_failure",
+    "assertion": "cause->criticality == Criticality_reject",
+    "predicted_site": "msg_handler_ric.c:142",
+    "predicted_funcs": ["e2ap_handle_subscription_failure_ric"],
+    "site_matched": false,
+    "func_matched": false,
+    "attributed": false,
+    "layer": 1,
+    "evidence_lines": [
+      "nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:759: e2ap_dec_subscription_failure: Assertion `cause->criticality == Criticality_reject' failed."
+    ],
+    "poc_compiled": true
+  },
+  {
+    "candidate_id": "PB2-SIM-003",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "e2ap_msg_dec_asn.c:848",
+    "crash_func": "e2ap_dec_subscription_delete_failure",
+    "assertion": "0!=0 && \"Untested code\"",
+    "predicted_site": "msg_handler_ric.c:173",
+    "predicted_funcs": ["e2ap_handle_subscription_delete_failure_ric"],
+    "site_matched": false,
+    "func_matched": false,
+    "attributed": false,
+    "layer": 1,
+    "evidence_lines": [
+      "nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:848: e2ap_dec_subscription_delete_failure: Assertion `0!=0 && \"Untested code\"' failed."
+    ],
+    "poc_compiled": true
+  },
+  {
+    "candidate_id": "PB2-SIM-005",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "e2ap_msg_dec_asn.c:1371",
+    "crash_func": "e2ap_dec_error_indication",
+    "assertion": "0!=0 && \"Untested code\"",
+    "predicted_site": "msg_handler_ric.c:292",
+    "predicted_funcs": ["e2ap_handle_error_indication_ric"],
+    "site_matched": false,
+    "func_matched": false,
+    "attributed": false,
+    "layer": 1,
+    "evidence_lines": [
+      "nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:1371: e2ap_dec_error_indication: Assertion `0!=0 && \"Untested code\"' failed."
+    ],
+    "poc_compiled": true
+  },
+  {
+    "candidate_id": "PB2-SIM-006",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "e2ap_msg_dec_asn.c:1881",
+    "crash_func": "e2ap_dec_reset_request",
+    "assertion": "0!=0 && \"Untested code\"",
+    "predicted_site": "msg_handler_ric.c:348",
+    "predicted_funcs": ["e2ap_handle_reset_request_ric"],
+    "site_matched": false,
+    "func_matched": false,
+    "attributed": false,
+    "layer": 1,
+    "evidence_lines": [
+      "nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:1881: e2ap_dec_reset_request: Assertion `0!=0 && \"Untested code\"' failed."
+    ],
+    "poc_compiled": true
+  },
+  {
+    "candidate_id": "PB2-SIM-007",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "e2ap_msg_dec_asn.c:1917",
+    "crash_func": "e2ap_dec_reset_response",
+    "assertion": "0!=0 && \"Untested code\"",
+    "predicted_site": "msg_handler_ric.c:360",
+    "predicted_funcs": ["e2ap_handle_reset_response_ric"],
+    "site_matched": false,
+    "func_matched": false,
+    "attributed": false,
+    "layer": 1,
+    "evidence_lines": [
+      "nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:1917: e2ap_dec_reset_response: Assertion `0!=0 && \"Untested code\"' failed."
+    ],
+    "poc_compiled": true
+  },
+  {
+    "candidate_id": "PB2-SIM-010",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "e2ap_msg_dec_asn.c:2272",
+    "crash_func": "e2ap_dec_connection_update_ack",
+    "assertion": "0!=0 && \"Not implemented\"",
+    "predicted_site": "msg_handler_ric.c:396",
+    "predicted_funcs": ["e2ap_handle_connection_update_ack_ric"],
+    "site_matched": false,
+    "func_matched": false,
+    "attributed": false,
+    "layer": 1,
+    "evidence_lines": [
+      "nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:2272: e2ap_dec_connection_update_ack: Assertion `0!=0 && \"Not implemented\"' failed."
+    ],
+    "poc_compiled": true
+  },
+  {
+    "candidate_id": "PB2-SIM-011",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "e2ap_msg_dec_asn.c:2282",
+    "crash_func": "e2ap_dec_connection_update_failure",
+    "assertion": "0!=0 && \"Not implemented\"",
+    "predicted_site": "msg_handler_ric.c:408",
+    "predicted_funcs": ["e2ap_handle_connection_update_failure_ric"],
+    "site_matched": false,
+    "func_matched": false,
+    "attributed": false,
+    "layer": 1,
+    "evidence_lines": [
+      "nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:2282: e2ap_dec_connection_update_failure: Assertion `0!=0 && \"Not implemented\"' failed."
+    ],
+    "poc_compiled": true
+  }
+]

@@ -1,0 +1,66 @@
+[
+  {
+    "candidate_id": "PA2-SIM-001",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Subscription response decoder accesses protocolIEs.list.array[0..2] with NO count check. protocolIEs is SIZE(0..maxProtocolIEs) in ASN.1 — PER accepts 0 IEs. SCTP injection of empty-IEs subscription response → SIGSEGV."
+  },
+  {
+    "candidate_id": "PA2-SIM-002",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "RIC Indication decoder accesses array[0..2] without count check. Only array[3+] uses count-guarded while loop. Requires malicious E2 node. SCTP injection of indication with 0 IEs → SIGSEGV."
+  },
+  {
+    "candidate_id": "PA2-SIM-003",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "E42 Setup with empty RAN functions list: decoder guards calloc with if(len_rf>0) but handler asserts rf!=NULL and len_rf>0 → SIGABRT. SIZE(1..max) lower bound MAY be enforced by PER — test needed."
+  },
+  {
+    "candidate_id": "PA2-SIM-004",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "E2 Setup decoder asserts count>0 (passes with 1) but accesses array[1] unconditionally. 1-IE setup request → OOB access. E2SetupRequest comes from E2 node over SCTP."
+  },
+  {
+    "candidate_id": "PA2-SIM-005",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "E42 Sub Delete decoder accesses array[0..2] without count check. E42 interface access required."
+  },
+  {
+    "candidate_id": "PA2-SIM-006",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "E42 Control decoder accesses array[0..3] without count check. 4 sequential unchecked accesses. E42 interface access required."
+  },
+  {
+    "candidate_id": "PA2-SIM-007",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Handler asserts len_admitted == 1. Crashes on 0 admitted (may be PER-blocked by SIZE(1..max)) AND on >1 admitted (valid multi-action subscription). The >1 case is more feasible."
+  },
+  {
+    "candidate_id": "PA2-SIM-008",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "E42 sub request with empty event trigger (OCTET STRING size 0). PER accepts 0-length OCTET STRING. Crash path: decoder accepts → handler forwards → encoder asserts buf!=NULL → SIGABRT. Indirect crash."
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "candidate_id": "PD2-SIM-001",
+    "pattern_id": "PD2",
+    "entry_point": "e2ap_handle_e42_ric_subscription_delete_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_e42_ric_subscription_delete_request_iapp",
+    "line_number": 307,
+    "description": "E42 subscription delete request handler does not verify that the requesting xApp owns the target subscription. The handler constructs xapp_ric_id_t from caller-supplied xapp_id and ric_id, then calls find_ric_req_map_ric_id. The lookup uses eq_xapp_ric_gen_id (xapp_ric_id.c:29) which has a bug: it compares m0->xapp_id against ITSELF (m0->xapp_id) instead of m1->xapp_id, so the xapp_id is never actually checked. Additionally, unlike the subscription request handler (line 342) and control request handler (line 381), this handler has NO valid_xapp_id() call. An attacker xApp can supply another xApp's ric_id to delete that xApp's subscription.",
+    "missing_validation": "No ownership check: (1) no valid_xapp_id() call in the delete handler, and (2) the map lookup comparator eq_xapp_ric_gen_id has a copy-paste bug (xapp_ric_id.c:29: compares m0->xapp_id == m0->xapp_id instead of m0->xapp_id == m1->xapp_id), making xapp_id matching a no-op.",
+    "resource_type": "subscription",
+    "feasibility_notes": "High feasibility. The E42 subscription delete request is a standard xApp operation. An attacker xApp can connect via E42, observe or guess another xApp's ric_req_id, then issue E42_RIC_SUBSCRIPTION_DELETE_REQUEST with that ric_id. The fwd_ric_subscription_request_delete_gen call at line 325 forwards the delete to the E2 node, destroying the victim's subscription. The buggy comparator at xapp_ric_id.c:29 is independently exploitable."
+  },
+  {
+    "candidate_id": "PD2-SIM-002",
+    "pattern_id": "PD2",
+    "entry_point": "find_ric_req_map_ric_id",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/xapp_ric_id.c",
+    "function_name": "eq_xapp_ric_gen_id",
+    "line_number": 29,
+    "description": "Copy-paste bug in the xApp RIC ID equality comparator: eq_xapp_ric_gen_id compares m0->xapp_id against m0->xapp_id (self-comparison) instead of m0->xapp_id against m1->xapp_id. This means every lookup via find_ric_req_map_ric_id effectively ignores the xapp_id field, matching entries by ric_gen_id alone. Any caller providing a valid ric_id will match any xApp's entry in the bimap, enabling cross-principal subscription/control resolution.",
+    "missing_validation": "The equality check eq_xapp_id(m0->xapp_id, m0->xapp_id) always returns true (self-comparison). Should be eq_xapp_id(m0->xapp_id, m1->xapp_id).",
+    "resource_type": "bimap lookup (subscriptions + control entries)",
+    "feasibility_notes": "High feasibility — the bug is in the comparator itself. Every call to find_ric_req_map_ric_id is affected. This includes the delete handler (PD2-SIM-001), and potentially the control ack forwarding. The fix is trivial: change m0->xapp_id to m1->xapp_id on line 29."
+  },
+  {
+    "candidate_id": "PD2-SIM-003",
+    "pattern_id": "PD2",
+    "entry_point": "e2ap_handle_e42_ric_control_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "e2ap_handle_e42_ric_control_request_iapp",
+    "line_number": 373,
+    "description": "E42 control request handler validates xapp_id range (valid_xapp_id at line 381) and E2 node existence (valid_global_e2_node at line 382), but does NOT check that the requesting xApp has a subscription to the target E2 node's RAN function. Any registered xApp can issue a control request to any E2 node, potentially interfering with another xApp's control loop. The handler creates a new map_ric_id entry and forwards the control request to the E2 node without verifying the requesting xApp's authorization for that target.",
+    "missing_validation": "No check that the requesting xApp has an active subscription or authorization to issue control requests to the specified E2 node and RAN function. valid_xapp_id only checks xapp_id <= counter (range check), not ownership of the target resource.",
+    "resource_type": "E2 node control",
+    "feasibility_notes": "Medium feasibility. The xApp must be registered (valid_xapp_id passes), and the E2 node must exist (valid_global_e2_node passes). The missing check is whether the xApp has subscription-level authorization for that E2 node. Impact is cross-principal control interference."
+  }
+]

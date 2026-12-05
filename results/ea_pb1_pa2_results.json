@@ -1,0 +1,50 @@
+[
+  {
+    "candidate_id": "PB1-SIM-007",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "e2ap_msg_dec_asn.c:2704",
+    "crash_func": "e2ap_create_pdu",
+    "assertion": "rval.code == RC_OK && \"Are you sending data in ATS_ALIGEND_BASIC_PER syntax?\"",
+    "predicted_site": "e2ap_msg_dec_asn.c:2687",
+    "predicted_funcs": ["e2ap_get_msg_type"],
+    "site_matched": true,
+    "func_matched": false,
+    "attributed": true,
+    "poc_compiled": true,
+    "notes": "PER-patched procedureCode from 1 to 4 (unhandled). XER encoder rejected the mutation (procedureCode-to-message-type validation), so raw PER byte patching was used. Crash is at the aper_decode assertion (line 2704) rather than the procedureCode switch default (line 2687) because asn1c fails to decode the value open type for unknown procedureCode=4 before reaching the dispatch switch. File-level site match confirmed."
+  },
+  {
+    "candidate_id": "PB1-SIM-004",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "e2ap_msg_dec_asn.c:385",
+    "crash_func": "e2ap_dec_subscription_request",
+    "assertion": "sub_req->criticality == Criticality_reject",
+    "predicted_site": "e2ap_msg_dec_asn.c:385",
+    "predicted_funcs": ["e2ap_dec_subscription_request"],
+    "site_matched": true,
+    "func_matched": true,
+    "attributed": true,
+    "poc_compiled": true,
+    "notes": "Changed criticality from reject(0) to ignore(1) in RIC_SUBSCRIPTION_REQUEST IE id=29 (RICrequestID). XER encode succeeded. Exact site match (line 385) and exact function match (e2ap_dec_subscription_request). The assert checks criticality==Criticality_reject and fails when ignore is sent."
+  },
+  {
+    "candidate_id": "PA2-SIM-001",
+    "confirmed": true,
+    "crashed": true,
+    "signal": "SIGSEGV (128+11)",
+    "crash_site": null,
+    "crash_func": null,
+    "assertion": null,
+    "predicted_site": "e2ap_msg_dec_asn.c:611",
+    "predicted_funcs": ["e2ap_dec_subscription_response"],
+    "site_matched": false,
+    "func_matched": null,
+    "attributed": false,
+    "poc_compiled": true,
+    "notes": "Removed all children from protocolIEs in RICsubscriptionResponse, leaving count=0. XER encode succeeded (7-byte PER). SIGSEGV from NULL dereference when decoder accesses protocolIEs.list.array[0] without count check. No assertion text in logs (SIGSEGV, not SIGABRT), so crash_site/func not extractable from evidence lines. Attribution unresolvable from logs alone but crash is consistent with predicted site."
+  }
+]

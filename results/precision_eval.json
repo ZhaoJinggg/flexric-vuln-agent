@@ -1,0 +1,282 @@
+[
+  {
+    "candidate_id": "e59fca0d",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "e2ap_msg_dec_asn.c:2704",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: rval.code == RC_OK && \"Are you sending data in ATS_ALIGEND_BASIC_PER syntax?\"; Location: e2ap_msg_dec_asn.c:2704 | nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:2704: e2ap_create_pdu: Assertion `rval.code == RC_OK && \"Are you sending data in ATS_ALIGEND_BASIC_PER syntax?\"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "b03ba9a5",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "reg_e2_nodes.c:143",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: len_cca > 0; Location: reg_e2_nodes.c:143 | nearRT-RIC: /home/jacob/src/flexric/src/lib/msg_hand/reg_e2_nodes.c:143: add_reg_e2_node: Assertion `len_cca > 0' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MIV-001",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MIV-002",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MIV-003",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MIV-004",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MIV-005",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "reg_e2_nodes.c:143",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: len_cca > 0; Location: reg_e2_nodes.c:143 | nearRT-RIC: /home/jacob/src/flexric/src/lib/msg_hand/reg_e2_nodes.c:143: add_reg_e2_node: Assertion `len_cca > 0' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MIV-006",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MIV-007",
+    "confirmed": false,
+    "verdict_type": "not_confirmed",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 0,
+    "evidence": "no PoC seed for pattern='missing_identity_validation'",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MIV-008",
+    "confirmed": false,
+    "verdict_type": "not_confirmed",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 0,
+    "evidence": "no PoC seed for pattern='missing_identity_validation'",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MOC-001",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MOC-002",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MOC-003",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MOC-004",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "MOC-005",
+    "confirmed": true,
+    "verdict_type": "crash",
+    "exact_path": false,
+    "crash_site": "map_ric_id.c:227",
+    "attempts": 1,
+    "evidence": "CRASH DETECTED; Signal: SIGABRT (128+6); Assertion: it != end && \"Not found xApp RIC ID \"; Location: map_ric_id.c:227 | nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/map_ric_id.c:227: find_ric_req_map_ric_id: Assertion `it != end && \"Not found xApp RIC ID \"' failed.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "UA-001",
+    "confirmed": true,
+    "verdict_type": "dos",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[dos] iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).",
+    "refinements": []
+  },
+  {
+    "candidate_id": "UA-002",
+    "confirmed": true,
+    "verdict_type": "dos",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[dos] iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).",
+    "refinements": []
+  },
+  {
+    "candidate_id": "UA-003",
+    "confirmed": true,
+    "verdict_type": "dos",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[dos] iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).",
+    "refinements": []
+  },
+  {
+    "candidate_id": "UA-004",
+    "confirmed": true,
+    "verdict_type": "dos",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[dos] iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).",
+    "refinements": []
+  },
+  {
+    "candidate_id": "UA-005",
+    "confirmed": true,
+    "verdict_type": "dos",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[dos] iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).",
+    "refinements": []
+  },
+  {
+    "candidate_id": "UA-006",
+    "confirmed": true,
+    "verdict_type": "dos",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[dos] iApp accepted 10/10 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).",
+    "refinements": []
+  },
+  {
+    "candidate_id": "RS-001",
+    "confirmed": true,
+    "verdict_type": "state_change",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[residual_state] E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "RS-002",
+    "confirmed": true,
+    "verdict_type": "state_change",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[residual_state] E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "RS-003",
+    "confirmed": true,
+    "verdict_type": "state_change",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[residual_state] E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "RS-004",
+    "confirmed": true,
+    "verdict_type": "state_change",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[residual_state] E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "RS-005",
+    "confirmed": true,
+    "verdict_type": "state_change",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[residual_state] E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "RS-006",
+    "confirmed": true,
+    "verdict_type": "state_change",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[residual_state] E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive.",
+    "refinements": []
+  },
+  {
+    "candidate_id": "RS-007",
+    "confirmed": true,
+    "verdict_type": "state_change",
+    "exact_path": false,
+    "crash_site": "",
+    "attempts": 1,
+    "evidence": "[residual_state] E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive.",
+    "refinements": []
+  }
+]

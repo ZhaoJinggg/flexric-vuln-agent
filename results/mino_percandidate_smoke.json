@@ -1,0 +1,19 @@
+{
+ "cve": "authorization (per-candidate)",
+ "compile_ok": true,
+ "attacker_ran": true,
+ "control_indications": 528,
+ "test_indications": 24,
+ "window_s": 30,
+ "ric_alive": true,
+ "victim_xapp_aborted": true,
+ "verdict": {
+  "confirmed": true,
+  "victim_rate_control": 17.6,
+  "victim_rate_attack": 0.8,
+  "drop_ratio": 0.955,
+  "reasoning": "victim stream collapsed under the attacker's operation (17.60 -> 0.80 ind/s, 95% lost) while the control stayed steady and the RIC remained alive -> cross-principal interference confirmed"
+ },
+ "note": "Per-candidate differential non-interference: the attacker is the candidate's OWN generated cross-principal PoC (not the fixed 37233 second-xApp). Confirmed by the victim's observed indication-rate collapse with the RIC alive.",
+ "_raw": "CONTROL_IND=528\nATTACK_START\nATTACK_RC=0\nRIC_ALIVE=1\nTEST_IND=24\nVICTIM_ABORT=1\nWINDOW=30\n"
+}

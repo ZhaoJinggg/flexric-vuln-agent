@@ -1,0 +1,26 @@
+[
+  {
+    "candidate_id": "PD2-SIM-001",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Delete handler at msg_handler_iapp.c:307 has NO valid_xapp_id() call (confirmed: lines 342/381 show it in subscribe/control but not delete). Plus comparator bug (PD2-SIM-002) makes xapp_id check a no-op in map lookup. Cross-principal subscription deletion."
+  },
+  {
+    "candidate_id": "PD2-SIM-002",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Copy-paste bug CONFIRMED at xapp_ric_id.c:29: eq_xapp_id(m0->xapp_id, m0->xapp_id) — self-comparison, always true. Every call to find_ric_req_map_ric_id ignores xapp_id, matching by ric_gen_id alone. Enables cross-principal resolution."
+  },
+  {
+    "candidate_id": "PD2-SIM-003",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Control request handler checks valid_xapp_id (range) and valid_global_e2_node (existence) but NOT subscription ownership. Any registered xApp can issue control to any E2 node. Impact is cross-principal control interference."
+  }
+]

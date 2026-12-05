@@ -1,0 +1,50 @@
+[
+  {
+    "candidate_id": "PA1-SIM-001",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "MAC SM plain decoder reads ret.len_ue_stats from ind_msg buffer (line 61), calloc+loop without bounds check. ind_msg is opaque OCTET STRING inside RIC_INDICATION — ASN.1 passes it through. Requires malicious E2 node."
+  },
+  {
+    "candidate_id": "PA1-SIM-002",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "RLC SM plain decoder reads ret.len from buffer (line 73), same OOB pattern. Identical attack path as PA1-SIM-001."
+  },
+  {
+    "candidate_id": "PA1-SIM-003",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "PDCP SM plain decoder reads ret.len (line 60), same OOB pattern. Identical attack path."
+  },
+  {
+    "candidate_id": "PA1-SIM-004",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "GTP SM plain decoder reads ret.len (line 73), same OOB pattern. Identical attack path."
+  },
+  {
+    "candidate_id": "PA1-SIM-005",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Slice SM EDF decoder reads edf->len_over (line 196). Same mechanism but requires the slice type to be EDF, adding a code path constraint. Still reachable from malicious E2 node."
+  },
+  {
+    "candidate_id": "PA1-SIM-006",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Slice SM decoder reads conf->len_slices (line 299). Requires slice-type indication path. Same mechanism but deeper call chain."
+  }
+]

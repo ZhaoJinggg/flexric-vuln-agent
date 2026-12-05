@@ -1,0 +1,33 @@
+{
+  "n_candidates": 3,
+  "evidence_type_counts": {
+    "real_crash": 2,
+    "state_confirmed_by_oracle": 0,
+    "dos_confirmed_by_measurement": 0,
+    "unconfirmed": 1
+  },
+  "real_crash_ids": [
+    "MIV-001",
+    "MIV-002"
+  ],
+  "distinct_crash_sites": [
+    "map_ric_id.c:227"
+  ],
+  "exact_path_mapped": {
+    "count": 0,
+    "ids": [],
+    "site_unmapped_ids": [
+      "MIV-001",
+      "MIV-002"
+    ]
+  },
+  "state_confirmed_ids": [],
+  "dos_confirmed_ids": [],
+  "unconfirmed_ids": [
+    "MIV-003"
+  ],
+  "poc_provenance_counts": {
+    "llm_generated": 3
+  },
+  "note": "real_crash = RIC aborted (Layer 1 CrashDetector). state_confirmed = non-crash effect confirmed by log oracle (Layer 2 LogJudge) or protocol-response measurement (Layer 3 MeasurementOracle). dos_confirmed = unbounded resource acceptance confirmed by measurement (Layer 3). No PoC self-assessment is evidence."
+}

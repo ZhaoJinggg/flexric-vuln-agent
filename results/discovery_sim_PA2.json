@@ -1,0 +1,90 @@
+[
+  {
+    "candidate_id": "PA2-SIM-001",
+    "pattern_id": "PA2",
+    "entry_point": "e2ap_handle_subscription_response_ric",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_subscription_response",
+    "line_number": 611,
+    "description": "Subscription response decoder accesses protocolIEs.list.array[0], array[1], array[2] at lines 611, 622, 631 with NO count check. If a crafted RIC_SUBSCRIPTION_RESPONSE arrives with 0 or fewer than 3 protocolIEs, the array access is out-of-bounds. The SEQUENCE OF protocolIEs has SIZE(0..maxProtocolIEs), so the PER decoder accepts 0 IEs. This is the strongest PA2 candidate — no assertion guard at all.",
+    "missing_validation": "No check that protocolIEs.list.count >= 3 before accessing array[0..2]. Unlike other decoders (subscription request asserts count==3), this one has zero count validation.",
+    "feasibility_notes": "HIGH FEASIBILITY — protocolIEs is SIZE(0..maxProtocolIEs) in ASN.1, so PER accepts empty list. XER encode an empty <protocolIEs></protocolIEs> in RICsubscriptionResponse, PER-encode, SCTP-inject. The decoder immediately dereferences NULL or garbage pointer → SIGSEGV."
+  },
+  {
+    "candidate_id": "PA2-SIM-002",
+    "pattern_id": "PA2",
+    "entry_point": "e2ap_handle_indication_ric",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_indication",
+    "line_number": 913,
+    "description": "RIC Indication decoder accesses protocolIEs.list.array[0], array[1], array[2] at lines 913, 924, 932 with NO count check before accessing the first 3 IEs. Crafted RIC_INDICATION with 0 or fewer than 3 IEs → OOB access. Additional array[3] access at line 940 (ricIndicationType) also unchecked.",
+    "missing_validation": "No check that protocolIEs.list.count >= 4 before accessing array[0..3]. No count assertion at all.",
+    "feasibility_notes": "HIGH FEASIBILITY — same mechanism as PA2-SIM-001. RIC_INDICATION arrives from E2 node over SCTP. A malicious or compromised E2 node sends indication with empty protocolIEs."
+  },
+  {
+    "candidate_id": "PA2-SIM-003",
+    "pattern_id": "PA2",
+    "entry_point": "e2ap_handle_e42_setup_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c",
+    "function_name": "generate_setup_response",
+    "line_number": -1,
+    "description": "E42 Setup Request decoder at e2ap_msg_dec_asn.c:2336 has assert(count > 0) then decodes the RAN functions list from array[0]. If len_rf == 0 (empty RAN functions list inside the IE), the decoder sets ran_func_item = NULL (calloc skipped by if-guard). Then generate_setup_response() asserts rf != NULL and len_rf > 0 — both fire → SIGABRT. The IE is present but its contained list is empty.",
+    "missing_validation": "No graceful handling of an E42 setup request whose RAN function list IE contains 0 functions. The decoder's if(len_rf > 0) guard correctly skips allocation but the handler unconditionally asserts non-NULL.",
+    "feasibility_notes": "HIGH FEASIBILITY — SEQUENCE OF RANfunction-Item has SIZE(1..maxofRANfunctionID) in the ASN.1 spec, but asn1c may not enforce the lower bound. If PER accepts 0 items, this crashes. Even if PER rejects 0, XER→PER path may bypass. Test with empty RANfunctions-List in E42setupRequest XER."
+  },
+  {
+    "candidate_id": "PA2-SIM-004",
+    "pattern_id": "PA2",
+    "entry_point": "e2ap_handle_setup_request_ric",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_setup_request",
+    "line_number": 1448,
+    "description": "E2 Setup Request decoder asserts count > 0 && count < 5 at line ~1434, then accesses array[0] and array[1] directly. The assert allows count == 1, but array[1] is accessed unconditionally. If a crafted E2SetupRequest has exactly 1 IE, array[1] is out-of-bounds → SIGSEGV or garbage dereference.",
+    "missing_validation": "Assert checks count > 0 but code accesses array[1] without checking count >= 2. The 1-IE case passes the assertion but crashes at array[1] access.",
+    "feasibility_notes": "HIGH FEASIBILITY — E2SetupRequest with only 1 protocolIE (just the TransactionID or GlobalE2node-ID, omitting the second mandatory IE). PER encoding with 1 IE should be accepted since SIZE allows it."
+  },
+  {
+    "candidate_id": "PA2-SIM-005",
+    "pattern_id": "PA2",
+    "entry_point": "e2ap_handle_e42_ric_subscription_delete_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_e42_subscription_delete_request",
+    "line_number": 2541,
+    "description": "E42 Subscription Delete Request decoder accesses protocolIEs.list.array[0], array[1], array[2] at lines ~2541-2555 with NO count check. If the message has fewer than 3 IEs, out-of-bounds access occurs.",
+    "missing_validation": "No check on protocolIEs.list.count before accessing array[0..2].",
+    "feasibility_notes": "FEASIBLE — requires E42 interface access (xApp→iApp path). Same empty-protocolIEs XER technique."
+  },
+  {
+    "candidate_id": "PA2-SIM-006",
+    "pattern_id": "PA2",
+    "entry_point": "e2ap_handle_e42_ric_control_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_e42_control_request",
+    "line_number": 1107,
+    "description": "E42 Control Request decoder accesses protocolIEs.list.array[0] through array[3] without any count check. If the message has fewer than 4 IEs, the accesses are out-of-bounds. This is 4 sequential unchecked accesses.",
+    "missing_validation": "No check on protocolIEs.list.count >= 4 before accessing array[0..3].",
+    "feasibility_notes": "FEASIBLE — E42 interface path. Same technique. 4 missing IEs gives wider crash surface."
+  },
+  {
+    "candidate_id": "PA2-SIM-007",
+    "pattern_id": "PA2",
+    "entry_point": "e2ap_handle_subscription_response_ric",
+    "file_path": "/home/jacob/src/flexric/src/ric/msg_handler_ric.c",
+    "function_name": "e2ap_handle_subscription_response_ric",
+    "line_number": 118,
+    "description": "Subscription response handler asserts resp->len_admitted == 1 and accesses resp->admitted[0] at line ~118. If a valid subscription response arrives with 0 admitted actions (empty RICaction-Admitted-List), the decoder sets len_admitted = 0 and admitted = calloc(0,...) = NULL. The handler asserts len_admitted == 1 → SIGABRT. Even without the assert, admitted[0] would be NULL deref.",
+    "missing_validation": "Handler assumes exactly 1 admitted action. No graceful handling of 0-length admitted list from a compliant but minimal subscription response.",
+    "feasibility_notes": "MEDIUM FEASIBILITY — the RICaction-Admitted-List has SIZE(1..maxofRICactionID) in ASN.1. If PER enforces the lower bound of 1, the 0-item case is rejected at PER level. But the assert(len == 1) also crashes on len >= 2 (a valid multi-action subscription). The multi-action case (len > 1) is more likely to be PER-valid."
+  },
+  {
+    "candidate_id": "PA2-SIM-008",
+    "pattern_id": "PA2",
+    "entry_point": "e2ap_handle_e42_ric_subscription_request_iapp",
+    "file_path": "/home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c",
+    "function_name": "e2ap_dec_e42_subscription_request",
+    "line_number": 551,
+    "description": "E42 subscription request decoder reads event trigger size at line 551: size = sub_det->ricEventTriggerDefinition.size. If size == 0, calloc(1, 0) returns NULL or zero-size allocation at line 553, then memcpy from a potentially NULL .buf with size 0 at line 554. While memcpy with size 0 is technically defined behavior, the NULL buf pointer makes it UB. Downstream code (fwd_ric_subscription_request) re-encodes the event trigger, where the encoder asserts event_trigger.buf != NULL && event_trigger.len > 0.",
+    "missing_validation": "No check that ricEventTriggerDefinition.size > 0 before allocation and copy. Downstream encoder also asserts non-empty.",
+    "feasibility_notes": "MEDIUM FEASIBILITY — the RICeventTriggerDefinition is an OCTET STRING with no size constraint in the ASN.1 spec. PER should accept a 0-length OCTET STRING. The crash path is: decoder accepts 0-size trigger → handler forwards to E2 node → encoder asserts buf != NULL → SIGABRT."
+  }
+]

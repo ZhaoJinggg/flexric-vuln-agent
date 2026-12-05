@@ -1,0 +1,42 @@
+[
+  {
+    "candidate_id": "PD1-SIM-001",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "xapp_id = monotonic counter starting at 7, returned in E42 Setup Response. No credential exchange. Any connecting xApp knows all previously-assigned IDs."
+  },
+  {
+    "candidate_id": "PD1-SIM-002",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "E42 subscription handler takes xapp_id from decoded message, validates only via valid_xapp_id() range check. No SCTP connection binding comparison. Independently exploitable identity forgery."
+  },
+  {
+    "candidate_id": "PD1-SIM-003",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "E42 delete handler has NO valid_xapp_id() call at all. Blindly uses xapp_id from message. Most severe PD1 candidate — zero validation. Confirmed at msg_handler_iapp.c:316."
+  },
+  {
+    "candidate_id": "PD1-SIM-004",
+    "rating": "HIGH",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "E42 control handler validates xapp_id range only (valid_xapp_id at line 381). No SCTP connection check. Same pattern as PD1-SIM-002."
+  },
+  {
+    "candidate_id": "PD1-SIM-005",
+    "rating": "MEDIUM",
+    "code_verified": true,
+    "entry_reachable": true,
+    "asn1_blocked": false,
+    "notes": "Secondary consequence: subscription response routing trusts map_ric_id entries populated by PD1-SIM-002/003/004. Not independently exploitable — downstream of primary identity forgery."
+  }
+]
