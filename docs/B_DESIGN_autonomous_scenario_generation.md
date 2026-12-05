@@ -168,6 +168,33 @@ Each stage is independently demoable and measured against §8.
 
 The generator feeds the dispatcher an explicit spec instead of `get_poc_for_candidate`'s generic starter — the same seam Task A needed.
 
+### Realized (2026-12-06)
+
+All of §10 is now built in `agent_pipeline/generation/`:
+`scenario_spec.py` (bounded `ScenarioSpec` + `from_dict`), `scenario_runner.py`
+(`LiveScenarioRunner`: spec → C via builders or in-spec `c_full_source`, fresh RIC,
+`ObservedSignal`), `refine_loop.py` (`RefineLoop` + `CompositeReachPredicate` + the
+`SignalJudge` seam), and `run_autonomous.py` (driver). Confirmation is reused unchanged
+(`confirmation/dispatcher.py::judge_signal`).
+
+Two generators satisfy the §6 "generation = model" seam, selected by `run_autonomous.py
+--generator`:
+
+- **`LLMScenarioGenerator`** (`--generator llm`, Anthropic API) — B's literal §6 generator;
+  the path external reproducers use.
+- **`FileScenarioGenerator`** (`--generator file`, **no API**) — the Claude Code /
+  subscription path. A subagent authors the `ScenarioSpec` as JSON under
+  `generation/specs/`; the generator replays it into the *same* loop with no model call.
+  This keeps the subscription run B-conformant (bounded ScenarioSpec, model generates /
+  orchestrator confirms) without pay-per-token credit — the project's standing constraint.
+
+Both drive the identical runner → predicate → dispatcher path, so both are B-conformant;
+only the proposer differs. This is the seam that replaces the ad-hoc `/tmp/poc.c` + direct
+`confirm.py` EA calls (the §2 "bounded action space" requirement) with a logged,
+re-runnable spec. Candidate source `--candidates sim` targets the current clean-room
+`discovery_sim_*` set. First no-API end-to-end confirmations through this path:
+PC1-SIM-001 and PD3-SIM-002 (2026-12-06).
+
 ---
 
 ## 11. Risks and constraints

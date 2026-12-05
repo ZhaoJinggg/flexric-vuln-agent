@@ -83,7 +83,7 @@ echo "RIC_STATE_END"
 
 
 # Per-candidate differential: the VICTIM half (KPM monitor + rate counting) is the generic,
-# reusable observability harness from MINO_DESIGN §3; only the ATTACKER is candidate-specific
+# reusable observability harness from docs/MINO_DESIGN.md §3; only the ATTACKER is candidate-specific
 # (a compiled PoC binary that performs the predicted cross-principal operation), replacing the
 # fixed 37233 "second KPM monitor". {ATTACKER} is a WSL path to that binary; it runs once,
 # mid-window, after the victim's stream is established, then exits.
