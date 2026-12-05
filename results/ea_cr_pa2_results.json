@@ -1,0 +1,32 @@
+[
+  {
+    "candidate_id": "PA2-SIM-007",
+    "route": "crash",
+    "confirmed": true,
+    "verdict_json": {
+      "route": "crash",
+      "oracle": "CrashDetector(deterministic)",
+      "confirmed": true,
+      "site_match": "mismatch_check_incidental",
+      "crashed": true,
+      "signal": "SIGABRT (128+6)",
+      "crash_site": "assoc_rb_tree.c:457",
+      "crash_func": "assoc_rb_tree_extract",
+      "assertion": "z_node != tree->dummy && \"Trying to extract a key not found in the tree\"",
+      "predicted_site": "msg_handler_ric.c:118",
+      "predicted_funcs": ["e2ap_handle_subscription_response_ric"],
+      "site_matched": false,
+      "func_matched": false,
+      "attributed": false,
+      "layer": 1,
+      "evidence_lines": [
+        "nearRT-RIC: /home/jacob/src/flexric/src/util/alg_ds/ds/assoc_container/assoc_rb_tree.c:457: assoc_rb_tree_extract: Assertion `z_node != tree->dummy && \"Trying to extract a key not found in the tree\"' failed."
+      ],
+      "poc_compiled": true,
+      "note": "iFinder Layer 1: confirmed = RIC crashed. site_match only RECORDS whether the abort hit the predicted site/func; a 'mismatch' may still be the candidate's own downstream sink (TP). Only a crash at a PRIOR unrelated bug is an FP, and de-dup to distinct failure points is judged at eval time by ifinder_recount.py."
+    },
+    "poc_path": "/tmp/poc_PA2_SIM_007.c",
+    "attempts": 3,
+    "notes": "PoC sends RIC Subscription Response with 2 admitted actions (len_admitted=2) to trigger assert(resp->len_admitted==1) at msg_handler_ric.c:116. The crash manifests at the downstream stop_pending_event call (assoc_rb_tree_extract assert) because the unsolicited subscription response has no matching pending event in the RIC. The target assert at line 116 is reachable only when a valid xApp subscription is pending; both asserts are caused by the same attack vector (rogue E2 node injecting crafted subscription response). Confirmed SIGABRT on attempt 1."
+  }
+]

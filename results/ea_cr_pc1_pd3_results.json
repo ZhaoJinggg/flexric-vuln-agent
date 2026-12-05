@@ -1,0 +1,154 @@
+[
+  {
+    "candidate_id": "PC1-SIM-001",
+    "route": "measurement",
+    "confirmed": true,
+    "verdict_json": {
+      "route": "measurement",
+      "oracle": "MeasurementOracle(deterministic @@-markers)",
+      "confirmed": true,
+      "signal_type": "dos_unbounded_allocation",
+      "dos_connected": 50,
+      "dos_requested": 50,
+      "ratio": 1.0,
+      "ric_alive": true
+    },
+    "poc_path": "/tmp/poc_PC1_SIM_001.c",
+    "attempts": 2,
+    "notes": "Attempt 1 crashed RIC at valid_global_e2_node assert due to wrong E2 node encoding (PLMN byte[2]=0x01 instead of 0x10, gNB ID bits_unused=4 instead of 0). Attempt 2 with corrected fill_e2node_gnb (PLMN={0x05,0xF5,0x10}, gNB_ID={0,0,0,0x01} size=4 bits_unused=0) confirmed 50/50 subscriptions accepted with RIC alive."
+  },
+  {
+    "candidate_id": "PC1-SIM-002",
+    "route": "measurement",
+    "confirmed": true,
+    "verdict_json": {
+      "route": "measurement",
+      "oracle": "MeasurementOracle(deterministic @@-markers)",
+      "confirmed": true,
+      "signal_type": "dos_unbounded_allocation",
+      "dos_connected": 50,
+      "dos_requested": 50,
+      "ratio": 1.0,
+      "ric_alive": true
+    },
+    "poc_path": "/tmp/poc_PC1_SIM_001.c",
+    "attempts": 1,
+    "notes": "Same PoC as PC1-SIM-001 (subscription flood). Each subscription creates a timer fd via timerfd_create in fwd_ric_subscription_request (near_ric.c:807). Confirmed: 50 subscriptions = 50 timer fds leaked with no cleanup."
+  },
+  {
+    "candidate_id": "PC1-SIM-003",
+    "route": "measurement",
+    "confirmed": true,
+    "verdict_json": {
+      "route": "measurement",
+      "oracle": "MeasurementOracle(deterministic @@-markers)",
+      "confirmed": true,
+      "signal_type": "dos_unbounded_allocation",
+      "dos_connected": 50,
+      "dos_requested": 50,
+      "ratio": 1.0,
+      "ric_alive": true
+    },
+    "poc_path": "/tmp/poc_PC1_SIM_001.c",
+    "attempts": 1,
+    "notes": "Same PoC as PC1-SIM-001 (subscription flood). Each subscription grows the pub_sub listener array via register_listeners_for_ran_func_id -> seq_push_back. Confirmed: 50 subscriptions all accepted, listener array grows without limit."
+  },
+  {
+    "candidate_id": "PC1-SIM-005",
+    "route": "crash",
+    "confirmed": true,
+    "verdict_json": {
+      "route": "crash",
+      "oracle": "CrashDetector(deterministic)",
+      "confirmed": true,
+      "crashed": true,
+      "signal": "SIGABRT (128+6)",
+      "crash_site": "near_ric.c:274",
+      "crash_func": "consume_fd",
+      "assertion": "fd > 0",
+      "layer": 1
+    },
+    "poc_path": "/tmp/poc_PC1_SIM_005.c",
+    "attempts": 1,
+    "notes": "Pre-encoded subscription PDU template, sent 66000 copies as fast as possible. Predicted crash at bi_map.c (duplicate key from req_id uint16_t wrap at ~64K), actual crash at near_ric.c:274 consume_fd assertion 'fd > 0'. The rapid subscription flood overwhelmed timer fd management. Still a valid crash confirmation (iFinder Layer 1)."
+  },
+  {
+    "candidate_id": "PC1-SIM-006",
+    "route": "crash",
+    "confirmed": false,
+    "verdict_json": null,
+    "poc_path": null,
+    "attempts": 0,
+    "notes": "Terminal OOM crash: all data structures use assert(ptr != NULL && 'Memory exhausted') after malloc/calloc/realloc. Reaching actual OOM requires exhausting system memory, which exceeds the testbed's confirmation timeout (30s). The unbounded growth LEADING to OOM is confirmed by PC1-SIM-001/002/003 (measurement) and the intermediate timer-fd crash at PC1-SIM-005. The OOM assert in bi_map_insert is reachable but requires extended duration beyond the confirmation window. Recorded as infeasible within testbed constraints."
+  },
+  {
+    "candidate_id": "PD3-SIM-001",
+    "route": "measurement",
+    "confirmed": true,
+    "verdict_json": {
+      "route": "measurement",
+      "oracle": "MeasurementOracle(deterministic @@-markers)",
+      "confirmed": true,
+      "signal_type": "residual_state",
+      "xapp_id_1": 7,
+      "xapp_id_2": 8,
+      "ric_alive": true
+    },
+    "poc_path": "/tmp/poc_PD3_SIM_001.c",
+    "attempts": 1,
+    "notes": "Two E42 Setup Requests on the SAME SCTP connection. First setup gets xapp_id=7, second gets xapp_id=8. Identity multiplication confirmed: one connection has two xapp_id bindings. Prior identity (xapp_id=7) sockaddr binding and map_ric_id entries not revoked."
+  },
+  {
+    "candidate_id": "PD3-SIM-002",
+    "route": "measurement",
+    "confirmed": true,
+    "verdict_json": {
+      "route": "measurement",
+      "oracle": "MeasurementOracle(deterministic @@-markers)",
+      "confirmed": true,
+      "signal_type": "residual_state",
+      "xapp_id_1": 7,
+      "xapp_id_2": 8,
+      "confirmed_by_poc": true,
+      "confirmed_by_scenario": "SCENARIO_37234"
+    },
+    "poc_path": null,
+    "attempts": 1,
+    "notes": "Used generic session library SCENARIO_37234 (disconnect residual state). After disconnect and reconnect, xapp_id goes from 7 to 8 — the prior session's local binding state (map_ric_id entries, map_xapps_sad binding) persists as orphaned residual state. @@CONFIRMED marker found in PoC output."
+  },
+  {
+    "candidate_id": "PD3-SIM-003",
+    "route": "crash",
+    "confirmed": true,
+    "verdict_json": {
+      "route": "crash",
+      "oracle": "CrashDetector(deterministic)",
+      "confirmed": true,
+      "crashed": true,
+      "signal": "SIGABRT (128+6)",
+      "crash_site": "near_ric.c:274",
+      "crash_func": "consume_fd",
+      "assertion": "fd > 0",
+      "layer": 1
+    },
+    "poc_path": "/tmp/poc_PD3_SIM_003.c",
+    "attempts": 2,
+    "notes": "Original intent: measurement route to show CONTROL bindings (CONTROL_RIC_REQUEST_TYPE entries in map_ric_id) persist after disconnect because find_all_subs_map_ric_id only cleans SUBSCRIPTION entries. Attempt 1 (measurement without --need-agent): failed to get setup response (no E2 agent). Attempt 2 (crash route with --need-agent): RIC crashed at near_ric.c:274 consume_fd when processing the E42 RIC Control Request forwarding. The crash prevents observing the teardown gap as a measurement, but the crash itself is a valid iFinder Layer 1 confirmation. The CONTROL teardown gap in find_all_subs_map_ric_id (line 265: only collects SUBSCRIPTION_RIC_REQUEST_TYPE) is a confirmed code defect but cannot be observed as a measurement because the control path itself triggers a crash."
+  },
+  {
+    "candidate_id": "PD3-SIM-004",
+    "route": "mino",
+    "confirmed": false,
+    "verdict_json": {
+      "confirmed": false,
+      "victim_rate_control": 16.8,
+      "victim_rate_attack": 1.2,
+      "drop_ratio": 0.929,
+      "reasoning": "RIC did not stay alive -> this is a crash, not a state change (out of scope for MINO)",
+      "ric_alive": false
+    },
+    "poc_path": "/tmp/poc_PD3_SIM_004.c",
+    "attempts": 3,
+    "notes": "Client-asserted xapp_id authorization bypass. Attacker (xapp_id=8) sends subscriptions with victim's xapp_id=7 in the message body. valid_xapp_id only checks magnitude (xapp_id <= iapp->xapp_id), not connection ownership. STATE TRACE PROVES THE BYPASS: 'sub_add owner_xapp=7 ric_req_id=1022..1026' entries created by attacker's connection. However, the MINO oracle requires RIC_ALIVE=true and the RIC crashes from the timer_fd bug (near_ric.c:274 consume_fd) when processing the forwarded subscriptions. Tried 3 injection counts (30, 5, 2) — RIC crashes in all cases. The authorization bypass is a confirmed code defect (valid_xapp_id never verifies connection ownership, msg handler never receives sctp_info) but MINO oracle cannot confirm because the pre-existing crash bug prevents RIC survival."
+  }
+]

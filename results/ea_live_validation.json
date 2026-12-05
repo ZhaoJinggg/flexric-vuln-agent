@@ -1,0 +1,59 @@
+{
+  "validation_date": "2026-12-05",
+  "description": "EA live testbed validation — generic session library scenarios via skill scripts",
+  "crash_37226": {
+    "route": "crash",
+    "oracle": "CrashDetector(deterministic)",
+    "confirmed": true,
+    "site_match": "matched",
+    "crashed": true,
+    "signal": "SIGABRT (128+6)",
+    "crash_site": "msg_handler_iapp.c:353",
+    "crash_func": "e2ap_handle_e42_ric_subscription_request_iapp",
+    "assertion": "valid_global_e2_node(iapp, &e42_sr->id )",
+    "predicted_site": "msg_handler_iapp.c:353",
+    "site_matched": true,
+    "attributed": true,
+    "layer": 1,
+    "generated_by": "generic_session_library (SCENARIO_37226)"
+  },
+  "measurement_37234": {
+    "route": "measurement",
+    "oracle": "MeasurementOracle(deterministic @@-markers)",
+    "confirmed": true,
+    "signal_type": "none",
+    "ric_alive": true,
+    "pattern_id": "PD3",
+    "distance": 2.0,
+    "measurements": {
+      "state_trace": {
+        "n_events": 4,
+        "residual_bindings": 2,
+        "xapp_id_series": [7, 8],
+        "monotonic_delta": 1,
+        "ownership_violations": []
+      }
+    },
+    "generated_by": "generic_session_library (SCENARIO_37234)"
+  },
+  "mino_37233": {
+    "route": "mino",
+    "oracle": "NonInterferenceOracle(deterministic)",
+    "confirmed": false,
+    "reason": "RIC crashed (ric_alive=false) — raw-socket cleanup causes secondary crash, invalidating MINO condition",
+    "control_indications": 645,
+    "test_indications": 72,
+    "drop_ratio": 0.888,
+    "ric_alive": false,
+    "victim_rate_control": 18.429,
+    "victim_rate_attack": 2.057,
+    "note": "88.8% victim-rate drop IS present, but RIC crash invalidates MINO (requires RIC alive). The execution-level gap: generated raw-socket PoC cleanup differs from SDK protocol-level teardown.",
+    "generated_by": "generic_session_library (SCENARIO_37233)"
+  },
+  "summary": {
+    "crash_37226": "CONFIRMED — crash at msg_handler_iapp.c:353 (site matched)",
+    "measurement_37234": "CONFIRMED — residual_bindings=2, RIC alive, distance=2.0",
+    "mino_37233": "NOT CONFIRMED — 88.8% drop but RIC crashed (known raw-socket gap)",
+    "pass_rate": "2/3 confirmed, 1 expected failure (known issue)"
+  }
+}

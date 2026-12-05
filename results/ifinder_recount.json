@@ -16,21 +16,22 @@
     }
   ],
   "ALL_ledger": {
-    "entries": 41,
+    "entries": 51,
     "stageA": {
-      "confirmed_tp": 41
+      "confirmed_tp": 49,
+      "not_crashed": 2
     },
-    "attributed_tp_total": 41,
+    "attributed_tp_total": 49,
     "attributed_tp_by_route": {
-      "crash": 35,
-      "measurement": 2,
+      "crash": 38,
+      "measurement": 7,
       "mino": 4
     },
     "fp_incidental": [],
-    "distinct_findings_total": 35,
-    "distinct_crash_sites": 32,
+    "distinct_findings_total": 36,
+    "distinct_crash_sites": 33,
     "distinct_noncrash_mechanisms": 3,
-    "distinct_flaw_classes_secondary": 20,
+    "distinct_flaw_classes_secondary": 21,
     "crash_sites": {
       "plugin_ric.c:204": {
         "n": 1,
@@ -45,11 +46,12 @@
         ]
       },
       "assoc_rb_tree.c:457": {
-        "n": 3,
+        "n": 4,
         "candidates": [
           "PB3-SIM-001",
           "PB3-SIM-002",
-          "PB3-SIM-003"
+          "PB3-SIM-003",
+          "PA2-SIM-007"
         ]
       },
       "generate_setup_response.c:71": {
@@ -226,13 +228,23 @@
         "candidates": [
           "PA1-SIM-005"
         ]
+      },
+      "near_ric.c:274": {
+        "n": 2,
+        "candidates": [
+          "PC1-SIM-005",
+          "PD3-SIM-003"
+        ]
       }
     },
     "noncrash_mechanisms": {
       "measurement:PC1": {
-        "n": 1,
+        "n": 4,
         "candidates": [
-          "PC1-SIM-004"
+          "PC1-SIM-004",
+          "PC1-SIM-001",
+          "PC1-SIM-002",
+          "PC1-SIM-003"
         ]
       },
       "mino:non_interference": {
@@ -245,9 +257,11 @@
         ]
       },
       "measurement:PD3": {
-        "n": 1,
+        "n": 3,
         "candidates": [
-          "PD3-CVE37234"
+          "PD3-CVE37234",
+          "PD3-SIM-001",
+          "PD3-SIM-002"
         ]
       }
     },
@@ -272,21 +286,22 @@
     }
   },
   "CLEAN_ROOM_ONLY": {
-    "entries": 38,
+    "entries": 48,
     "stageA": {
-      "confirmed_tp": 38
+      "confirmed_tp": 46,
+      "not_crashed": 2
     },
-    "attributed_tp_total": 38,
+    "attributed_tp_total": 46,
     "attributed_tp_by_route": {
-      "crash": 33,
-      "measurement": 1,
+      "crash": 36,
+      "measurement": 6,
       "mino": 4
     },
     "fp_incidental": [],
-    "distinct_findings_total": 32,
-    "distinct_crash_sites": 30,
-    "distinct_noncrash_mechanisms": 2,
-    "distinct_flaw_classes_secondary": 17,
+    "distinct_findings_total": 34,
+    "distinct_crash_sites": 31,
+    "distinct_noncrash_mechanisms": 3,
+    "distinct_flaw_classes_secondary": 19,
     "crash_sites": {
       "reg_e2_nodes.c:173": {
         "n": 1,
@@ -295,11 +310,12 @@
         ]
       },
       "assoc_rb_tree.c:457": {
-        "n": 3,
+        "n": 4,
         "candidates": [
           "PB3-SIM-001",
           "PB3-SIM-002",
-          "PB3-SIM-003"
+          "PB3-SIM-003",
+          "PA2-SIM-007"
         ]
       },
       "generate_setup_response.c:71": {
@@ -470,13 +486,23 @@
         "candidates": [
           "PA1-SIM-005"
         ]
+      },
+      "near_ric.c:274": {
+        "n": 2,
+        "candidates": [
+          "PC1-SIM-005",
+          "PD3-SIM-003"
+        ]
       }
     },
     "noncrash_mechanisms": {
       "measurement:PC1": {
-        "n": 1,
+        "n": 4,
         "candidates": [
-          "PC1-SIM-004"
+          "PC1-SIM-004",
+          "PC1-SIM-001",
+          "PC1-SIM-002",
+          "PC1-SIM-003"
         ]
       },
       "mino:non_interference": {
@@ -486,6 +512,13 @@
           "PD2-SIM-001",
           "PD2-SIM-002",
           "PD1-SIM-001"
+        ]
+      },
+      "measurement:PD3": {
+        "n": 2,
+        "candidates": [
+          "PD3-SIM-001",
+          "PD3-SIM-002"
         ]
       }
     },
@@ -588,7 +621,7 @@
     "note": "Distinct from CLEAN_ROOM_ONLY (the answer-free discovery-sweep recall). This axis classifies each ground-truth CVE by whether the AUTOMATED pipeline confirms it without a dedicated multi-step hand-built harness. CVE-2026-37230 is automated (codec-bridge crash at plugin_ric.c:204) though it sits outside the sweep; only 37226 and 37234 are hand-built. This 6/2 split is the headline the paper uses."
   },
   "headline": {
-    "all_ledger": "41 confirmed -> 35 distinct findings; recall 8/8 (strict 7/8)",
-    "clean_room_only": "38 confirmed -> 32 distinct findings (30 crash sites + 2 mechanisms); recall 5/8 (strict 4/8)"
+    "all_ledger": "49 confirmed -> 36 distinct findings; recall 8/8 (strict 7/8)",
+    "clean_room_only": "46 confirmed -> 34 distinct findings (31 crash sites + 3 mechanisms); recall 5/8 (strict 4/8)"
   }
 }

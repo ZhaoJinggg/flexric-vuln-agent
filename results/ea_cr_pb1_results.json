@@ -1,0 +1,64 @@
+[
+  {
+    "candidate_id": "PB1-SIM-008",
+    "confirmed": true,
+    "attempts": 1,
+    "crash_site": "msg_handler_ric.c:93",
+    "crash_func": "e2ap_msg_handle_ric",
+    "signal": "SIGABRT",
+    "assertion": "check_valid_msg_type assert — msg_type E2_SETUP_FAILURE(13) not in whitelist",
+    "poc_path": "/tmp/poc_PB1_SIM_008.c",
+    "poc_strategy": "E2 path (port 36421): connect as rogue E2 node, E2 Setup, then send E2setupFailure (UnsuccessfulOutcome proc=1). Decodes to msg_type=13 which is not in check_valid_msg_type whitelist of 15 values.",
+    "message_type": "E2setupFailure (UnsuccessfulOutcome, procedureCode=1)",
+    "needs_asn": true,
+    "site_match": "matched",
+    "note": "First attempt, clean confirmation."
+  },
+  {
+    "candidate_id": "PB1-SIM-002",
+    "confirmed": true,
+    "attempts": 3,
+    "crash_site": "e2ap_msg_dec_asn.c:685",
+    "crash_func": "e2ap_dec_subscription_response",
+    "signal": "SIGABRT",
+    "assertion": "assert(src->cause.choice.ricRequest < 11) — value 11 exceeds stricter subscription response check",
+    "poc_path": "/tmp/poc_PB1_SIM_002.c",
+    "poc_strategy": "E2 path (port 36421): connect as rogue E2 node, E2 Setup, then send RIC Subscription Response with not-admitted action carrying cause.ricRequest=11. Value 11 is a valid ASN.1 root enum value but exceeds the subscription response decoder's stricter check (< 11 vs copy_cause's < 14).",
+    "message_type": "RICsubscriptionResponse (SuccessfulOutcome, procedureCode=8)",
+    "needs_asn": true,
+    "site_match": "matched",
+    "note": "Attempt 1 crashed at line 647 (wrong criticality on admitted item IE, used 0=reject, needed 1=ignore). Attempt 2 crashed at line 672 (wrong ProtocolIE_ID for not-admitted item, used 15, needed 16). Attempt 3 confirmed at target line 685.",
+    "attempt_history": [
+      {"attempt": 1, "result": "wrong_crash", "crash_site": "e2ap_msg_dec_asn.c:647", "fix": "changed admitted item criticality from 0 to 1 (ignore)"},
+      {"attempt": 2, "result": "wrong_crash", "crash_site": "e2ap_msg_dec_asn.c:672", "fix": "changed not-admitted item ProtocolIE_ID from 15 to 16"},
+      {"attempt": 3, "result": "confirmed", "crash_site": "e2ap_msg_dec_asn.c:685"}
+    ]
+  },
+  {
+    "candidate_id": "PB1-SIM-001",
+    "confirmed": false,
+    "attempts": 0,
+    "reason": "asn1c PER decoder blocks exploitation",
+    "analysis": "copy_cause asserts (e.g., assert(src.choice.ricRequest < 14) at line 293) require ENUMERATED values beyond the root range. However, asn1c 0.9.29's NativeEnumerated_decode_aper has an extension workaround: when the decoded extension index >= map_count, it maps the value to the first root enum value (0). For CauseRICrequest with 14 root values (0-13) and map_count=14, ANY extension value produces decoded_index = nsnnwn + 14 >= 14 = map_count, triggering the workaround. The decoded value is always 0, never >= 14. The asn1c encoder also rejects value 14 (bsearch in value2enum map fails). Post-encode byte mutation is also ineffective because the defense is in the DECODER, not the encoder. This applies symmetrically to all copy_cause sub-enum asserts (ricRequest, ricService, e2Node, transport, protocol, misc) since each assert bound equals the root cardinality.",
+    "poc_path": null,
+    "note": "Dead code from exploitation perspective: asn1c PER codec never produces out-of-range enum values for extensible ENUMERATED types when no extension additions are defined in the ASN.1 module."
+  },
+  {
+    "candidate_id": "PB1-SIM-003",
+    "confirmed": false,
+    "attempts": 0,
+    "reason": "asn1c PER decoder blocks exploitation + union aliasing neutralizes copy-paste bug",
+    "analysis": "The copy-paste bug at line 1703 checks assert(src->cause.choice.protocol < 4) for the Cause_PR_misc case. Two independent blockers: (1) CauseMisc has 4 root values (0-3), extension=5, map_count=4 — same asn1c decoder workaround maps all extension values to 0, so misc is always 0-3. (2) In the C union, choice.misc and choice.protocol are both 'long' at the same memory offset, so reading choice.protocol when misc is active returns the same value. Since misc is always 0-3, the check 'protocol < 4' always passes. Additionally, E2_SETUP_RESPONSE (msg_type=12) is NOT in check_valid_msg_type whitelist, so sending a setup response to the RIC on port 36421 would crash at msg_handler_ric.c:93 (SIM-008 bug) after decoding, not at the copy-paste bug.",
+    "poc_path": null,
+    "note": "The copy-paste bug is a real code defect (wrong field name) but has no exploitable impact because: (a) the union aliasing means the same value is read regardless of field name, (b) the range 0-3 from asn1c always satisfies < 4, and (c) even if it could trigger, msg_type 12 is not in the handler whitelist."
+  },
+  {
+    "candidate_id": "PB1-SIM-005",
+    "confirmed": false,
+    "attempts": 0,
+    "reason": "asn1c PER decoder blocks exploitation",
+    "analysis": "RICcontrolAckRequest has 2 root values (noAck=0, ack=1), extension=3, map_count=2. The assert at line 1075 checks < 3. Same asn1c decoder workaround: extension value decoded_index = nsnnwn + 2 >= 2 = map_count, mapped to value 0. Encoder cannot encode values outside {0, 1}. The decoded value is always 0 or 1, which passes assert(< 3). The 'nAck' value mentioned in the candidate description is not present in the asn1c-generated enum map — only noAck(0) and ack(1) are defined as root values.",
+    "poc_path": null,
+    "note": "Same asn1c NativeEnumerated extension workaround prevents exploitation. The assert < 3 is unreachable when decoded values are constrained to {0, 1}."
+  }
+]
