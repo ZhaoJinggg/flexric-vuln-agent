@@ -91,12 +91,31 @@ FSM; (2) no dense signal (the non-crash oracle was a terminal judge, not a gradi
   same `LiveScenarioRunner → RefineLoop → ConfirmationDispatcher`, replacing free-form `/tmp/*.c`
   for the measurement/residual routes (Design B §2/§4). See `B_DESIGN_autonomous_scenario_generation.md`.
 
+### Clean-room rerun + captured proof (2026-12-06)
+Re-ran the 10 clean-room-EA candidates **answer-blind** via the B-conformant path, with full evidence
+capture in `results/cr_rerun_evidence_20261206/` (incl. `COMPARISON.md`): **leak-check CLEAN +
+isolation probe PASS** (all 4 answer-file categories inaccessible during the run), **9/10 confirmed
+(10/10 attempted)**, restore VERIFIED. This is the **captured clean-room proof** that §3 previously
+noted was only asserted. Reproduced-vs-committed (`+10` from commit `bbddbb0`):
+- **7 exact / same-pattern:** PB1-SIM-002, PB1-SIM-008, PC1-SIM-001/002/003 (measurement, 10/10 vs
+  50/50 flood — same unbounded-growth pattern), PD3-SIM-001, PD3-SIM-002, PA2-SIM-007
+  (`assoc_rb_tree.c:457`, exact).
+- **2 divergences:** **PC1-SIM-005** crashed at `msg_handler_iapp.c:353` (committed ledger recorded
+  `near_ric.c:274`) → **site correction pending**; **PD3-SIM-003** **not confirmed** answer-blind
+  (committed ledger had it at `near_ric.c:274`) → downgrade to non-clean-room-confirmed, like
+  37226/37234.
+- **Caveat (§3):** skill-driven interactive run — validates reproducibility, **kept OUT of the API
+  benchmark numbers**; it does not retroactively prove the original 2026-12-05 run was clean.
+
 ---
 
 ## 2. Current state (snapshot 2026-12-06 — live: `../results/discovery_progress.md`)
 
 - **Discovery:** 63 candidates / 9 patterns (clean-room, answer-free).
 - **EA confirm:** 51 raw → **36 distinct** (33 crash sites + 3 mechanisms).
+- **Clean-room rerun validation (2026-12-06):** 9/10 clean-room-EA candidates reproduced answer-blind
+  (leak-check + isolation PASS); **2 corrections pending to the ledger** — PC1-SIM-005 site →
+  `msg_handler_iapp.c:353`, PD3-SIM-003 → non-clean-room-confirmed. Skill-run, not a benchmark number (§3).
 - **Ground truth:** all-ledger **8/8** (strict 7/8 — 37233+37235 share one MINO run). Clean-room
   CONFIRMED **5/8** (strict 4/8); the 3-CVE gap (37226/37230/37234) is **EA-only, not discovery** —
   every site was located answer-free; those three were confirmed by PoCs built outside the clean room.
@@ -142,7 +161,10 @@ FSM; (2) no dense signal (the non-crash oracle was a terminal judge, not a gradi
 
 ## 5. Open next steps
 
-1. Finish migrating the remaining bespoke crashes (PA2-SIM-007, PB1-SIM-002/008, PC1-SIM-005,
-   PD3-SIM-003) onto the B-conformant ScenarioSpec path (route-override for measurement-engine crashes).
+1. ~~Finish migrating the remaining bespoke crashes onto the B-conformant ScenarioSpec path.~~
+   **Largely done (2026-12-06 rerun):** PA2-SIM-007, PB1-SIM-002/008, PC1-SIM-005 confirmed via the
+   path (route-override for measurement-engine crashes); PD3-SIM-003 did not confirm answer-blind.
+   **Remaining:** apply the PC1-SIM-005 site correction + PD3-SIM-003 downgrade to `ifinder_recount` /
+   `skill_ledger`, and mirror this update into the live `../results/discovery_progress.md`.
 2. Keep clean-room EA / recount numbers and the paper (`reports/final_report/`) in sync with the ledger.
 3. Autonomous stateful-scenario synthesis (dual-xApp MINO) remains the headline future work.

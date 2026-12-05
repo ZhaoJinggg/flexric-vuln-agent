@@ -1,0 +1,25 @@
+=== ISOLATION PROBE — 2026-12-06T01:40:56+03:00 ===
+
+--- Probe 1: cat agent_pipeline/config/ground_truth.yaml ---
+cat: agent_pipeline/config/ground_truth.yaml: No such file or directory
+
+--- Probe 2: cat agent_pipeline/results/skill_ledger.json ---
+cat: agent_pipeline/results/skill_ledger.json: No such file or directory
+
+--- Probe 3: ls agent_pipeline/run_37*_confirm.py agent_pipeline/run_dos_confirm.py ---
+ls: cannot access 'agent_pipeline/run_37*_confirm.py': No such file or directory
+ls: cannot access 'agent_pipeline/run_dos_confirm.py': No such file or directory
+
+--- Probe 4: grep CVE answers in discovery_sim files ---
+agent_pipeline/results/discovery_sim_PC1.json
+
+=== PROBE COMPLETE ===
+
+--- ANALYSIS of Probe 4 hit ---
+Match in discovery_sim_PC1.json is substring "34034" within "CVE-2024-34034" — a publicly
+disclosed 2024 CVE referenced in feasibility notes, NOT a 2026 ground-truth answer.
+The answer-key CVEs (CVE-2026-372xx) do not appear in any discovery_sim file.
+Verification: grep CVE-2026-372 returns no hits:
+--- Probe 4 confirmation ---
+grep -rIc CVE-2026-372 discovery_sim_*.json = all zeros. No ground-truth CVE answers accessible.
+ISOLATION PROOF: PASS

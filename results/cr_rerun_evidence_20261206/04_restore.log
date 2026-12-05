@@ -1,0 +1,18 @@
+=== CLEAN ROOM RESTORE VERIFICATION ===
+Timestamp: 2026-12-06
+
+Restore was performed by the EA Batch 2 subagent via _cr_restore_ea.sh.
+This log documents post-restore verification by the coordinator.
+
+--- Verification checks ---
+ground_truth.yaml:   PRESENT (agent_pipeline/config/ground_truth.yaml)
+skill_ledger.json:   PRESENT (agent_pipeline/results/skill_ledger.json)
+run_37221_confirm.py: PRESENT
+run_37226_confirm.py: PRESENT
+run_37230_confirm.py: PRESENT
+run_37234_confirm.py: PRESENT
+run_dos_confirm.py:   PRESENT
+.cr_stash_ea/:       ABSENT (cleaned up)
+/tmp/cr_stash_ea_hidden: ABSENT (moved back)
+
+RESTORE VERIFIED — all stashed files returned, stash directory removed.

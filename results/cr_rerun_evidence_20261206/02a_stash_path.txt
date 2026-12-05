@@ -1,0 +1,3 @@
+Stash moved to: /tmp/cr_stash_ea_hidden
+Timestamp: 2026-12-06
+Note: subagents have full filesystem tools, so this is isolation-by-removal + logged attestation, not an OS sandbox.

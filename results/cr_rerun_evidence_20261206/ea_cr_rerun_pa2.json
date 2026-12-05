@@ -1,0 +1,71 @@
+{
+  "batch": "PA2 (Missing Dispatch) + PD3-SIM-003 retry",
+  "agent": "EA-Batch3",
+  "timestamp_utc": "2026-12-06T",
+  "clean_room": true,
+  "candidates": [
+    {
+      "id": "PA2-SIM-007",
+      "pattern_id": "PA2",
+      "target_file": "assoc_rb_tree.c",
+      "target_line": 457,
+      "target_func": "assoc_rb_tree_extract",
+      "assertion": "z_node != tree->dummy && \"Trying to extract a key not found in the tree\"",
+      "description": "RICsubscriptionResponse with non-matching ricRequestorID triggers bi_map lookup failure in stop_pending_event",
+      "route": "crash",
+      "confirmed": true,
+      "site_match": "matched",
+      "signal": "SIGABRT (128+6)",
+      "crash_site": "assoc_rb_tree.c:457",
+      "crash_func": "assoc_rb_tree_extract",
+      "poc_file": "poc_PA2_SIM_007.c",
+      "strategy": "Rogue E2 node (gNB ID=200) connects to port 36421, sends E2SetupRequest, then crafted RICsubscriptionResponse with ricRequestorID=9999 and 2 admitted actions. The non-matching ric_id causes stop_pending_event -> bi_map_extract_right -> assoc_rb_tree_extract to fail on key-not-found.",
+      "verdict_json": {
+        "route": "crash",
+        "oracle": "CrashDetector(deterministic)",
+        "confirmed": true,
+        "site_match": "matched",
+        "crashed": true,
+        "signal": "SIGABRT (128+6)",
+        "crash_site": "assoc_rb_tree.c:457",
+        "crash_func": "assoc_rb_tree_extract",
+        "assertion": "z_node != tree->dummy && \"Trying to extract a key not found in the tree\"",
+        "predicted_site": "assoc_rb_tree.c:457",
+        "predicted_funcs": null,
+        "site_matched": true,
+        "func_matched": null,
+        "attributed": true,
+        "layer": 1,
+        "evidence_lines": [
+          "nearRT-RIC: /home/jacob/src/flexric/src/util/alg_ds/ds/assoc_container/assoc_rb_tree.c:457: assoc_rb_tree_extract: Assertion `z_node != tree->dummy && \"Trying to extract a key not found in the tree\"' failed."
+        ],
+        "poc_compiled": true,
+        "note": "iFinder Layer 1: confirmed = RIC crashed. site_match only RECORDS whether the abort hit the predicted site/func; a 'mismatch' may still be the candidate's own downstream sink (TP). Only a crash at a PRIOR unrelated bug is an FP, and de-dup to distinct failure points is judged at eval time by ifinder_recount.py."
+      },
+      "attempts": 1,
+      "layer": 1
+    },
+    {
+      "id": "PD3-SIM-003",
+      "pattern_id": "PD3",
+      "target_file": "map_ric_id.c",
+      "target_line": 261,
+      "target_func": "find_all_subs_map_ric_id",
+      "description": "Orphaned CONTROL bindings after disconnect: find_all_subs_map_ric_id skips CONTROL_RIC_REQUEST_TYPE entries during teardown",
+      "route": "crash (retry from Batch 2 measurement failure)",
+      "confirmed": false,
+      "reason_not_confirmed": "Crash retry: the underlying bug is a state-management issue (orphaned CONTROL bindings in map_ric_id), not a crash trigger. The predicted crash at near_ric.c:274 (consume_fd assert(fd>0)) requires timing-dependent stale-fd conditions from expired control-request timers that cannot be triggered deterministically. The measurement route also failed in Batch 2 because the MeasurementOracle has no contract for observing orphaned CONTROL-type map_ric_id entries (only xapp_id growth via @@-markers). Both routes exhausted.",
+      "attempts": 1,
+      "layer": 1
+    }
+  ],
+  "summary": {
+    "total_candidates": 2,
+    "confirmed": 1,
+    "not_confirmed": 1,
+    "confirmed_ids": ["PA2-SIM-007"],
+    "not_confirmed_ids": ["PD3-SIM-003"],
+    "distinct_crash_sites": 1,
+    "notes": "PA2-SIM-007 confirmed at predicted site. PD3-SIM-003 not confirmed: state-management bug without deterministic crash path; measurement oracle also lacks CONTROL binding contract."
+  }
+}
