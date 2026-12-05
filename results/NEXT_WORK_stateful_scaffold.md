@@ -81,31 +81,42 @@ dense "warmer/colder" signal instead of a terminal binary.
 - **Done when:** running the residual (37234) and MINO scenarios yields a per-step state trace
   that moves monotonically toward the violation — a usable gradient.
 
-## STEP 2 — Generic typed stateful-session library + protocol FSM
-Refactor the three EXISTING hand-built harnesses into GENERIC, candidate-agnostic primitives
-(not per-CVE scripts). The agent composes sequences; plumbing threads runtime values.
-- **Primitives (typed, auto-threading runtime values):** `setup() -> xapp_id`,
+## STEP 2 — Generic typed stateful-session library + protocol FSM  ✅ DONE (2026-12-05)
+
+**Built & validated live on both validation targets.** The generic session library
+(`agent_pipeline/testbed/stateful_session.py`) + scenario runner
+(`agent_pipeline/testbed/run_scenario.py`) replaces per-CVE C code with composable
+typed primitives (connect, setup, subscribe, disconnect, reconnect) + an E42 protocol
+FSM (4 states, 8 transitions, BFS planner). The agent calls `plan_and_build(target_state,
+attack_step)` — the scaffold auto-plans prerequisites and generates a complete compilable
+C program that links against `libnear_ric.a`.
+
+Primitives implemented:
+- `connect -> sctp_fd`, `setup -> xapp_id`, `subscribe(params) -> ric_req_id`,
+  `disconnect(abrupt)`, `reconnect`, `sleep`. Multi-session var suffixing for successive
+  calls (xapp_id → xapp_id2). `delete` stubbed (not needed for validation targets).
+
+**Live evidence:**
+- **37226 (crash):** generic `build_37226()` → compile → run → RIC crashed at
+  `msg_handler_iapp.c:353` (SIGABRT, exit 134). Identical to hand-written PoC.
+- **37234 (residual):** generic `build_37234()` → compile → run → `xapp_id 7 → 8`,
+  old state not reclaimed, RIC alive. `@@CONFIRMED@@` marker emitted.
+- **plan_and_build agent API:** `plan_and_build(ASSOCIATED, subscribe(bad_node))` →
+  auto-planned connect+setup+subscribe → compiles and links OK.
+
+**Done-when (MET):** 37226 and 37234 confirmable via the generic library + Step-1 probes.
+
+---
+
+Original plan for reference:
+- Primitives (typed, auto-threading runtime values): `setup() -> xapp_id`,
   `subscribe(xapp_id, ...) -> ric_req_id`, `control(xapp_id, ...)`,
   `delete(xapp_id, ric_req_id)`, `disconnect()`, `reconnect()`, `spawn_victim() -> victim`.
-- **Protocol FSM descriptor:** states (disconnected -> associated -> setup-done -> subscribed
-  -> ...), legal actions per state, and each action's precondition + returned value. The agent
-  PLANS a path to the precondition state over this FSM instead of emitting raw bytes.
-- **Source harnesses to refactor (extract the stateful transport, drop the CVE specifics):**
-  - `agent_pipeline/run_37226_confirm.py` — setup-then-attack (E42 setup -> capture xapp_id ->
-    subscribe with fake E2 node).
-  - `agent_pipeline/run_37234_confirm.py` (and `run_37234_confirm_rerun.json`) — reconnect /
-    residual state.
-  - `agent_pipeline/run_mino.py` + `.claude/skills/flexric-vuln-agent/scripts/mino_confirm.py`
-    — dual-principal (victim + attacker).
-- **New module:** `agent_pipeline/testbed/stateful_session.py` (the library + FSM); expose a
-  skill entry `.claude/skills/flexric-vuln-agent/scripts/craft_stateful.py`.
-- **Decompose:** a deterministic planner drives the FSM to the precondition state (reusable,
-  checkpoint/replay for speed); the agent crafts ONLY the final attack action.
-- **Keep structured generation** (reuse the XER codec + E42 PER encoder) so every step is a
-  valid message; **keep confirmation deterministic** (oracle stays code, never model self-report).
-- **Validation target:** make 37226 (setup-then-attack) and 37234 (residual) confirmable via the
-  generic library + the Step-1 dense signal — moving them from "hand-built 2" toward
-  scaffold-driven.
+- Protocol FSM descriptor: states (disconnected → connected → associated → subscribed),
+  legal actions per state, each action's precondition + returned value. The agent PLANS a
+  path to the precondition state over this FSM instead of emitting raw bytes.
+- Validation target: make 37226 (setup-then-attack) and 37234 (residual) confirmable via the
+  generic library + the Step-1 dense signal.
 
 ## Constraints (read before starting)
 - **No Anthropic API credit** → build and drive everything in the SKILL (this Claude Code

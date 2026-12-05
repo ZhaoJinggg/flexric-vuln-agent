@@ -1,0 +1,16 @@
+{
+  "scenario": "37234_residual_state",
+  "description": "Residual state after abrupt disconnect (xapp_id leak)",
+  "oracle": "measurement",
+  "poc_compiled": true,
+  "poc_ran": true,
+  "poc_stdout": "[session] Scenario: 37234_residual_state\n[session] Residual state after abrupt disconnect (xapp_id leak)\n\n[session] Step 1/5: Session 1: connect\n[session] Connected to iApp port 36422.\n[session] Step 2/5: Session 1: get xapp_id=N\n[session] E42 Setup OK, xapp_id = 7\n[session] Step 3/5: Session 1: abrupt close (no cleanup)\n[session] Disconnected (abrupt close).\n[session] Step 4/5: Session 2: new SCTP socket\n[session] Connected to iApp port 36422.\n[session] Step 5/5: Session 2: get xapp_id=N+1\n[session] E42 Setup OK, xapp_id = 8\n[check] Session 1 xapp_id = 7\n[check] Session 2 xapp_id = 8\n@@CONFIRMED residual: xapp_id 7 -> 8 (old state not reclaimed)@@\n\n[session] Scenario complete.",
+  "ric_exit_code": 0,
+  "ric_teardown_exit_code": 143,
+  "ric_log_tail": "epting RAN function ID 145 with def = SLICE_STATS_V0 \n[NEAR-RIC]: Accepting RAN function ID 146 with def = TC_STATS_V0 \n[NEAR-RIC]: Accepting RAN function ID 148 with def = GTP_STATS_V0 \n[iApp]: E42 SETUP-REQUEST rx\n@@STATE evt=setup_resp xapp_id=7 next_xapp_id=8@@\n[iApp]: E42 SETUP-RESPONSE tx\n@@STATE evt=sock_reg xapp_id=7 sockaddr_map=1@@\n[iApp]: E42 SETUP-REQUEST rx\n@@STATE evt=setup_resp xapp_id=8 next_xapp_id=9@@\n[iApp]: E42 SETUP-RESPONSE tx\n@@STATE evt=sock_reg xapp_id=8 sockaddr_map=2@@",
+  "confirmed": true,
+  "signal_type": "none",
+  "evidence": "[session] Scenario: 37234_residual_state\n[session] Residual state after abrupt disconnect (xapp_id leak)\n\n[session] Step 1/5: Session 1: connect\n[session] Connected to iApp port 36422.\n[session] Step 2/5: Session 1: get xapp_id=N\n[session] E42 Setup OK, xapp_id = 7\n[session] Step 3/5: Session 1: abr",
+  "distance": null,
+  "measurements": {}
+}
