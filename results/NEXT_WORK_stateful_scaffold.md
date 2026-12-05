@@ -93,8 +93,8 @@ C program that links against `libnear_ric.a`.
 
 Primitives implemented:
 - `connect -> sctp_fd`, `setup -> xapp_id`, `subscribe(params) -> ric_req_id`,
-  `disconnect(abrupt)`, `reconnect`, `sleep`. Multi-session var suffixing for successive
-  calls (xapp_id → xapp_id2). `delete` stubbed (not needed for validation targets).
+  `disconnect(abrupt)`, `reconnect`, `delete`, `sleep`. Multi-session var suffixing
+  for successive calls (xapp_id → xapp_id2). `delete` added in Step 3.
 
 **Live evidence:**
 - **37226 (crash):** generic `build_37226()` → compile → run → RIC crashed at
@@ -117,6 +117,30 @@ Original plan for reference:
   path to the precondition state over this FSM instead of emitting raw bytes.
 - Validation target: make 37226 (setup-then-attack) and 37234 (residual) confirmable via the
   generic library + the Step-1 dense signal.
+
+## STEP 3 — Delete primitive, MINO scenario, EA integration + paper update  ✅ DONE (2026-12-05)
+
+**Built & validated.** Three sub-tasks completed:
+
+1. **Delete primitive + multi-principal support:** Added `_gen_delete()` to the generic
+   session library (proc=16, IEs: XAPP_ID/RICrequestID/RANfunctionID). Added
+   `SCENARIO_37233` (disconnect-based) and `SCENARIO_37233_EXPLICIT` (explicit delete).
+   Both generate correct C, compile, and link. The explicit delete produces 88% victim-rate
+   drop but causes secondary RIC crash (raw-socket cleanup ≠ SDK teardown).
+
+2. **EA refine loop integration:** Wired 4-layer oracle hierarchy into
+   `exploitation_agentic.py`: Layer 4 = NonInterferenceOracle for authorization/cross_principal.
+   Added StateTrace distance gradient to refinement feedback for silent classes. Added FSM
+   descriptor and `plan_and_build` API to seed prompt for stateful candidates.
+
+3. **Paper update:** Updated `final_report/main.tex` with stateful-scenario scaffold
+   contribution (5th bullet), new Design section paragraph, updated Limitations (generation
+   gap closed for 37226/37234, execution-level gap remaining for MINO), updated Conclusion.
+
+**Remaining gap:** MINO confirmation via generated PoC blocked by raw-socket vs SDK cleanup
+difference. EA integration wired but not API-tested (no credit).
+
+---
 
 ## Constraints (read before starting)
 - **No Anthropic API credit** → build and drive everything in the SKILL (this Claude Code
