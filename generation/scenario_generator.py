@@ -579,3 +579,86 @@ class LLMScenarioGenerator(ScenarioGenerator):
         if c_block:
             trigger = self._inject_c_into_trigger(trigger, c_block)
         return trigger
+
+
+class SpecNotFoundError(FileNotFoundError):
+    """Raised by ``FileScenarioGenerator.propose`` when no authored spec exists for a
+    candidate. The driver records this as an honest skip (no spec = nothing to replay),
+    never a silent placeholder that could be mistaken for a confirmation."""
+
+
+class FileScenarioGenerator(ScenarioGenerator):
+    """No-API generator (design B §6, §10) — the Claude Code / subscription path.
+
+    In the B design the generator is "the only model call" (§6). The pay-per-token
+    ``LLMScenarioGenerator`` realizes that literally for external reproduction. In THIS
+    environment the model work is done by Claude Code subagents on the subscription (no
+    API credit), and their output is a ``ScenarioSpec`` written to disk as JSON. This
+    generator replays those authored specs through the exact same RefineLoop -> runner ->
+    dispatcher path, so the subscription run is B-conformant (bounded ScenarioSpec, model
+    generates / orchestrator confirms) without any ``anthropic`` call.
+
+    Layout (``specs_dir``):
+      * ``<candidate_id>.json``         — the proposed spec (``ScenarioSpec.to_dict`` form).
+      * ``<candidate_id>.rev<N>.json``  — optional authored refinement for attempt N
+                                          (the subagent's §6 refine step). Absent = the
+                                          proposed spec was the subagent's final answer.
+
+    ``propose`` and ``refine`` NEVER judge a verdict — confirmation is still the
+    dispatcher's job (§2). They only load the spec the subagent authored.
+    """
+
+    def __init__(self, specs_dir: str) -> None:
+        from pathlib import Path
+
+        self.specs_dir = Path(specs_dir)
+
+    def _spec_path(self, candidate_id: str, revision: int = 0):
+        from pathlib import Path
+
+        name = f"{candidate_id}.json" if revision == 0 else f"{candidate_id}.rev{revision}.json"
+        return Path(self.specs_dir) / name
+
+    def _load(self, path) -> ScenarioSpec:
+        with open(path, encoding="utf-8") as f:
+            return ScenarioSpec.from_dict(json.load(f))
+
+    def propose(self, candidate: "Candidate") -> ScenarioSpec:
+        path = self._spec_path(candidate.candidate_id, 0)
+        if not path.exists():
+            raise SpecNotFoundError(
+                f"no authored spec for {candidate.candidate_id} at {path}")
+        spec = self._load(path)
+        # Pin identity + engine to the candidate so a terse authored spec still routes
+        # correctly, and record the no-API provenance.
+        spec.candidate_id = spec.candidate_id or candidate.candidate_id
+        spec.pattern_id = spec.pattern_id or candidate.pattern_id
+        if not spec.engine:
+            spec.engine = _engine_key(candidate.pattern_id)
+        spec.history = list(spec.history) + [
+            "propose: loaded subagent-authored ScenarioSpec (no-API / Claude Code path)"]
+        return spec
+
+    def refine(self, spec: ScenarioSpec, observed: "ObservedSignal") -> ScenarioSpec:
+        rev = spec.revision + 1
+        path = self._spec_path(spec.candidate_id, rev)
+        if path.exists():
+            nxt = self._load(path)
+            nxt.candidate_id = nxt.candidate_id or spec.candidate_id
+            nxt.pattern_id = nxt.pattern_id or spec.pattern_id
+            nxt.engine = nxt.engine or spec.engine
+            nxt.revision = rev
+            obs_site = getattr(observed, "reached_site", "") or "(no site)"
+            nxt.history = list(spec.history) + list(nxt.history) + [
+                f"refine(rev={rev}): loaded authored revision [observed={obs_site}]"]
+            return nxt
+        # No authored refinement: the proposed spec was the subagent's final answer. Return
+        # it unchanged (revision bumped) so the loop can only exhaust its budget honestly,
+        # never fabricate a new attempt the subagent did not author.
+        return ScenarioSpec(
+            candidate_id=spec.candidate_id, pattern_id=spec.pattern_id, engine=spec.engine,
+            actors=list(spec.actors), setup=list(spec.setup), trigger=list(spec.trigger),
+            target=spec.target, revision=rev,
+            history=list(spec.history) + [
+                f"refine(rev={rev}): no further authored revision (no-API replay; "
+                f"budget will exhaust)"])

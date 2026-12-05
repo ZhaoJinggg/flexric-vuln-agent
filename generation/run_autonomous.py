@@ -23,15 +23,63 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent.parent.parent / ".env")
 
 
-def _load_candidates(candidate_ids: list[str] | None = None) -> list:
-    """Load candidates from discovery_v2 (full fields), filtered to the aligned set."""
+def _candidate_from_dict(c: dict):
+    from ..agents.base import Candidate
+
+    return Candidate(
+        candidate_id=c.get("candidate_id", ""),
+        pattern_id=c.get("pattern_id", ""),
+        entry_point=c.get("entry_point", ""),
+        file_path=c.get("file_path", ""),
+        function_name=c.get("function_name", ""),
+        line_number=c.get("line_number"),
+        description=c.get("description", ""),
+    )
+
+
+def _load_sim_candidates(candidate_ids: list[str] | None = None) -> list:
+    """Load the CURRENT clean-room candidate set from ``discovery_sim_*.json`` (all 9
+    patterns). This is the set the clean-room EA actually ran against; the API path
+    (``--candidates sim``) targets it so external reproduction hits the real candidates,
+    not the stale ``aligned_full29`` set."""
+    import glob
+
+    results_dir = Path(__file__).resolve().parent.parent / "results"
+    candidates = []
+    for path in sorted(glob.glob(str(results_dir / "discovery_sim_*.json"))):
+        try:
+            with open(path, encoding="utf-8") as f:
+                rows = json.load(f)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[autonomous] WARN: could not read {path}: {exc}", file=sys.stderr)
+            continue
+        for c in rows if isinstance(rows, list) else []:
+            cid = c.get("candidate_id", "")
+            if candidate_ids and cid not in candidate_ids:
+                continue
+            try:
+                candidates.append(_candidate_from_dict(c))
+            except Exception as exc:  # noqa: BLE001
+                print(f"[autonomous] WARN: skipped sim candidate {cid}: "
+                      f"{type(exc).__name__}: {exc}", file=sys.stderr)
+    return candidates
+
+
+def _load_candidates(candidate_ids: list[str] | None = None,
+                     source: str = "aligned") -> list:
+    """Load candidates. ``source='sim'`` uses the current clean-room ``discovery_sim_*``
+    set; ``source='aligned'`` (default) uses the historical discovery_v2 + aligned_full29
+    set for backward compatibility."""
+    if source == "sim":
+        return _load_sim_candidates(candidate_ids)
+
     results_dir = Path(__file__).resolve().parent.parent / "results"
 
     discovery_path = results_dir / "discovery_v2.json"
     aligned_path = results_dir / "aligned_full29.json"
 
     if not discovery_path.exists():
-        print("[ERROR] discovery_v2.json not found", file=sys.stderr)
+        print("[ERROR] discovery_v2.json not found; try --candidates sim", file=sys.stderr)
         return []
 
     with open(discovery_path, encoding="utf-8") as f:
@@ -43,8 +91,6 @@ def _load_candidates(candidate_ids: list[str] | None = None) -> list:
             for entry in json.load(f):
                 aligned_meta[entry["id"]] = entry
 
-    from ..agents.base import Candidate
-
     candidates = []
     for c in discovery_raw:
         cid = c.get("candidate_id", "")
@@ -53,15 +99,7 @@ def _load_candidates(candidate_ids: list[str] | None = None) -> list:
         if not candidate_ids and cid not in aligned_meta:
             continue
         try:
-            cand = Candidate(
-                candidate_id=cid,
-                pattern_id=c.get("pattern_id", ""),
-                entry_point=c.get("entry_point", ""),
-                file_path=c.get("file_path", ""),
-                function_name=c.get("function_name", ""),
-                line_number=c.get("line_number"),
-                description=c.get("description", ""),
-            )
+            cand = _candidate_from_dict(c)
             meta = aligned_meta.get(cid, {})
             cand._aligned_route = meta.get("route", "")
             cand._aligned_site = meta.get("site", "")
@@ -80,19 +118,46 @@ def run(
     model: str = "claude-opus-4-5",
     out_path: str | None = None,
     mino_victim_dur: int = 20,
+    generator_kind: str = "llm",
+    specs_dir: str | None = None,
+    source: str = "aligned",
 ) -> dict[str, Any]:
-    """Run the autonomous path on selected (or all) candidates."""
-    from .scenario_generator import LLMScenarioGenerator
+    """Run the autonomous path on selected (or all) candidates.
+
+    ``generator_kind`` selects the B §6 generator:
+      * ``llm``  — ``LLMScenarioGenerator`` (Anthropic API; the external-reproduction path).
+      * ``file`` — ``FileScenarioGenerator`` (no-API; replays subagent-authored specs from
+                   ``specs_dir`` — the Claude Code / subscription path).
+      * ``mock`` — ``MockScenarioGenerator`` (inert placeholder; wiring smoke only).
+    Both real generators feed the identical LiveScenarioRunner -> RefineLoop ->
+    ConfirmationDispatcher path, so both are B-conformant; only the generator differs.
+    """
     from .scenario_runner import LiveScenarioRunner
     from .refine_loop import CompositeReachPredicate, RefineLoop, RefineResult
     from ..confirmation.dispatcher import ConfirmationDispatcher
 
-    candidates = _load_candidates(candidate_ids)
+    candidates = _load_candidates(candidate_ids, source=source)
     if not candidates:
         print("[autonomous] No candidates to run.")
         return {"candidates": [], "summary": {}}
 
-    generator = LLMScenarioGenerator(model=model)
+    if generator_kind == "file":
+        from .scenario_generator import FileScenarioGenerator
+
+        if not specs_dir:
+            specs_dir = str(Path(__file__).resolve().parent / "specs")
+        generator = FileScenarioGenerator(specs_dir=specs_dir)
+        print(f"[autonomous] generator=file (no-API), specs_dir={specs_dir}")
+    elif generator_kind == "mock":
+        from .scenario_generator import MockScenarioGenerator
+
+        generator = MockScenarioGenerator()
+        print("[autonomous] generator=mock (inert placeholder — wiring smoke only)")
+    else:
+        from .scenario_generator import LLMScenarioGenerator
+
+        generator = LLMScenarioGenerator(model=model)
+        print(f"[autonomous] generator=llm (API), model={model}")
     runner = LiveScenarioRunner(mino_victim_dur=mino_victim_dur)
     predicate = CompositeReachPredicate()
     dispatcher = ConfirmationDispatcher(model=model)
@@ -199,13 +264,29 @@ def main():
         help="Comma-separated candidate IDs to run (default: all)",
     )
     parser.add_argument(
-        "--budget", type=int, default=5, help="Refine attempts per candidate"
+        "--budget", type=int, default=None,
+        help="Refine attempts per candidate (default: 1 for --generator file, else 5)"
     )
     parser.add_argument(
         "--model",
         type=str,
         default="claude-opus-4-5",
         help="Model for LLM scenario generation",
+    )
+    parser.add_argument(
+        "--generator", type=str, default="llm", choices=["llm", "file", "mock"],
+        help="Scenario generator: llm=Anthropic API (reproduction), "
+             "file=no-API replay of subagent-authored specs (Claude Code), mock=inert",
+    )
+    parser.add_argument(
+        "--specs-dir", type=str, default=None,
+        help="Directory of authored ScenarioSpec JSONs for --generator file "
+             "(default: generation/specs)",
+    )
+    parser.add_argument(
+        "--candidates", type=str, default="aligned", choices=["aligned", "sim"],
+        help="Candidate source: sim=current clean-room discovery_sim_* set, "
+             "aligned=historical aligned_full29 set",
     )
     parser.add_argument("--out", type=str, default=None, help="Output JSON path")
     parser.add_argument(
@@ -221,12 +302,17 @@ def main():
         if args.candidate_ids
         else None
     )
+    budget = args.budget if args.budget is not None else (
+        1 if args.generator == "file" else 5)
     run(
         candidate_ids=ids,
-        budget=args.budget,
+        budget=budget,
         model=args.model,
         out_path=args.out,
         mino_victim_dur=args.mino_victim_dur,
+        generator_kind=args.generator,
+        specs_dir=args.specs_dir,
+        source=args.candidates,
     )
 
 

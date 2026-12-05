@@ -1,0 +1,32 @@
+{
+  "candidate_id": "PD3-SIM-001",
+  "pattern_id": "PD3",
+  "engine": "residual_state",
+  "actors": [
+    {"role": "attacker", "actor_id": "session1", "lifetime": "persistent"},
+    {"role": "observer", "actor_id": "observer", "lifetime": "persistent"}
+  ],
+  "setup": [
+    {"kind": "start_xapp", "actor_id": "session1", "params": {"role": "attacker", "lifetime": "persistent"}}
+  ],
+  "trigger": [
+    {"kind": "send_e2_message", "actor_id": "session1",
+     "params": {"message_type": "SETUP", "fields": {"ran_function_id": "148"}},
+     "note": "First E42 Setup on the connection -> xapp_id=N (generate_setup_response mints xapp_id=iapp->xapp_id++, msg_handler_iapp.c:215)."},
+    {"kind": "send_e2_message", "actor_id": "session1",
+     "params": {"message_type": "SETUP", "fields": {"ran_function_id": "148"}},
+     "note": "Second E42 Setup on the SAME connection -> xapp_id=N+1. add_map_xapps_sad asserts only left-key novelty (map_xapps_sockaddr.c:141); never checks the connection already has an identity. One SCTP association accrues two principal identities; prior binding not revoked."},
+    {"kind": "observe", "actor_id": "observer",
+     "params": {"observe": "ric_liveness_and_indication_stream"},
+     "note": "Compare the two minted xapp_ids (@@XAPP_ID markers)."}
+  ],
+  "target": {
+    "predicted_site": "e42_iapp.c:209",
+    "predicted_sites": ["e42_iapp.c:209", "map_xapps_sockaddr.c:141"],
+    "class_predicate": "identifier_advances_without_cleanup",
+    "predicate_params": {"source": "design B §5 effect predicate (residual/identity multiplication)",
+                         "note": "faithful mechanism is two setups on ONE association; the residual_state builder reproduces the identifier-advance signal via disconnect/reconnect"}
+  },
+  "revision": 0,
+  "history": ["authored by Claude Code subagent (no-API); E42 identity multiplication (two setups), identifier advances without cleanup"]
+}

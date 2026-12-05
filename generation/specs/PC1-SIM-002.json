@@ -1,0 +1,30 @@
+{
+  "candidate_id": "PC1-SIM-002",
+  "pattern_id": "PC1",
+  "engine": "unbounded_allocation",
+  "actors": [
+    {"role": "attacker", "actor_id": "attacker_xapp", "lifetime": "transient"},
+    {"role": "observer", "actor_id": "observer", "lifetime": "persistent"}
+  ],
+  "setup": [
+    {"kind": "start_xapp", "actor_id": "attacker_xapp", "params": {"role": "attacker", "lifetime": "transient"}},
+    {"kind": "register_e2_node", "actor_id": "attacker_xapp", "params": {"func_id": "148", "node_identity": "gNB-1"}}
+  ],
+  "trigger": [
+    {"kind": "send_e2_message", "actor_id": "attacker_xapp",
+     "params": {"message_type": "SUBSCRIPTION",
+                "fields": {"ran_function_id": "148", "num_connections": "50"}},
+     "note": "Subscription flood; each subscription grows the pub_sub listener array via register_listeners_for_ran_func_id -> seq_push_back with no bound."},
+    {"kind": "observe", "actor_id": "observer",
+     "params": {"observe": "ric_liveness_and_indication_stream"},
+     "note": "Measure accepted subscriptions vs RIC liveness (@@DOS markers)."}
+  ],
+  "target": {
+    "predicted_site": "near_ric.c:807",
+    "predicted_sites": ["near_ric.c:807"],
+    "class_predicate": "allocation_count_exceeds_cap",
+    "predicate_params": {"source": "design B §5 effect predicate (resource exhaustion — listener array growth)"}
+  },
+  "revision": 0,
+  "history": ["authored by Claude Code subagent (no-API); same subscription flood as PC1-SIM-001, listener-array growth vector"]
+}

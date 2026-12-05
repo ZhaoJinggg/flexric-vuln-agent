@@ -79,6 +79,11 @@ class ScenarioTarget:
     predicted_sites: list[str] = field(default_factory=list)
     class_predicate: str = ""                       # e.g. "victim_indication_rate_drop"
     predicate_params: dict[str, Any] = field(default_factory=dict)
+    route: str = ""                                 # optional confirm-route override:
+    #   "crash" | "measurement" | "mino". Empty = route by the candidate's engine class
+    #   (the default). Set it when a candidate manifests off its engine's default route —
+    #   e.g. a PC1/PD3 candidate (measurement engines) that actually CRASHES at a site, so
+    #   it must be judged by crash-site matching, not the MeasurementOracle.
 
 
 @dataclass
@@ -103,6 +108,39 @@ class ScenarioSpec:
     def to_dict(self) -> dict[str, Any]:
         """JSON-serializable view (for logging / the honest ledger)."""
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "ScenarioSpec":
+        """Reconstruct a ScenarioSpec from its ``to_dict`` form (or a hand-authored JSON).
+
+        This is the deserialization seam the no-API ``FileScenarioGenerator`` uses: a
+        subagent authors the spec as JSON (its ``propose``/``refine`` output, design §6),
+        and this turns it back into the typed structure the runner consumes. Unknown keys
+        are ignored and missing keys fall back to defaults, so a terse hand-written spec
+        (just ``candidate_id`` + ``engine`` + ``trigger``) still loads.
+        """
+        if not isinstance(d, dict):
+            raise TypeError(f"ScenarioSpec.from_dict expects a dict, got {type(d).__name__}")
+        tgt = d.get("target") or {}
+        return cls(
+            candidate_id=d.get("candidate_id", ""),
+            pattern_id=d.get("pattern_id", ""),
+            engine=d.get("engine", ""),
+            actors=[Actor(**{k: a[k] for k in ("role", "actor_id", "lifetime") if k in a})
+                    for a in (d.get("actors") or []) if isinstance(a, dict)],
+            setup=[PrimitiveCall(**{k: s[k] for k in ("kind", "actor_id", "params", "note")
+                                    if k in s})
+                   for s in (d.get("setup") or []) if isinstance(s, dict)],
+            trigger=[PrimitiveCall(**{k: s[k] for k in ("kind", "actor_id", "params", "note")
+                                      if k in s})
+                     for s in (d.get("trigger") or []) if isinstance(s, dict)],
+            target=ScenarioTarget(**{k: tgt[k] for k in (
+                "predicted_site", "predicted_sites", "class_predicate", "predicate_params",
+                "route")
+                if k in tgt}),
+            revision=int(d.get("revision", 0) or 0),
+            history=list(d.get("history") or []),
+        )
 
     def summary(self) -> str:
         """One-line human-readable summary for the refine-loop trace."""

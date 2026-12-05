@@ -1,0 +1,35 @@
+{
+  "candidate_id": "PD3-SIM-002",
+  "pattern_id": "PD3",
+  "engine": "residual_state",
+  "actors": [
+    {"role": "attacker", "actor_id": "session1", "lifetime": "abrupt"},
+    {"role": "attacker", "actor_id": "session2", "lifetime": "transient"},
+    {"role": "observer", "actor_id": "observer", "lifetime": "persistent"}
+  ],
+  "setup": [
+    {"kind": "start_xapp", "actor_id": "session1", "params": {"role": "attacker", "lifetime": "abrupt"}}
+  ],
+  "trigger": [
+    {"kind": "send_e2_message", "actor_id": "session1",
+     "params": {"message_type": "SETUP", "fields": {"ran_function_id": "148"}},
+     "note": "Session 1 E42 Setup -> xapp_id=N."},
+    {"kind": "lifecycle_event", "actor_id": "session1",
+     "params": {"event": "abrupt_close"},
+     "note": "Abrupt close (SO_LINGER RST) with no cleanup; iApp binding not reclaimed."},
+    {"kind": "send_e2_message", "actor_id": "session2",
+     "params": {"message_type": "SETUP", "fields": {"ran_function_id": "148"}},
+     "note": "Session 2 reconnect E42 Setup -> xapp_id=N+1 (prior state leaked, not reused)."},
+    {"kind": "observe", "actor_id": "observer",
+     "params": {"observe": "ric_liveness_and_indication_stream"},
+     "note": "Compare xapp_id across sessions (@@XAPP_ID markers)."}
+  ],
+  "target": {
+    "predicted_site": "e42_iapp.c:242",
+    "predicted_sites": ["e42_iapp.c:242", "map_xapps_sockaddr.c:141"],
+    "class_predicate": "identifier_advances_without_cleanup",
+    "predicate_params": {"source": "design B §5 effect predicate (residual state)"}
+  },
+  "revision": 0,
+  "history": ["authored by Claude Code subagent (no-API); disconnect/reconnect residual xapp_id leak (SCENARIO_37234)"]
+}

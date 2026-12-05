@@ -1,0 +1,414 @@
+{
+  "summary": {
+    "total": 4,
+    "reached": 3,
+    "confirmed": 3,
+    "reach_rate": "3/4",
+    "confirm_rate": "3/4",
+    "model": "claude-opus-4-5",
+    "budget": 1
+  },
+  "results": [
+    {
+      "candidate_id": "PA2-SIM-007",
+      "pattern_id": "PA2",
+      "reached": false,
+      "status": "budget_exhausted",
+      "attempts": 1,
+      "elapsed_s": 9.2,
+      "verdict": null,
+      "final_spec": {
+        "candidate_id": "PA2-SIM-007",
+        "pattern_id": "PA2",
+        "engine": "unchecked_reference",
+        "actors": [
+          {
+            "role": "attacker",
+            "actor_id": "rogue_e2_node",
+            "lifetime": "transient"
+          },
+          {
+            "role": "observer",
+            "actor_id": "observer",
+            "lifetime": "persistent"
+          }
+        ],
+        "setup": [
+          {
+            "kind": "start_xapp",
+            "actor_id": "rogue_e2_node",
+            "params": {
+              "role": "attacker",
+              "lifetime": "transient"
+            },
+            "note": ""
+          },
+          {
+            "kind": "register_e2_node",
+            "actor_id": "rogue_e2_node",
+            "params": {
+              "func_id": "148",
+              "node_identity": "gNB-1"
+            },
+            "note": ""
+          },
+          {
+            "kind": "set_identifier",
+            "actor_id": "rogue_e2_node",
+            "params": {
+              "ric_request_id": "9999",
+              "ran_function_id": "148"
+            },
+            "note": ""
+          }
+        ],
+        "trigger": [
+          {
+            "kind": "send_e2_message",
+            "actor_id": "rogue_e2_node",
+            "params": {
+              "message_type": "SUBSCRIPTION_RESPONSE",
+              "fields": {
+                "ric_requestor_id": "9999",
+                "ran_function_id": "148",
+                "len_admitted": "2"
+              }
+            },
+            "note": "Rogue E2 node sends an unsolicited RIC Subscription Response with 2 admitted actions (len_admitted=2). No matching pending event exists, so stop_pending_event's assoc_rb_tree_extract aborts."
+          },
+          {
+            "kind": "observe",
+            "actor_id": "observer",
+            "params": {
+              "observe": "ric_liveness_and_indication_stream"
+            },
+            "note": "Expect RIC SIGABRT at the rb-tree extract."
+          }
+        ],
+        "target": {
+          "predicted_site": "assoc_rb_tree.c:457",
+          "predicted_sites": [
+            "assoc_rb_tree.c:457",
+            "msg_handler_ric.c:116"
+          ],
+          "class_predicate": "",
+          "predicate_params": {}
+        },
+        "revision": 1,
+        "history": [
+          "authored by Claude Code subagent (no-API); unsolicited multi-action RIC Subscription Response -> downstream assoc_rb_tree_extract assert",
+          "propose: loaded subagent-authored ScenarioSpec (no-API / Claude Code path)",
+          "refine(rev=1): no further authored revision (no-API replay; budget will exhaust)"
+        ]
+      },
+      "observed_history": [
+        "ObservedSignal(attempt=1, site=e2ap_msg_dec_asn.c:647, ric_alive=False, measurement={})"
+      ]
+    },
+    {
+      "candidate_id": "PC1-SIM-002",
+      "pattern_id": "PC1",
+      "reached": true,
+      "status": "reached",
+      "attempts": 1,
+      "elapsed_s": 9.4,
+      "verdict": {
+        "confirmed": true,
+        "oracle": "MeasurementOracle",
+        "signal_type": "dos",
+        "evidence": "iApp accepted 50/50 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).",
+        "crash_site": "",
+        "site_matched": null
+      },
+      "final_spec": {
+        "candidate_id": "PC1-SIM-002",
+        "pattern_id": "PC1",
+        "engine": "unbounded_allocation",
+        "actors": [
+          {
+            "role": "attacker",
+            "actor_id": "attacker_xapp",
+            "lifetime": "transient"
+          },
+          {
+            "role": "observer",
+            "actor_id": "observer",
+            "lifetime": "persistent"
+          }
+        ],
+        "setup": [
+          {
+            "kind": "start_xapp",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "role": "attacker",
+              "lifetime": "transient"
+            },
+            "note": ""
+          },
+          {
+            "kind": "register_e2_node",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "func_id": "148",
+              "node_identity": "gNB-1"
+            },
+            "note": ""
+          }
+        ],
+        "trigger": [
+          {
+            "kind": "send_e2_message",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "message_type": "SUBSCRIPTION",
+              "fields": {
+                "ran_function_id": "148",
+                "num_connections": "50"
+              }
+            },
+            "note": "Subscription flood; each subscription grows the pub_sub listener array via register_listeners_for_ran_func_id -> seq_push_back with no bound."
+          },
+          {
+            "kind": "observe",
+            "actor_id": "observer",
+            "params": {
+              "observe": "ric_liveness_and_indication_stream"
+            },
+            "note": "Measure accepted subscriptions vs RIC liveness (@@DOS markers)."
+          }
+        ],
+        "target": {
+          "predicted_site": "near_ric.c:807",
+          "predicted_sites": [
+            "near_ric.c:807"
+          ],
+          "class_predicate": "allocation_count_exceeds_cap",
+          "predicate_params": {
+            "source": "design B \u00a75 effect predicate (resource exhaustion \u2014 listener array growth)"
+          }
+        },
+        "revision": 0,
+        "history": [
+          "authored by Claude Code subagent (no-API); same subscription flood as PC1-SIM-001, listener-array growth vector",
+          "propose: loaded subagent-authored ScenarioSpec (no-API / Claude Code path)"
+        ]
+      },
+      "observed_history": [
+        "ObservedSignal(attempt=1, site=(no site), ric_alive=True, measurement={'dos_connected': 50, 'dos_requested': 50, 'allocation_count_exceeds_cap': True})"
+      ]
+    },
+    {
+      "candidate_id": "PC1-SIM-003",
+      "pattern_id": "PC1",
+      "reached": true,
+      "status": "reached",
+      "attempts": 1,
+      "elapsed_s": 9.4,
+      "verdict": {
+        "confirmed": true,
+        "oracle": "MeasurementOracle",
+        "signal_type": "dos",
+        "evidence": "iApp accepted 50/50 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).",
+        "crash_site": "",
+        "site_matched": null
+      },
+      "final_spec": {
+        "candidate_id": "PC1-SIM-003",
+        "pattern_id": "PC1",
+        "engine": "unbounded_allocation",
+        "actors": [
+          {
+            "role": "attacker",
+            "actor_id": "attacker_xapp",
+            "lifetime": "transient"
+          },
+          {
+            "role": "observer",
+            "actor_id": "observer",
+            "lifetime": "persistent"
+          }
+        ],
+        "setup": [
+          {
+            "kind": "start_xapp",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "role": "attacker",
+              "lifetime": "transient"
+            },
+            "note": ""
+          },
+          {
+            "kind": "register_e2_node",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "func_id": "148",
+              "node_identity": "gNB-1"
+            },
+            "note": ""
+          }
+        ],
+        "trigger": [
+          {
+            "kind": "send_e2_message",
+            "actor_id": "attacker_xapp",
+            "params": {
+              "message_type": "SUBSCRIPTION",
+              "fields": {
+                "ran_function_id": "148",
+                "num_connections": "50"
+              }
+            },
+            "note": "Subscription flood; each subscription creates a timer fd via timerfd_create in fwd_ric_subscription_request with no cap or cleanup."
+          },
+          {
+            "kind": "observe",
+            "actor_id": "observer",
+            "params": {
+              "observe": "ric_liveness_and_indication_stream"
+            },
+            "note": "Measure accepted subscriptions vs RIC liveness (@@DOS markers)."
+          }
+        ],
+        "target": {
+          "predicted_site": "near_ric.c:807",
+          "predicted_sites": [
+            "near_ric.c:807"
+          ],
+          "class_predicate": "allocation_count_exceeds_cap",
+          "predicate_params": {
+            "source": "design B \u00a75 effect predicate (resource exhaustion \u2014 timer fd leak)"
+          }
+        },
+        "revision": 0,
+        "history": [
+          "authored by Claude Code subagent (no-API); same subscription flood as PC1-SIM-001, timer-fd-leak vector",
+          "propose: loaded subagent-authored ScenarioSpec (no-API / Claude Code path)"
+        ]
+      },
+      "observed_history": [
+        "ObservedSignal(attempt=1, site=(no site), ric_alive=True, measurement={'dos_connected': 50, 'dos_requested': 50, 'allocation_count_exceeds_cap': True})"
+      ]
+    },
+    {
+      "candidate_id": "PD3-SIM-001",
+      "pattern_id": "PD3",
+      "reached": true,
+      "status": "reached",
+      "attempts": 1,
+      "elapsed_s": 14.2,
+      "verdict": {
+        "confirmed": true,
+        "oracle": "MeasurementOracle",
+        "signal_type": "residual_state",
+        "evidence": "E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive.",
+        "crash_site": "",
+        "site_matched": null
+      },
+      "final_spec": {
+        "candidate_id": "PD3-SIM-001",
+        "pattern_id": "PD3",
+        "engine": "residual_state",
+        "actors": [
+          {
+            "role": "attacker",
+            "actor_id": "session1",
+            "lifetime": "persistent"
+          },
+          {
+            "role": "observer",
+            "actor_id": "observer",
+            "lifetime": "persistent"
+          }
+        ],
+        "setup": [
+          {
+            "kind": "start_xapp",
+            "actor_id": "session1",
+            "params": {
+              "role": "attacker",
+              "lifetime": "persistent"
+            },
+            "note": ""
+          }
+        ],
+        "trigger": [
+          {
+            "kind": "send_e2_message",
+            "actor_id": "session1",
+            "params": {
+              "message_type": "SETUP",
+              "fields": {
+                "ran_function_id": "148"
+              }
+            },
+            "note": "First E42 Setup on the connection -> xapp_id=N (generate_setup_response mints xapp_id=iapp->xapp_id++, msg_handler_iapp.c:215)."
+          },
+          {
+            "kind": "send_e2_message",
+            "actor_id": "session1",
+            "params": {
+              "message_type": "SETUP",
+              "fields": {
+                "ran_function_id": "148"
+              }
+            },
+            "note": "Second E42 Setup on the SAME connection -> xapp_id=N+1. add_map_xapps_sad asserts only left-key novelty (map_xapps_sockaddr.c:141); never checks the connection already has an identity. One SCTP association accrues two principal identities; prior binding not revoked."
+          },
+          {
+            "kind": "observe",
+            "actor_id": "observer",
+            "params": {
+              "observe": "ric_liveness_and_indication_stream"
+            },
+            "note": "Compare the two minted xapp_ids (@@XAPP_ID markers)."
+          }
+        ],
+        "target": {
+          "predicted_site": "e42_iapp.c:209",
+          "predicted_sites": [
+            "e42_iapp.c:209",
+            "map_xapps_sockaddr.c:141"
+          ],
+          "class_predicate": "identifier_advances_without_cleanup",
+          "predicate_params": {
+            "source": "design B \u00a75 effect predicate (residual/identity multiplication)",
+            "note": "faithful mechanism is two setups on ONE association; the residual_state builder reproduces the identifier-advance signal via disconnect/reconnect"
+          }
+        },
+        "revision": 0,
+        "history": [
+          "authored by Claude Code subagent (no-API); E42 identity multiplication (two setups), identifier advances without cleanup",
+          "propose: loaded subagent-authored ScenarioSpec (no-API / Claude Code path)"
+        ]
+      },
+      "observed_history": [
+        "ObservedSignal(attempt=1, site=(no site), ric_alive=True, measurement={'xapp_id_1': 7, 'xapp_id_2': 8, 'identifier_advances_without_cleanup': True})"
+      ]
+    }
+  ],
+  "events": [
+    "[candidate PA2-SIM-007] pattern=PA2 budget=1",
+    "  propose -> ScenarioSpec(cand=PA2-SIM-007, engine=unchecked_reference, rev=0, actors=2, setup=3, trigger=2, target=assoc_rb_tree.c:457)",
+    "  attempt 1: run  -> ObservedSignal(attempt=1, site=e2ap_msg_dec_asn.c:647, ric_alive=False, measurement={})",
+    "  attempt 1: reached? no  -> refine",
+    "  refine  -> ScenarioSpec(cand=PA2-SIM-007, engine=unchecked_reference, rev=1, actors=2, setup=3, trigger=2, target=assoc_rb_tree.c:457)",
+    "  budget exhausted after 1 attempts -> not reproduced (honest)",
+    "[candidate PC1-SIM-002] pattern=PC1 budget=1",
+    "  propose -> ScenarioSpec(cand=PC1-SIM-002, engine=unbounded_allocation, rev=0, actors=2, setup=2, trigger=2, target=near_ric.c:807)",
+    "  attempt 1: run  -> ObservedSignal(attempt=1, site=(no site), ric_alive=True, measurement={'dos_connected': 50, 'dos_requested': 50, 'allocation_count_exceeds_cap': True})",
+    "  attempt 1: reached? YES -> handing to confirmation authority",
+    "  verdict -> confirmed=True oracle=MeasurementOracle evidence='iApp accepted 50/50 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).'",
+    "[candidate PC1-SIM-003] pattern=PC1 budget=1",
+    "  propose -> ScenarioSpec(cand=PC1-SIM-003, engine=unbounded_allocation, rev=0, actors=2, setup=2, trigger=2, target=near_ric.c:807)",
+    "  attempt 1: run  -> ObservedSignal(attempt=1, site=(no site), ric_alive=True, measurement={'dos_connected': 50, 'dos_requested': 50, 'allocation_count_exceeds_cap': True})",
+    "  attempt 1: reached? YES -> handing to confirmation authority",
+    "  verdict -> confirmed=True oracle=MeasurementOracle evidence='iApp accepted 50/50 E42 Setup connections without rate limiting or connection cap. RIC stayed alive (DoS via resource exhaustion).'",
+    "[candidate PD3-SIM-001] pattern=PD3 budget=1",
+    "  propose -> ScenarioSpec(cand=PD3-SIM-001, engine=residual_state, rev=0, actors=2, setup=1, trigger=3, target=e42_iapp.c:209)",
+    "  attempt 1: run  -> ObservedSignal(attempt=1, site=(no site), ric_alive=True, measurement={'xapp_id_1': 7, 'xapp_id_2': 8, 'identifier_advances_without_cleanup': True})",
+    "  attempt 1: reached? YES -> handing to confirmation authority",
+    "  verdict -> confirmed=True oracle=MeasurementOracle evidence='E42 Setup Response xapp_id: session1=7, session2=8 (incremented without cleanup after abrupt disconnect). RIC alive.'"
+  ]
+}

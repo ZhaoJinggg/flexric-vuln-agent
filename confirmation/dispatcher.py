@@ -68,6 +68,17 @@ class ConfirmationDispatcher:
             return "measurement"
         return "crash"
 
+    @staticmethod
+    def _effective_route(candidate_route: str, spec: Any) -> str:
+        """Route by the candidate's engine class by default, but honor an explicit
+        ``spec.target.route`` override when one is set. A ScenarioSpec may declare that its
+        candidate manifests off the engine's default route (e.g. a measurement-engine PC1/PD3
+        candidate that CRASHES), so confirmation must apply the matching oracle. Only the
+        three known routes override; anything else falls through to the engine default."""
+        tgt = getattr(spec, "target", None) if spec is not None else None
+        override = (getattr(tgt, "route", "") or "").strip().lower() if tgt is not None else ""
+        return override if override in ("crash", "measurement", "mino") else candidate_route
+
     def confirm(self, candidate: Candidate) -> ConfirmationVerdict:
         r = self.route(candidate)
         if r == "mino":
@@ -193,7 +204,7 @@ class ConfirmationDispatcher:
         has already produced the observation. The crash route's LLM fallback (Layer 2
         ``LogJudge``) is intentionally NOT taken here: it would require a model call, and a
         signal with no cited crash line fails closed (not confirmed)."""
-        r = self.route(candidate)
+        r = self._effective_route(self.route(candidate), spec)
         if r == "mino":
             return self._judge_mino_signal(candidate, observed, spec)
         if r == "measurement":
