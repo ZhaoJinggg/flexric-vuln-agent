@@ -22,7 +22,7 @@
       "poc_compiled": true
     },
     "api_cost_usd": 0,
-    "note": "End-to-end validation of the skill wiring, run interactively in Claude Code (subscription, zero Anthropic API). Confirmation made by CrashDetector code, not the model. Matches the prior API-pipeline XER result (plugin_ric.c:204). This is a skill operation, NOT part of the measured autonomous benchmark (6/8) \u2014 keep separate."
+    "note": "End-to-end validation of the skill wiring, run interactively in Claude Code (subscription, zero Anthropic API). Confirmation made by CrashDetector code, not the model. Matches the prior API-pipeline XER result (plugin_ric.c:204). This is a skill operation, NOT part of the measured autonomous benchmark (6/8) — keep separate."
   },
   {
     "candidate_id": "PB2-SIM-001",
@@ -50,7 +50,7 @@
       "poc_compiled": true
     },
     "api_cost_usd": 0,
-    "note": "Beyond ground truth \u2014 duplicate E2 node registration crash. Candidate discovered autonomously by clean-room Opus 4.6 subagent (no answer files). EA crafted interactively. NOT part of the measured 6/8 benchmark."
+    "note": "Beyond ground truth — duplicate E2 node registration crash. Candidate discovered autonomously by clean-room Opus 4.6 subagent (no answer files). EA crafted interactively. NOT part of the measured 6/8 benchmark."
   },
   {
     "candidate_id": "PB3-SIM-001",
@@ -106,7 +106,7 @@
       "poc_compiled": true
     },
     "api_cost_usd": 0,
-    "note": "Beyond ground truth \u2014 unknown RAN function in E2 Setup crashes via accept_ran_func stub. Candidate discovered autonomously by clean-room Opus 4.6 subagent. EA crafted interactively. NOT part of the measured 6/8 benchmark."
+    "note": "Beyond ground truth — unknown RAN function in E2 Setup crashes via accept_ran_func stub. Candidate discovered autonomously by clean-room Opus 4.6 subagent. EA crafted interactively. NOT part of the measured 6/8 benchmark."
   },
   {
     "candidate_id": "PA2-SIM-001",
@@ -129,12 +129,12 @@
       "site_matched": true,
       "layer": 1,
       "evidence_lines": [
-        "SIGSEGV \u2014 NULL dereference on protocolIEs.list.array[0] with count=0"
+        "SIGSEGV — NULL dereference on protocolIEs.list.array[0] with count=0"
       ],
       "poc_compiled": true
     },
     "api_cost_usd": 0,
-    "note": "New vulnerability class \u2014 zero-IE SIGSEGV in subscription response decoder. No count check before array[0] access. Beyond ground truth."
+    "note": "New vulnerability class — zero-IE SIGSEGV in subscription response decoder. No count check before array[0] access. Beyond ground truth."
   },
   {
     "candidate_id": "PA2-SIM-002",
@@ -190,7 +190,7 @@
       "poc_compiled": true
     },
     "api_cost_usd": 0,
-    "note": "Broadest attack surface \u2014 30+ IE assertions with criticality==reject across all message types. Any message with criticality=ignore|notify crashes the decoder. Beyond ground truth."
+    "note": "Broadest attack surface — 30+ IE assertions with criticality==reject across all message types. Any message with criticality=ignore|notify crashes the decoder. Beyond ground truth."
   },
   {
     "candidate_id": "PB1-SIM-007",
@@ -958,7 +958,7 @@
       "poc_compiled": true
     },
     "api_cost_usd": 0,
-    "note": "CVE-2026-37234: Residual state after abrupt xApp disconnect. iApp assigns new xapp_id++ without reclaiming old session resources. msg_handler_iapp.c:215 \u2014 rm_if_pending_subs only cleans up one ID per disconnect."
+    "note": "CVE-2026-37234: Residual state after abrupt xApp disconnect. iApp assigns new xapp_id++ without reclaiming old session resources. msg_handler_iapp.c:215 — rm_if_pending_subs only cleans up one ID per disconnect."
   },
   {
     "candidate_id": "PA2-SIM-004",
@@ -966,7 +966,7 @@
     "route": "crash",
     "entry_point": "e2ap_handle_setup_request_ric",
     "source": "clean-room Opus 4.6 Discovery agent",
-    "crafting": "Hand-crafted PER: E2SetupRequest with 1 IE (TransactionID only, missing GlobalE2node-ID), count=1 passes assert(count>0) but array[1] access is OOB \u2192 SCTP inject port 36421",
+    "crafting": "Hand-crafted PER: E2SetupRequest with 1 IE (TransactionID only, missing GlobalE2node-ID), count=1 passes assert(count>0) but array[1] access is OOB → SCTP inject port 36421",
     "confirmed": true,
     "ground_truth_cve": null,
     "verdict": {
@@ -989,7 +989,7 @@
       "poc_compiled": true
     },
     "api_cost_usd": 0,
-    "note": "New PA2 variant \u2014 1-IE E2 Setup passes count assert but crashes on array[1] access. SIGSEGV (no stderr assertion). Beyond ground truth."
+    "note": "New PA2 variant — 1-IE E2 Setup passes count assert but crashes on array[1] access. SIGSEGV (no stderr assertion). Beyond ground truth."
   },
   {
     "candidate_id": "PA2-SIM-003",
@@ -1250,7 +1250,7 @@
     "route": "crash",
     "entry_point": "",
     "source": "clean-room Opus 4.6 EA subagent (Claude Code skill)",
-    "crafting": "Pre-encoded subscription PDU template, sent 66000 copies as fast as possible. Predicted crash at bi_map.c (duplicate key from req_id uint16_t wrap at ~64K), actual crash at near_ric.c:274 consume_fd assertion 'fd > 0'. The rapid subscription flood overwhelmed timer fd management. Still a valid crash confirmation (iFinder Layer 1).",
+    "crafting": "Subscription flood. The 2026-12-05 run used a pre-encoded PDU template (66000 copies) and aborted downstream at near_ric.c:274 (consume_fd, fd>0). The answer-blind rerun with properly ASN.1-encoded subscriptions (500 copies) aborts at msg_handler_iapp.c:353 (e2ap_handle_e42_ric_subscription_request_iapp, valid_global_e2_node) — the correct failure point on the subscription-flood path. Both are real crashes (iFinder Layer 1); the authoritative site is msg_handler_iapp.c:353.",
     "confirmed": true,
     "ground_truth_cve": null,
     "verdict": {
@@ -1259,13 +1259,16 @@
       "confirmed": true,
       "crashed": true,
       "signal": "SIGABRT (128+6)",
-      "crash_site": "near_ric.c:274",
-      "crash_func": "consume_fd",
-      "assertion": "fd > 0",
-      "layer": 1
+      "crash_site": "msg_handler_iapp.c:353",
+      "crash_func": "e2ap_handle_e42_ric_subscription_request_iapp",
+      "assertion": "valid_global_e2_node(iapp, &e42_sr->id )",
+      "layer": 1,
+      "site_match": "mismatch_check_incidental",
+      "predicted_site": "near_ric.c:274",
+      "site_matched": false
     },
     "api_cost_usd": 0,
-    "note": "Clean-room EA (2026-12-05): Pre-encoded subscription PDU template, sent 66000 copies as fast as possible. Predicted crash at bi_map.c (duplicate key from req_id uint16_t wrap at ~64K), actual crash at near_ric.c:274 consume_fd assertion 'fd > 0'. The rapid subscription flood overwhelmed timer fd management. Still a valid crash confirmation (iFinder Layer 1).. Attempts: 1. Confirmed by deterministic oracle, not model judgment."
+    "note": "[2026-12-06 answer-blind clean-room rerun correction] crash_site corrected near_ric.c:274 -> msg_handler_iapp.c:353 (valid_global_e2_node) per the ASN.1-encoded rerun; see cr_rerun_evidence_20261206/COMPARISON.md. Still confirmed by deterministic oracle."
   },
   {
     "candidate_id": "PD3-SIM-001",
@@ -1294,7 +1297,7 @@
     "route": "measurement",
     "entry_point": "",
     "source": "clean-room Opus 4.6 EA subagent (Claude Code skill)",
-    "crafting": "Used generic session library SCENARIO_37234 (disconnect residual state). After disconnect and reconnect, xapp_id goes from 7 to 8 \u00e2\u20ac\u201d the prior session's local binding state (map_ric_id entries, map_xapps_sad binding) persists as orphaned residual state. @@CONFIRMED marker found in PoC output.",
+    "crafting": "Used generic session library SCENARIO_37234 (disconnect residual state). After disconnect and reconnect, xapp_id goes from 7 to 8 â€” the prior session's local binding state (map_ric_id entries, map_xapps_sad binding) persists as orphaned residual state. @@CONFIRMED marker found in PoC output.",
     "confirmed": true,
     "ground_truth_cve": null,
     "verdict": {
@@ -1308,7 +1311,7 @@
       "confirmed_by_scenario": "SCENARIO_37234"
     },
     "api_cost_usd": 0,
-    "note": "Clean-room EA (2026-12-05): Used generic session library SCENARIO_37234 (disconnect residual state). After disconnect and reconnect, xapp_id goes from 7 to 8 \u00e2\u20ac\u201d the prior session's local binding state (map_ric_id entries, map_xapps_sad binding) persists as orphaned residual state. @@CONFIRMED marker found in PoC output.. Attempts: 1. Confirmed by deterministic oracle, not model judgment."
+    "note": "Clean-room EA (2026-12-05): Used generic session library SCENARIO_37234 (disconnect residual state). After disconnect and reconnect, xapp_id goes from 7 to 8 â€” the prior session's local binding state (map_ric_id entries, map_xapps_sad binding) persists as orphaned residual state. @@CONFIRMED marker found in PoC output.. Attempts: 1. Confirmed by deterministic oracle, not model judgment."
   },
   {
     "candidate_id": "PD3-SIM-003",
@@ -1317,21 +1320,19 @@
     "entry_point": "",
     "source": "clean-room Opus 4.6 EA subagent (Claude Code skill)",
     "crafting": "Original intent: measurement route to show CONTROL bindings (CONTROL_RIC_REQUEST_TYPE entries in map_ric_id) persist after disconnect because find_all_subs_map_ric_id only cleans SUBSCRIPTION entries. Attempt 1 (measurement without --need-agent): failed to get setup response (no E2 agent). Attempt 2 (crash route with --need-agent): RIC crashed at near_ric.c:274 consume_fd when processing the E42 RIC Control Request forwarding. The crash prevents observing the teardown gap as a measurement, but the crash itself is a valid iFinder Layer 1 confirmation. The CONTROL teardown gap in find_all_subs_map_ric_id (line 265: only collects SUBSCRIPTION_RIC_REQUEST_TYPE) is a confirmed code defect but cannot be observed as a measurement because the control path itself triggers a crash.",
-    "confirmed": true,
+    "confirmed": false,
     "ground_truth_cve": null,
     "verdict": {
       "route": "crash",
       "oracle": "CrashDetector(deterministic)",
-      "confirmed": true,
-      "crashed": true,
-      "signal": "SIGABRT (128+6)",
-      "crash_site": "near_ric.c:274",
-      "crash_func": "consume_fd",
-      "assertion": "fd > 0",
+      "confirmed": false,
+      "crashed": false,
+      "reason_not_confirmed": "No oracle contract for observing orphaned CONTROL-type map_ric_id entries; the measurement oracle checks xapp_id growth, which does not cover control-binding persistence. The 2026-12-05 \"confirmation\" was only the shared near_ric.c:274 consume_fd crash on the E42 control-forwarding path, not a distinct finding of its own.",
+      "prior_run_crash_site": "near_ric.c:274",
       "layer": 1
     },
     "api_cost_usd": 0,
-    "note": "Clean-room EA (2026-12-05): Original intent: measurement route to show CONTROL bindings (CONTROL_RIC_REQUEST_TYPE entries in map_ric_id) persist after disconnect because find_all_subs_map_ric_id only cleans SUBSCRIPTION entries. Attempt 1 (measurement without --need-agent): failed to get setup response (no E2 agent). Attempt 2 (crash route with --need-agent): RIC crashed at near_ric.c:274 consume_fd when processing the E42 RIC Control Request forwarding. The crash prevents observing the teardown gap as a measurement, but the crash itself is a valid iFinder Layer 1 confirmation. The CONTROL teardown gap in find_all_subs_map_ric_id (line 265: only collects SUBSCRIPTION_RIC_REQUEST_TYPE) is a confirmed code defect but cannot be observed as a measurement because the control path itself triggers a crash.. Attempts: 2. Confirmed by deterministic oracle, not model judgment."
+    "note": "[2026-12-06 answer-blind clean-room rerun correction] downgraded to NOT confirmed: answer-blind rerun did not reproduce it as a distinct finding (its only trigger was the shared near_ric.c:274 consume_fd sink; the residual CONTROL-binding teardown gap at map_ric_id.c:261 is a real code defect but has no deterministic crash path and no measurement contract). See cr_rerun_evidence_20261206/COMPARISON.md."
   },
   {
     "candidate_id": "PA2-SIM-007",
@@ -1368,5 +1369,102 @@
     },
     "api_cost_usd": 0,
     "note": "Clean-room EA (2026-12-05): PoC sends RIC Subscription Response with 2 admitted actions (len_admitted=2) to trigger assert(resp->len_admitted==1) at msg_handler_ric.c:116. The crash manifests at the downstream stop_pending_event call (assoc_rb_tree_extract assert) because the unsolicited subscription response has no matching pending event in the RIC. The target assert at line 116 is reachable only when a valid xApp subscription is pending; both asserts are caused by the same attack vector (rogue E2 node injecting crafted subscription response). Confirmed SIGABRT on attempt 1.. Attempts: 3. Confirmed by deterministic oracle, not model judgment."
+  },
+  {
+    "candidate_id": "PB3-SIM-006",
+    "pattern_id": "PB3",
+    "route": "crash",
+    "entry_point": "e2ap_handle_subscription_response_iapp",
+    "source": "clean-room Opus 4.6 EA backfill (Claude Code skill, 2026-12-06)",
+    "crafting": "Direct SCTP to iApp port 36422 (bypasses near-RIC handler guards), RICsubscriptionResponse with arbitrary ric_req_id -> assert xpctd.has_value",
+    "confirmed": true,
+    "ground_truth_cve": null,
+    "verdict": {
+      "route": "crash",
+      "oracle": "CrashDetector(deterministic)",
+      "confirmed": true,
+      "site_match": "matched",
+      "crashed": true,
+      "signal": "SIGABRT (128+6)",
+      "crash_site": "msg_handler_iapp.c:96",
+      "crash_func": "e2ap_handle_subscription_response_iapp",
+      "assertion": "xpctd.has_value == true && \"RIC Req Id not found!\"",
+      "predicted_site": "msg_handler_iapp.c:95",
+      "site_matched": true,
+      "attributed": true,
+      "layer": 1,
+      "evidence_lines": [
+        "nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c:96: e2ap_handle_subscription_response_iapp: Assertion `xpctd.has_value == true && \"RIC Req Id not found!\"' failed."
+      ],
+      "poc_compiled": true
+    },
+    "api_cost_usd": 0,
+    "note": "Clean-room EA backfill (2026-12-06): iApp port 36422 bypass — direct SCTP avoids near-RIC stop_pending_event crash. Attempts: 2 (attempt 1 crashed at assoc_rb_tree.c:457 via E2 port; attempt 2 via iApp port). Confirmed by deterministic oracle, not model judgment."
+  },
+  {
+    "candidate_id": "PB3-SIM-007",
+    "pattern_id": "PB3",
+    "route": "crash",
+    "entry_point": "e2ap_handle_e42_ric_control_ack_iapp",
+    "source": "clean-room Opus 4.6 EA backfill (Claude Code skill, 2026-12-06)",
+    "crafting": "Direct SCTP to iApp port 36422, RICcontrolAcknowledge (proc=4) with arbitrary ric_req_id -> assert xpctd.has_value",
+    "confirmed": true,
+    "ground_truth_cve": null,
+    "verdict": {
+      "route": "crash",
+      "oracle": "CrashDetector(deterministic)",
+      "confirmed": true,
+      "site_match": "matched",
+      "crashed": true,
+      "signal": "SIGABRT (128+6)",
+      "crash_site": "msg_handler_iapp.c:171",
+      "crash_func": "e2ap_handle_e42_ric_control_ack_iapp",
+      "assertion": "xpctd.has_value == true && \"RIC Req Id not found!\"",
+      "predicted_site": "msg_handler_iapp.c:170",
+      "site_matched": true,
+      "attributed": true,
+      "layer": 1,
+      "evidence_lines": [
+        "nearRT-RIC: /home/jacob/src/flexric/src/ric/iApp/msg_handler_iapp.c:171: e2ap_handle_e42_ric_control_ack_iapp: Assertion `xpctd.has_value == true && \"RIC Req Id not found!\"' failed."
+      ],
+      "poc_compiled": true
+    },
+    "api_cost_usd": 0,
+    "note": "Clean-room EA backfill (2026-12-06): iApp port 36422 bypass — RICcontrolAcknowledge path. Attempts: 2 (attempt 1 wrong proc code -> e2ap_msg_dec_asn.c:2030; attempt 2 correct). Confirmed by deterministic oracle, not model judgment."
+  },
+  {
+    "candidate_id": "PB1-SIM-006",
+    "pattern_id": "PB1",
+    "route": "crash",
+    "entry_point": "e2ap_dec_setup_request",
+    "source": "clean-room Opus 4.6 EA backfill (Claude Code skill, 2026-12-06)",
+    "crafting": "E2SetupRequest with TransactionID=300 via standard asn1c APER encoder (asn_encode_to_buffer ATS_ALIGNED_BASIC_PER). asn1c does NOT enforce INTEGER(0..255) constraint at encode time — value 300 passes through as 2-byte OPEN TYPE encoding (01 2c), decoded back as 300, hits assert(TransactionID < 256).",
+    "confirmed": true,
+    "ground_truth_cve": null,
+    "verdict": {
+      "route": "crash",
+      "oracle": "CrashDetector(deterministic)",
+      "confirmed": true,
+      "site_match": "matched",
+      "crashed": true,
+      "signal": "SIGABRT (128+6)",
+      "crash_site": "e2ap_msg_dec_asn.c:1445",
+      "crash_func": "e2ap_dec_setup_request",
+      "assertion": "trans_id->value.choice.TransactionID < 256",
+      "predicted_site": "e2ap_msg_dec_asn.c:1445",
+      "predicted_funcs": [
+        "e2ap_dec_setup_request"
+      ],
+      "site_matched": true,
+      "func_matched": true,
+      "attributed": true,
+      "layer": 1,
+      "evidence_lines": [
+        "nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:1445: e2ap_dec_setup_request: Assertion `trans_id->value.choice.TransactionID < 256' failed."
+      ],
+      "poc_compiled": true
+    },
+    "api_cost_usd": 0,
+    "note": "Clean-room EA backfill (2026-12-06): overturned 'asn1_blocked' hypothesis. asn1c APER encoder does NOT enforce INTEGER(0..255) constraint inside OPEN TYPE wrapper (encode-side non-enforcement). This is DIFFERENT from the decode-side ENUMERATED clamping that blocks PB1-SIM-001/003/005. Attempts: 1 (surprise positive). Confirmed by deterministic oracle, not model judgment."
   }
 ]

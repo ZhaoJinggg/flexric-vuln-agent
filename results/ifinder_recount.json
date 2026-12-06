@@ -16,22 +16,22 @@
     }
   ],
   "ALL_ledger": {
-    "entries": 51,
+    "entries": 54,
     "stageA": {
-      "confirmed_tp": 49,
-      "not_crashed": 2
+      "confirmed_tp": 51,
+      "not_crashed": 3
     },
-    "attributed_tp_total": 49,
+    "attributed_tp_total": 51,
     "attributed_tp_by_route": {
-      "crash": 38,
+      "crash": 40,
       "measurement": 7,
       "mino": 4
     },
     "fp_incidental": [],
-    "distinct_findings_total": 36,
-    "distinct_crash_sites": 33,
+    "distinct_findings_total": 39,
+    "distinct_crash_sites": 36,
     "distinct_noncrash_mechanisms": 3,
-    "distinct_flaw_classes_secondary": 21,
+    "distinct_flaw_classes_secondary": 23,
     "crash_sites": {
       "plugin_ric.c:204": {
         "n": 1,
@@ -229,11 +229,28 @@
           "PA1-SIM-005"
         ]
       },
-      "near_ric.c:274": {
-        "n": 2,
+      "msg_handler_iapp.c:353": {
+        "n": 1,
         "candidates": [
-          "PC1-SIM-005",
-          "PD3-SIM-003"
+          "PC1-SIM-005"
+        ]
+      },
+      "msg_handler_iapp.c:96": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-006"
+        ]
+      },
+      "msg_handler_iapp.c:171": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-007"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1445": {
+        "n": 1,
+        "candidates": [
+          "PB1-SIM-006"
         ]
       }
     },
@@ -286,22 +303,22 @@
     }
   },
   "CLEAN_ROOM_ONLY": {
-    "entries": 48,
+    "entries": 51,
     "stageA": {
-      "confirmed_tp": 46,
-      "not_crashed": 2
+      "confirmed_tp": 48,
+      "not_crashed": 3
     },
-    "attributed_tp_total": 46,
+    "attributed_tp_total": 48,
     "attributed_tp_by_route": {
-      "crash": 36,
+      "crash": 38,
       "measurement": 6,
       "mino": 4
     },
     "fp_incidental": [],
-    "distinct_findings_total": 34,
-    "distinct_crash_sites": 31,
+    "distinct_findings_total": 37,
+    "distinct_crash_sites": 34,
     "distinct_noncrash_mechanisms": 3,
-    "distinct_flaw_classes_secondary": 19,
+    "distinct_flaw_classes_secondary": 21,
     "crash_sites": {
       "reg_e2_nodes.c:173": {
         "n": 1,
@@ -487,11 +504,28 @@
           "PA1-SIM-005"
         ]
       },
-      "near_ric.c:274": {
-        "n": 2,
+      "msg_handler_iapp.c:353": {
+        "n": 1,
         "candidates": [
-          "PC1-SIM-005",
-          "PD3-SIM-003"
+          "PC1-SIM-005"
+        ]
+      },
+      "msg_handler_iapp.c:96": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-006"
+        ]
+      },
+      "msg_handler_iapp.c:171": {
+        "n": 1,
+        "candidates": [
+          "PB3-SIM-007"
+        ]
+      },
+      "e2ap_msg_dec_asn.c:1445": {
+        "n": 1,
+        "candidates": [
+          "PB1-SIM-006"
         ]
       }
     },
@@ -621,7 +655,7 @@
     "note": "Distinct from CLEAN_ROOM_ONLY (the answer-free discovery-sweep recall). This axis classifies each ground-truth CVE by whether the AUTOMATED pipeline confirms it without a dedicated multi-step hand-built harness. CVE-2026-37230 is automated (codec-bridge crash at plugin_ric.c:204) though it sits outside the sweep; only 37226 and 37234 are hand-built. This 6/2 split is the headline the paper uses."
   },
   "headline": {
-    "all_ledger": "49 confirmed -> 36 distinct findings; recall 8/8 (strict 7/8)",
-    "clean_room_only": "46 confirmed -> 34 distinct findings (31 crash sites + 3 mechanisms); recall 5/8 (strict 4/8)"
+    "all_ledger": "51 confirmed -> 39 distinct findings; recall 8/8 (strict 7/8)",
+    "clean_room_only": "48 confirmed -> 37 distinct findings (34 crash sites + 3 mechanisms); recall 5/8 (strict 4/8)"
   }
 }

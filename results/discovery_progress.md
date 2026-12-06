@@ -1,14 +1,14 @@
 # Discovery + Vetting + EA Progress (Phase 2)
 
 **Started**: 2026-12-02 ~23:30
-**Last Updated**: 2026-12-05 (second clean-room EA run + iFinder recount; authoritative tally: `agent_pipeline/evaluation/ifinder_recount.py`)
+**Last Updated**: 2026-12-06 (EA backfill of 3 never-EA'd candidates + iFinder recount; then answer-blind-rerun corrections: PC1-SIM-005 site → `msg_handler_iapp.c:353`, PD3-SIM-003 downgraded; authoritative tally: `agent_pipeline/evaluation/ifinder_recount.py`)
 **Clean Room**: RESTORED (_cr_restore_ea.sh ran, 10 new EA confirmations merged)
 
 ## Pipeline Summary
 - **Discovery (clean-room)**: **63 candidates across all 9 patterns**. 59 from the 2026-12-02 21:40–22:59 Opus 4.6 batch (PA1 PA2 PB1 PB2 PB3 PC1 PD1 PD2), **+4 PD3 backfilled 2026-12-03 via a stash-enforced clean-room run** (`_cr_stash.sh` physically removed ground_truth + per-CVE harnesses + results/; leak-check CLEAN). PD3 was the one pattern missed last night; now filled with the same answer-free method.
 - **Vetting**: 63 candidates vetted (all DONE) — 36 (PA1/PA2/PB1/PC1/PD1/PD2) HIGH/MED/LOW, 23 (PB2/PB3) feasible/infeasible, **4 (PD3) feasible — 2 HIGH / 2 MED (clean-room 12-03)**
-- **EA Confirm**: 51 confirmed crashes/effects → **36 distinct findings** (33 crash sites + 3 mechanisms) after iFinder de-dup (same failure point = one bug). All 51 are real RIC crashes/effects; the reduction is de-duplication, not rejection (no prior-unrelated-bug FPs in this ledger). +10 from clean-room EA run (2026-12-05). Authoritative: `ifinder_recount.py`.
-- **Ground Truth**: **8/8** reproduced (strict **7/8** — 37233+37235 share one MINO run). Clean-room **DISCOVERY now 8/8 sites** (the PD3 backfill found 37234's residual-binding site); clean-room **CONFIRMED 5/8 (strict 4/8)** — 37226/37230/37234 are confirmed only by dedicated PoCs *outside* the clean room (EA gap, not discovery).
+- **EA Confirm**: 54 entries, 51 confirmed crashes/effects → **39 distinct findings** (36 crash sites + 3 mechanisms) after iFinder de-dup (same failure point = one bug). All 51 are real RIC crashes/effects; the reduction is de-duplication, not rejection (no prior-unrelated-bug FPs in this ledger). +10 from clean-room EA run (2026-12-05), +3 from EA backfill (2026-12-06: PB3-SIM-006, PB3-SIM-007, PB1-SIM-006), −1 from the answer-blind-rerun downgrade of PD3-SIM-003. The distinct total held at 39: PC1-SIM-005's site moved from `near_ric.c:274` to `msg_handler_iapp.c:353` (a new site) and the vacated `near_ric.c:274` was PD3-SIM-003's only trigger, so the swap nets zero. Authoritative: `ifinder_recount.py`.
+- **Ground Truth**: **8/8** reproduced (strict **7/8** — 37233+37235 share one MINO run). Clean-room **DISCOVERY now 8/8 sites** (the PD3 backfill found 37234's residual-binding site); clean-room **CONFIRMED 5/8 (strict 4/8)** — 37226/37230/37234 are confirmed only by dedicated PoCs *outside* the clean room (EA gap, not discovery). The 3 backfill entries (12-06) are beyond-ground-truth; recall unchanged.
 
 ## Discovery Agents — clean-room — ALL 9 PATTERNS
 Stash-enforced clean-room discovery. PA1–PD2 (59) from the 2026-12-02 21:40–22:59 Opus 4.6
@@ -30,10 +30,10 @@ physically removed, leak-check CLEAN).
 Notes:
 - PA1/PA2/PB1/PC1/PD1/PD2 carry a HIGH/MED/LOW rating; PB2/PB3 `discovery_sim_*` files carry only `feasible: true/false` (different schema) — shown as feasible/infeasible above.
 - **PD3 Residual Binding (9th pattern)**: backfilled 2026-12-03 via a stash-enforced clean-room subagent (4 candidates in `discovery_sim_PD3.json`): PD3-SIM-001 (`e42_iapp.c:209` second-setup rebind without cleanup, cites the `msg_handler_iapp.c:215` id-mint), -002 (`e42_iapp.c:242` disconnect never calls `rm_map_xapps_sad` — a zero-caller "Not tested" stub), -003 (`map_ric_id.c:261` teardown skips CONTROL bindings), -004 (`msg_handler_iapp.c:362` xapp_id magnitude-only check). Covers CVE-37234's residual site. PD3 vetting (clean-room, 12-03): all 4 feasible — 2 HIGH (SIM-001 binding-multiplication on a second setup, SIM-004 client-asserted xapp_id w/ magnitude-only check + a crash primitive), 2 MEDIUM (SIM-002/003 teardown leaks, need port-reuse/late-message precondition).
-- **PB3 gap**: 12 discovered (10 feasible) but the EA Confirm table below only covers 8 — the remaining feasible PB3 candidates are not yet EA-confirmed.
+- **PB3 gap**: 12 discovered (10 feasible); EA Confirm table now covers 10 (8 original + 2 backfill SIM-006/007 on 12-06). All feasible PB3 candidates now EA-confirmed.
 
 ## EA Confirm Status
-_Counts below are raw PoCs-that-crashed. After iFinder de-dup, 51 → **36 distinct findings** (33 crash sites + 3 mechanisms): multiple rows merge at the **same** crash site (e.g. `assoc_rb_tree.c:457` ←4, `near_ric.c:274` ←2, `e2ap_msg_dec_asn.c:472` ←2) and the MINO/measurement rows are mechanisms. See `ifinder_recount.py`._
+_Counts below are raw PoCs-that-crashed. After iFinder de-dup, 54 entries → 51 TP → **39 distinct findings** (36 crash sites + 3 mechanisms): multiple rows merge at the **same** crash site (e.g. `assoc_rb_tree.c:457` ←4, `e2ap_msg_dec_asn.c:472` ←2) and the MINO/measurement rows are mechanisms. See `ifinder_recount.py`._
 | Batch | Route | Confirmed (raw) | Method |
 |---|---|---|---|
 | PB2 (11) | crash | 11/11 | XER encode + SCTP inject |
@@ -46,10 +46,12 @@ _Counts below are raw PoCs-that-crashed. After iFinder de-dup, 51 → **36 disti
 | PD2 (2) | mino | 2/2 | Custom E42 PER attacker + MINO oracle |
 | PD3 (1) | measurement | 1/1 | Residual state (xapp_id leak on disconnect) |
 | **CR-EA PB1** | crash | 2/5 | Clean-room EA (12-05): SIM-002 enum assert, SIM-008 msg-type whitelist; 3/5 asn1c-blocked |
-| **CR-EA PC1** | crash+measurement | 4/5 | Clean-room EA (12-05): subscription flood ×3 measurement + 1 crash (near_ric.c:274); 1 OOM infeasible |
+| **CR-EA PC1** | crash+measurement | 4/5 | Clean-room EA (12-05): subscription flood ×3 measurement + 1 crash (msg_handler_iapp.c:353, corrected from near_ric.c:274); 1 OOM infeasible |
 | **CR-EA PD3** | crash+measurement | 3/4 | Clean-room EA (12-05): identity multiply, residual state, control teardown; 1 MINO blocked by RIC crash |
 | **CR-EA PA2** | crash | 1/1 | Clean-room EA (12-05): multi-action sub response (SIM-007 → assoc_rb_tree.c:457) |
-| **Total** | | **51** | |
+| **Backfill PB3** | crash | 2/2 | EA backfill (12-06): SIM-006 → msg_handler_iapp.c:96, SIM-007 → :171 (iApp port 36422 bypass) |
+| **Backfill PB1** | crash | 1/1 | EA backfill (12-06): SIM-006 → e2ap_msg_dec_asn.c:1445 (asn1c encode-side INTEGER non-enforcement) |
+| **Total** | | **54** | |
 
 ## Ground Truth CVE Coverage (iFinder-aligned)
 Clean-room DISCOVERY now found **8/8** sites answer-free (the PD3 backfill covers 37234); clean-room
@@ -89,10 +91,10 @@ Stash-enforced clean-room (`_cr_stash_ea.sh` removes ground_truth.yaml, per-CVE 
 - **PB1-SIM-002**: crash @ `e2ap_msg_dec_asn.c:685` — cause.ricRequest=11 exceeds stricter `< 11` check in subscription response decoder (3 attempts: wrong criticality → wrong ProtocolIE_ID → confirmed)
 - **PB1-SIM-008**: crash @ `msg_handler_ric.c:93` — E2setupFailure msg_type=13 not in check_valid_msg_type whitelist (1 attempt)
 - **PC1-SIM-001/002/003**: measurement confirmed — 50/50 subscription flood, timer fd leak (timerfd_create in fwd_ric_subscription_request), no cleanup. Same PoC, 3 distinct unbounded-growth vectors
-- **PC1-SIM-005**: crash @ `near_ric.c:274` consume_fd — 66K rapid subscriptions overwhelm timer fd management (fd > 0 assertion)
+- **PC1-SIM-005**: crash @ `msg_handler_iapp.c:353` `e2ap_handle_e42_ric_subscription_request_iapp` (`valid_global_e2_node`) — subscription flood. Site corrected from `near_ric.c:274` (the 12-05 pre-encoded-PDU run aborted downstream in `consume_fd`; the answer-blind rerun with properly ASN.1-encoded subscriptions aborts at the true failure point). Still a real crash (iFinder Layer 1).
 - **PD3-SIM-001**: measurement — dual E42 Setup on same connection → identity multiplication (xapp_id 7→8, prior bindings not revoked)
 - **PD3-SIM-002**: measurement — SCENARIO_37234 disconnect residual (generic session library), @@CONFIRMED marker
-- **PD3-SIM-003**: crash @ `near_ric.c:274` consume_fd — E42 Control Request forwarding path (same underlying bug as PC1-SIM-005)
+- **PD3-SIM-003**: ~~crash @ `near_ric.c:274` consume_fd~~ **DOWNGRADED (not confirmed)** — the answer-blind rerun did not reproduce it as a distinct finding: its only trigger was the shared `near_ric.c:274` `consume_fd` sink, and the residual CONTROL-binding teardown gap at `map_ric_id.c:261` has no deterministic crash path and no measurement-oracle contract. Real code defect, but not a separately-confirmed vulnerability.
 - **PA2-SIM-007**: crash @ `assoc_rb_tree.c:457` — rogue E2 node sends RIC Subscription Response with 2 admitted actions
 
 **Not confirmed (5):**
@@ -103,7 +105,7 @@ Stash-enforced clean-room (`_cr_stash_ea.sh` removes ground_truth.yaml, per-CVE 
 **Key finding**: asn1c 0.9.29 provides implicit defense-in-depth for extensible ENUMERATED types with no defined extension additions — the PER decoder's `NativeEnumerated_decode_aper` extension workaround maps all out-of-range extension values to first root enum, making FlexRIC's range asserts unreachable. This blocks 3/5 PB1 candidates and applies to all copy_cause sub-enum asserts.
 
 ## Remaining (not yet confirmed)
-- PB1 (3 remaining): SIM-001/003/005 — **asn1c NativeEnumerated_decode_aper defense blocks exploitation** (extensible ENUMERATED with no defined extensions → decoder always maps to root range); SIM-006 not attempted
+- PB1 (3 remaining): SIM-001/003/005 — **asn1c NativeEnumerated_decode_aper defense blocks exploitation** (extensible ENUMERATED with no defined extensions → decoder always maps to root range); SIM-006 now CONFIRMED (backfill 12-06)
 - PC1 (1 remaining): SIM-006 — OOM crash requires exhausting system memory, exceeds testbed 30s timeout; unbounded growth proven by SIM-001/002/003 measurement
 - PD1 (3 remaining): SIM-002/004/005 — not MINO-confirmable (don't disrupt victim KPM)
 - PD2 (1 remaining): SIM-003 — not MINO-confirmable (unauthorized control, no sub disruption)
@@ -148,10 +150,38 @@ ab16993 feat(eval): iFinder-aligned recount (attribution + dedup + recall)
 8165cd8 feat(skill): flexric-vuln-agent — agentic stages in Claude Code, deterministic confirm
 ```
 
-**2026-12-05 (this session, uncommitted):**
+## EA Backfill (2026-12-06)
+Interactive, clean-room, answer-blind EA of 3 candidates never EA'd during the original sweep.
+Evidence in `cr_backfill_evidence_20261206/`. All 3 confirmed at new distinct crash sites.
+
+| Candidate | Crash site | Function | New distinct? |
+|---|---|---|---|
+| PB3-SIM-006 | `msg_handler_iapp.c:96` | `e2ap_handle_subscription_response_iapp` | YES |
+| PB3-SIM-007 | `msg_handler_iapp.c:171` | `e2ap_handle_e42_ric_control_ack_iapp` | YES |
+| PB1-SIM-006 | `e2ap_msg_dec_asn.c:1445` | `e2ap_dec_setup_request` | YES (verified) |
+
+**Key findings:**
+- **iApp port 36422 bypass** (PB3-006/007): Direct SCTP to iApp port avoids near-RIC's `stop_pending_event` crash, enabling exploitation of iApp-side asserts.
+- **asn1c encode-side INTEGER non-enforcement** (PB1-006): `INTEGER(0..255)` accepts value 300 at encode time (2-byte OPEN TYPE encoding, not truncated to 8 bits). This is a DIFFERENT mechanism from the decode-side ENUMERATED clamping that blocks PB1-SIM-001/003/005. Standard asn1c `asn_encode_to_buffer` path, not a raw-byte bypass.
+
+**2026-12-05 (uncommitted):**
 - Created `_cr_stash_ea.sh` / `_cr_restore_ea.sh` for EA-phase clean-room stash
 - Ran 3 sequential Opus 4.6 EA subagents in stash-enforced clean room (PB1, PC1+PD3, PA2)
 - +10 confirmed entries merged into `skill_ledger.json` (41→51)
 - iFinder recount: 36 distinct findings (was 35), clean-room 34 distinct (was 32)
 - Updated `discovery_progress.md`, `SKILL.md`, `main.tex` with new counts
 - Key finding: asn1c defense-in-depth blocks extensible ENUMERATED exploitation (3/5 PB1 candidates)
+
+**2026-12-06 (uncommitted):**
+- EA backfill of 3 never-EA'd candidates (PB3-SIM-006, PB3-SIM-007, PB1-SIM-006)
+- All 3 confirmed at new distinct crash sites → +3 merged into `skill_ledger.json` (51→54)
+- iFinder recount: 39 distinct findings (36 crash + 3 mech), clean-room 37 (34 crash + 3 mech)
+- Recall unchanged: 8/8 (strict 7/8)
+- Key findings: iApp port 36422 bypass; asn1c encode-side INTEGER non-enforcement
+- Evidence: `cr_backfill_evidence_20261206/BACKFILL_ADDENDUM.md`
+
+**2026-12-06 — answer-blind-rerun corrections (uncommitted):**
+- PC1-SIM-005 crash site corrected `near_ric.c:274` → `msg_handler_iapp.c:353` (`valid_global_e2_node`): the ASN.1-encoded rerun lands on the true subscription-flood failure point, not the pre-encoded run's downstream `consume_fd` abort.
+- PD3-SIM-003 downgraded to NOT confirmed: not reproducible answer-blind as a distinct finding (only trigger was the shared `near_ric.c:274` `consume_fd` sink; CONTROL-teardown gap has no crash path / no measurement contract).
+- iFinder recount: confirmed 52 → **51**; distinct findings **held at 39** (36 crash + 3 mech) — the site swap nets zero (`near_ric.c:274` vacated, `msg_handler_iapp.c:353` added). Recall unchanged **8/8**; autonomy axis unchanged **6/8**. Both candidates are `ground_truth_cve: null`.
+- Evidence: `cr_rerun_evidence_20261206/COMPARISON.md`

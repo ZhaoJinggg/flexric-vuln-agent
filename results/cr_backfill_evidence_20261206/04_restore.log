@@ -1,0 +1,9 @@
+=== CLEAN ROOM RESTORE ===
+Stash moved back from /tmp/cr_stash_ea_hidden by EA subagent.
+Answer files restored (verified by coordinator):
+  - config/ground_truth.yaml: PRESENT
+  - results/skill_ledger.json: PRESENT  
+  - run_37*_confirm.py harnesses: 4 files PRESENT
+  - .cr_stash_ea: ABSENT (cleaned)
+  - /tmp/cr_stash_ea_hidden: ABSENT (cleaned)
+Clean room CLOSED.

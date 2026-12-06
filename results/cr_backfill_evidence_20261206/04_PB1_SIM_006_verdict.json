@@ -1,0 +1,23 @@
+{
+  "route": "crash",
+  "oracle": "CrashDetector(deterministic)",
+  "confirmed": true,
+  "site_match": "matched",
+  "crashed": true,
+  "signal": "SIGABRT (128+6)",
+  "crash_site": "e2ap_msg_dec_asn.c:1445",
+  "crash_func": "e2ap_dec_setup_request",
+  "assertion": "trans_id->value.choice.TransactionID < 256",
+  "predicted_site": "e2ap_msg_dec_asn.c:1445",
+  "predicted_funcs": null,
+  "site_matched": true,
+  "func_matched": null,
+  "attributed": true,
+  "layer": 1,
+  "evidence_lines": [
+    "nearRT-RIC: /home/jacob/src/flexric/src/lib/e2ap/v2_03/dec/e2ap_msg_dec_asn.c:1445: e2ap_dec_setup_request: Assertion `trans_id->value.choice.TransactionID < 256' failed."
+  ],
+  "poc_compiled": true,
+  "note": "iFinder Layer 1: confirmed = RIC crashed. site_match only RECORDS whether the abort hit the predicted site/func; a 'mismatch' may still be the candidate's own downstream sink (TP). Only a crash at a PRIOR unrelated bug is an FP, and de-dup to distinct failure points is judged at eval time by ifinder_recount.py.",
+  "surprise": "Expected negative — hypothesis was ASN.1 PER constraint would block TransactionID>=256. asn1c encoder did NOT enforce the constraint, allowing 300 through. This is a SURPRISE POSITIVE."
+}

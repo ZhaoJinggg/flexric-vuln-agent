@@ -1,0 +1,88 @@
+{
+  "batch": "cr_backfill_pb3",
+  "date": "2026-12-06",
+  "clean_room": true,
+  "answer_blind": true,
+  "oracle": "CrashDetector(deterministic) via scripts/confirm.py",
+  "candidates": [
+    {
+      "id": "PB3-SIM-006",
+      "source_file": "discovery_sim_PB3.json",
+      "predicted_site": "msg_handler_iapp.c:95",
+      "predicted_func": "e2ap_handle_subscription_response_iapp",
+      "poc_file": "/tmp/poc_PB3_SIM_006_v2.c",
+      "poc_strategy": "Direct SCTP to iApp E42 port 36422, send standard RICsubscriptionResponse (proc=8) with arbitrary ric_req_id=8888. Bypasses near-RIC handler entirely.",
+      "attempts": [
+        {
+          "attempt": 1,
+          "poc": "/tmp/poc_PB3_SIM_006.c",
+          "strategy": "E2 Setup + spoofed subscription response via E2 port 36421",
+          "confirmed": true,
+          "site_match": "mismatch",
+          "crash_site": "assoc_rb_tree.c:457",
+          "crash_func": "assoc_rb_tree_elm",
+          "note": "Near-RIC stop_pending_event hits PB3-SIM-001 site first"
+        },
+        {
+          "attempt": 2,
+          "poc": "/tmp/poc_PB3_SIM_006_v2.c",
+          "strategy": "Direct to iApp port 36422 (bypasses near-RIC)",
+          "confirmed": true,
+          "site_match": "matched",
+          "crash_site": "msg_handler_iapp.c:96",
+          "crash_func": "e2ap_handle_subscription_response_iapp",
+          "assertion": "xpctd.has_value == true && \"RIC Req Id not found!\"",
+          "signal": "SIGABRT (128+6)",
+          "new_distinct_site": true
+        }
+      ],
+      "final_verdict": {
+        "confirmed": true,
+        "site_match": "matched",
+        "crash_site": "msg_handler_iapp.c:96",
+        "crash_func": "e2ap_handle_subscription_response_iapp",
+        "new_distinct": true
+      }
+    },
+    {
+      "id": "PB3-SIM-007",
+      "source_file": "discovery_sim_PB3.json",
+      "predicted_site": "msg_handler_iapp.c:170",
+      "predicted_func": "e2ap_handle_e42_ric_control_ack_iapp",
+      "poc_file": "/tmp/poc_PB3_SIM_007_v2.c",
+      "poc_strategy": "Direct SCTP to iApp E42 port 36422, send standard RICcontrolAcknowledge (proc=4) with arbitrary ric_req_id=7777. Bypasses near-RIC handler entirely.",
+      "attempts": [
+        {
+          "attempt": 1,
+          "poc": "/tmp/poc_PB3_SIM_007.c",
+          "strategy": "RICcontrolAcknowledge to iApp port 36422 with proc=7 (wrong)",
+          "confirmed": true,
+          "site_match": "mismatch",
+          "crash_site": "e2ap_msg_dec_asn.c:2030",
+          "crash_func": "e2ap_dec_service_update_ack",
+          "note": "Wrong procedure code (7=RICserviceUpdate, not 4=RICcontrol)"
+        },
+        {
+          "attempt": 2,
+          "poc": "/tmp/poc_PB3_SIM_007_v2.c",
+          "strategy": "RICcontrolAcknowledge to iApp port 36422 with proc=4 (correct)",
+          "confirmed": true,
+          "site_match": "matched",
+          "crash_site": "msg_handler_iapp.c:171",
+          "crash_func": "e2ap_handle_e42_ric_control_ack_iapp",
+          "assertion": "xpctd.has_value == true && \"RIC Req Id not found!\"",
+          "signal": "SIGABRT (128+6)",
+          "new_distinct_site": true
+        }
+      ],
+      "final_verdict": {
+        "confirmed": true,
+        "site_match": "matched",
+        "crash_site": "msg_handler_iapp.c:171",
+        "crash_func": "e2ap_handle_e42_ric_control_ack_iapp",
+        "new_distinct": true
+      }
+    }
+  ],
+  "key_discovery": "iApp E42 port (36422) accepts standard ASN.1 E2AP PDUs. Handler table includes RIC_SUBSCRIPTION_RESPONSE and RIC_CONTROL_ACKNOWLEDGE. Direct connection bypasses near-RIC handler guards (stop_pending_event), enabling exploitation of iApp-side assert failures that are otherwise masked by near-RIC crashes."
+}

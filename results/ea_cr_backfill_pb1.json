@@ -1,0 +1,41 @@
+{
+  "batch": "cr_backfill_pb1",
+  "date": "2026-12-06",
+  "clean_room": true,
+  "answer_blind": true,
+  "oracle": "CrashDetector(deterministic) via scripts/confirm.py",
+  "candidates": [
+    {
+      "id": "PB1-SIM-006",
+      "source_file": "discovery_sim_PB1.json",
+      "predicted_site": "e2ap_msg_dec_asn.c:1445",
+      "predicted_func": "e2ap_dec_setup_request",
+      "poc_file": "/tmp/poc_PB1_SIM_006.c",
+      "poc_strategy": "E2 Setup Request via E2 port 36421 with TransactionID=300 (exceeds 0..255 ASN.1 constraint). Tests whether ASN.1 PER encoder blocks out-of-range values.",
+      "expected_outcome": "NEGATIVE (ASN.1 PER constraint expected to block encoding)",
+      "actual_outcome": "SURPRISE POSITIVE",
+      "attempts": [
+        {
+          "attempt": 1,
+          "poc": "/tmp/poc_PB1_SIM_006.c",
+          "strategy": "Standard ASN.1 API with TransactionID=300",
+          "confirmed": true,
+          "site_match": "matched",
+          "crash_site": "e2ap_msg_dec_asn.c:1445",
+          "crash_func": "e2ap_dec_setup_request",
+          "assertion": "trans_id->value.choice.TransactionID < 256",
+          "signal": "SIGABRT (128+6)",
+          "note": "SURPRISE: asn1c encoder did NOT enforce PER constraint on TransactionID. Value 300 encoded, transmitted, decoded, and hit the assert."
+        }
+      ],
+      "final_verdict": {
+        "confirmed": true,
+        "site_match": "matched",
+        "crash_site": "e2ap_msg_dec_asn.c:1445",
+        "crash_func": "e2ap_dec_setup_request",
+        "new_distinct": "needs_dedup — may overlap with existing TransactionID assert sites from other PB1 candidates"
+      },
+      "analysis": "The hypothesis that ASN.1 PER constraint would block TransactionID>=256 was WRONG. The asn1c library's encoder does not enforce constraint checking by default (constraints are checked only if compiled with -fincludes-deps or similar flags, and FlexRIC's build does not enable constraint checking). This means any INTEGER(0..255) field can be set to arbitrary values via the C API, and the PER encoding succeeds — the value is truncated or wrapped in the 1-byte field, but the decoder on the other side reads the raw value and passes it to the application, where the defensive assert catches it."
+    }
+  ]
+}
