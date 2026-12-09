@@ -6,7 +6,7 @@ scenario, the testbed executes it, the reach predicate checks, and if reached th
 dispatcher renders the authoritative verdict. No human-written harness in the loop.
 
 Usage:
-    python -m agent_pipeline.generation.run_autonomous [--budget 5] [--model claude-sonnet-5-5] [--out results/autonomous_run.json]
+    python -m agent_pipeline.generation.run_autonomous [--budget 5] [--model claude-opus-4-5-20251101] [--out results/autonomous_run.json]
     python -m agent_pipeline.generation.run_autonomous --candidate-ids MIV-002,DA-001 --budget 3
 """
 
@@ -115,7 +115,7 @@ def _load_candidates(candidate_ids: list[str] | None = None,
 def run(
     candidate_ids: list[str] | None = None,
     budget: int = 5,
-    model: str = "claude-opus-4-5",
+    model: str = "claude-opus-4-5-20251101",
     out_path: str | None = None,
     mino_victim_dur: int = 20,
     generator_kind: str = "llm",
@@ -270,7 +270,7 @@ def main():
     parser.add_argument(
         "--model",
         type=str,
-        default="claude-opus-4-5",
+        default="claude-opus-4-5-20251101",
         help="Model for LLM scenario generation",
     )
     parser.add_argument(

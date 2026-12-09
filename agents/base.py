@@ -251,7 +251,7 @@ class BaseAgent:
     def __init__(
         self,
         name: str,
-        model: str = "claude-sonnet-5-5",
+        model: str = "claude-opus-4-5-20251101",
         max_tokens: int = 8192,
         source_dir: str = "",
     ):

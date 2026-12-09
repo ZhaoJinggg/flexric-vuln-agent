@@ -133,7 +133,7 @@ class EvaluationHarness:
         source_dir: str,
         config_dir: str,
         output_dir: str = "",
-        model: str = "claude-sonnet-4-20250514",
+        model: str = "claude-opus-4-5-20251101",
     ):
         self.source_dir = source_dir
         self.config_dir = config_dir

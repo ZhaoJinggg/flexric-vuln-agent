@@ -29,7 +29,7 @@ reused components (SEC 521 §7.5).
 | Python | 3.10+ on the Windows side |
 | GPU | **Not required** — no model training; inference is via a hosted API |
 | API | `ANTHROPIC_API_KEY` for the LLM stages (discovery / vetting / exploitation) |
-| API budget | ~0 for the deterministic runners; a full `--mode full` run is ~\$0.x on `claude-haiku-5-5`, ~\$23 on `claude-sonnet-5-5` |
+| API budget | ~0 for the deterministic runners; a full `--mode full` run is ~\$23 on `claude-opus-4-5-20251101` (the pinned model) |
 
 The **deterministic confirmation runners** (e.g. `run_mino`) need only WSL + a built
 FlexRIC — **no API key and no API cost**. Only the LLM discovery/exploitation stages
@@ -72,7 +72,7 @@ finding ledger). Reference captures of both are committed under `results/`.
 
 ```bash
 # End-to-end (discovery + vetting + exploitation/confirmation) over all patterns
-python -m agent_pipeline.main --source <flexric-source> --mode full --model claude-haiku-5-5
+python -m agent_pipeline.main --source <flexric-source> --mode full --model claude-opus-4-5-20251101
 
 # Discovery only, all patterns (LLM, no testbed)
 python -m agent_pipeline.main --source <flexric-source> --mode discovery_only
@@ -84,8 +84,9 @@ python -m agent_pipeline.main --source <flexric-source> --mode single --pattern 
 python -m agent_pipeline.main --source <flexric-source> --mode evaluate
 ```
 
-`--model` defaults to `claude-haiku-5-5` (cheapest); pass `claude-sonnet-5-5` for
-higher quality. See `python -m agent_pipeline.main --help` for all flags.
+`--model` defaults to `claude-opus-4-5-20251101` — the model pinned in
+`config/llm_settings.yaml` so runs match the reference; lighter models tend to refuse
+the security-testing prompts. See `python -m agent_pipeline.main --help` for all flags.
 
 ### Deterministic single-result check (no API)
 

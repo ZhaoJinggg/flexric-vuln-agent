@@ -63,7 +63,7 @@ Output exactly one JSON object and nothing else:
 class LogJudge:
     """Tool-less single-turn judge over target log text (iFinder-style oracle)."""
 
-    def __init__(self, model: str = "claude-opus-4-8", max_tokens: int = 1024) -> None:
+    def __init__(self, model: str = "claude-opus-4-5-20251101", max_tokens: int = 1024) -> None:
         self.model = model
         self.max_tokens = max_tokens
         self.client = anthropic.Anthropic()

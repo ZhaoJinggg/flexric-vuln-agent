@@ -278,7 +278,7 @@ class LLMScenarioGenerator(ScenarioGenerator):
     ScenarioSpecs with real parameters for the live testbed. Falls back to Mock logic
     when the API is unavailable."""
 
-    def __init__(self, model: str = "claude-opus-4-5") -> None:
+    def __init__(self, model: str = "claude-opus-4-5-20251101") -> None:
         self.model = model
         self._mock = MockScenarioGenerator()
         self._last_error = ""  # last model-call failure, surfaced instead of hidden
@@ -366,7 +366,7 @@ class LLMScenarioGenerator(ScenarioGenerator):
             predicate_params={"source": "design B §5 effect predicate"} if silent else {},
         )
 
-    _FALLBACK_MODELS = ["claude-opus-4-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+    _FALLBACK_MODELS = ["claude-opus-4-5-20251101", "claude-opus-4-5"]
 
     def _call_model(self, system: str, user: str) -> str:
         import sys

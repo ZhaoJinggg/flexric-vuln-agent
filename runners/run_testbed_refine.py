@@ -83,7 +83,7 @@ def main() -> None:
     parser.add_argument("--only", default="", help="comma-separated candidate IDs to run")
     parser.add_argument("--max-candidates", type=int, default=0, help="0 = no limit")
     parser.add_argument("--iterations", type=int, default=3)
-    parser.add_argument("--model", default="claude-opus-4-8")
+    parser.add_argument("--model", default="claude-opus-4-5-20251101")
     parser.add_argument("--poc-timeout", type=int, default=15)
     parser.add_argument(
         "--poc-mode", choices=["llm", "template", "hybrid"], default="hybrid",

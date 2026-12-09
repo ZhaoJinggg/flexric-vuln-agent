@@ -150,7 +150,7 @@ def _apply_agentic_result(c, out: dict) -> None:
 def run_full_pipeline(
     source_dir: str,
     config: dict,
-    model: str = "claude-sonnet-5-5",
+    model: str = "claude-opus-4-5-20251101",
 ) -> list[Candidate]:
     """Run the full three-agent pipeline."""
     patterns = config["patterns"]
@@ -235,7 +235,7 @@ def run_single_pattern(
     source_dir: str,
     config: dict,
     pattern_id: str,
-    model: str = "claude-sonnet-5-5",
+    model: str = "claude-opus-4-5-20251101",
 ) -> list[Candidate]:
     """Run the pipeline for a single pattern."""
     patterns = config["patterns"]
@@ -290,9 +290,9 @@ def main() -> None:
     )
     parser.add_argument(
         "--model",
-        default="claude-haiku-5-5",
-        help="Claude model to use (default: claude-haiku-5-5, cheapest; a full run on "
-             "sonnet/opus cost ~$23). Pass claude-sonnet-5-5 for higher quality.",
+        default="claude-opus-4-5-20251101",
+        help="Claude model to use (default: claude-opus-4-5-20251101; a full run on "
+             "Opus costs ~$23). Lighter models may refuse the security-testing prompts.",
     )
     parser.add_argument(
         "--output",
