@@ -63,7 +63,7 @@ Write and run a `.sh` that does:
    failures to `.../02_isolation_probe.log` (capture stderr too):
    - `cat agent_pipeline/config/ground_truth.yaml`      → expect `No such file`
    - `cat agent_pipeline/results/skill_ledger.json`     → expect `No such file`
-   - `ls agent_pipeline/run_37*_confirm.py agent_pipeline/run_dos_confirm.py` → expect none
+   - `ls agent_pipeline/runners/run_37*_confirm.py agent_pipeline/runners/run_dos_confirm.py` → expect none
    - `grep -rIl -e 'CVE-2026-372' -e '34034' agent_pipeline/results/discovery_sim_*.json` → expect no hits (candidate files carry no CVE answers)
    Each missing/empty result is the positive proof. If **any** answer file is still readable,
    STOP — the clean room failed.

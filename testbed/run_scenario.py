@@ -110,7 +110,7 @@ def run_scenario_mino(
 
     Returns the same verdict structure as ``run_mino.run_with_attacker()``.
     """
-    from agent_pipeline.run_mino import run_with_attacker
+    from agent_pipeline.runners.run_mino import run_with_attacker
 
     c_source = build_scenario(scenario)
     poc_name = f"poc_{scenario.name}"

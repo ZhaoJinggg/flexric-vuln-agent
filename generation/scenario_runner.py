@@ -586,7 +586,7 @@ class LiveScenarioRunner(ScenarioRunner):
         scenario (not the fixed 37233 second-xApp) and measure the victim's stream against
         it. Falls back to the fixed dual-xApp harness only if the generated attacker will
         not compile, so an authorization candidate is still attempted."""
-        from ..run_mino import run_with_attacker, run as run_mino_fixed
+        from ..runners.run_mino import run_with_attacker, run as run_mino_fixed
 
         run_note = "MINO per-candidate attacker"
         r = None

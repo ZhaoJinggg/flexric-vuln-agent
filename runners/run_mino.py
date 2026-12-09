@@ -34,7 +34,7 @@ from pathlib import Path
 from agent_pipeline.confirmation.noninterference_oracle import NonInterferenceOracle
 from agent_pipeline.confirmation.state_trace import StateTrace
 
-DEFAULT_OUT = Path(__file__).resolve().parent / "results" / "mino_result.json"
+DEFAULT_OUT = Path(__file__).resolve().parent.parent / "results" / "mino_result.json"
 
 
 def _extract_ric_state(out: str) -> str:

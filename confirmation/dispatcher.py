@@ -173,7 +173,7 @@ class ConfirmationDispatcher:
         authorization class is confirmed by the victim stream's collapse, RIC alive.
         NOTE: this harness is the known 37233 scenario; a per-candidate authz-harness
         generator is Remaining Work (Challenge 2)."""
-        from ..run_mino import run as run_mino
+        from ..runners.run_mino import run as run_mino
         if self._mino_cache is None:  # same 37233 dual-xApp scenario for every authz candidate
             self._mino_cache = run_mino(self.mino_victim_dur, self.wsl_distro)
         r = self._mino_cache

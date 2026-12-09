@@ -15,8 +15,8 @@ import sys
 import time
 from pathlib import Path
 
-# Add parent to path for imports
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# Add repo root to path for imports
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from agent_pipeline.testbed.runner import TestbedRunner, TestbedResult
 from agent_pipeline.testbed.poc_builder import (
@@ -29,7 +29,7 @@ from agent_pipeline.testbed.poc_builder import (
 )
 from agent_pipeline.confirmation.crash_detector import CrashDetector
 
-RESULTS_FILE = Path(__file__).resolve().parent / "results" / "results_full.json"
+RESULTS_FILE = Path(__file__).resolve().parent.parent / "results" / "results_full.json"
 
 
 def run_poc_template(

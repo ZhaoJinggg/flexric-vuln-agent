@@ -27,7 +27,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from agent_pipeline.agents.base import Candidate
 from agent_pipeline.agents.exploitation import ExploitationAgent, ExploitOutcome
@@ -36,9 +36,9 @@ from agent_pipeline.confirmation.measurement_oracle import MeasurementOracle
 from agent_pipeline.confirmation.crash_detector import CrashDetector
 from agent_pipeline.testbed.runner import TestbedRunner
 
-DEFAULT_CANDIDATES = Path(__file__).resolve().parent / "results" / "results_full.json"
-DEFAULT_OUT = Path(__file__).resolve().parent / "results" / "results_refine.json"
-DEFAULT_LEDGER = Path(__file__).resolve().parent / "results" / "honest_ledger_refine.json"
+DEFAULT_CANDIDATES = Path(__file__).resolve().parent.parent / "results" / "results_full.json"
+DEFAULT_OUT = Path(__file__).resolve().parent.parent / "results" / "results_refine.json"
+DEFAULT_LEDGER = Path(__file__).resolve().parent.parent / "results" / "honest_ledger_refine.json"
 
 
 def _load_candidates(path: Path) -> list[Candidate]:

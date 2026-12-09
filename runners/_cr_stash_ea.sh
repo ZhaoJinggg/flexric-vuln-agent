@@ -20,7 +20,7 @@ mv "$PROJ/agent_pipeline/config/ground_truth.yaml" "$STASH/"
 # 2. Per-CVE dedicated harness files
 for f in run_37226_confirm.py run_37234_confirm.py run_37230_confirm.py \
          run_37221_confirm.py run_dos_confirm.py; do
-  [ -f "$PROJ/agent_pipeline/$f" ] && mv "$PROJ/agent_pipeline/$f" "$STASH/harnesses/"
+  [ -f "$PROJ/agent_pipeline/runners/$f" ] && mv "$PROJ/agent_pipeline/runners/$f" "$STASH/harnesses/"
 done
 
 # 3. CVE-revealing result files (keep discovery_sim_*.json)
@@ -36,7 +36,7 @@ echo "=== LEAK CHECK ==="
 if [ -f "$PROJ/agent_pipeline/config/ground_truth.yaml" ]; then
   echo "FAIL: ground_truth.yaml still present" >&2; exit 1
 fi
-if ls "$PROJ/agent_pipeline/run_37"*.py 2>/dev/null | grep -q .; then
+if ls "$PROJ/agent_pipeline/runners/run_37"*.py 2>/dev/null | grep -q .; then
   echo "FAIL: per-CVE harness files still present" >&2; exit 1
 fi
 if [ -f "$PROJ/agent_pipeline/results/skill_ledger.json" ]; then

@@ -15,7 +15,7 @@ mv "$STASH/ground_truth.yaml" "$PROJ/agent_pipeline/config/"
 
 # 2. Per-CVE harnesses
 for f in "$STASH/harnesses/"*; do
-  [ -f "$f" ] && mv "$f" "$PROJ/agent_pipeline/"
+  [ -f "$f" ] && mv "$f" "$PROJ/agent_pipeline/runners/"
 done
 
 # 3. Result files
