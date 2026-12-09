@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# API keys and secrets
+.env
+*.key
+
+# O-RAN spec documents bundled for spec_loader (local-only; docx/pdf, not source)
+/specs/
+
+# Pipeline results regenerated on each run
+/config/results_*.json
+
+# Superseded design docs (legacy)
+/docs/IFINDER_ALIGNMENT.md
+/docs/MINO_DESIGN.md
+/docs/REFINE_ALIGNMENT_PLAN.md
+
+# Large binaries
+*.docx
+*.xlsx
+*.pptx
+*.pdf
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

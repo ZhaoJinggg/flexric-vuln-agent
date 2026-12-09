@@ -10,9 +10,15 @@ SEC 521 Network Security — course project artifact. This `README` covers setup
 command to reproduce the main result, required resources, expected run time, and the
 reused components (SEC 521 §7.5).
 
-> **All commands below run from the repository root** (the parent of this
-> `agent_pipeline/` directory), because the package is invoked as `python -m
-> agent_pipeline...`.
+> **This repository *is* the `agent_pipeline` package** — its files sit at the repo
+> root. Because the package is invoked as `python -m agent_pipeline...`, clone it into a
+> directory named `agent_pipeline` and run every command below from that directory's
+> **parent**:
+>
+> ```bash
+> git clone https://github.com/ZhaoJinggg/flexric-vuln-agent.git agent_pipeline
+> # stay in this parent directory; it now contains ./agent_pipeline
+> ```
 
 ## Required resources
 
@@ -118,8 +124,10 @@ agent runs blind.
 
 ## Directory layout
 
+The repository root is the package itself (clone it as `agent_pipeline/`):
+
 ```
-agent_pipeline/
+agent_pipeline/        # == this repository root
 ├─ main.py            # CLI entrypoint: discovery / vetting / exploitation, evaluation
 ├─ spec_loader.py     # O-RAN spec ingestion
 ├─ agents/            # LLM agents: discovery, vetting, agentic exploitation, oracle/judge
