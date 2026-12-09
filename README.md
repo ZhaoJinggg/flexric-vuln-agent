@@ -46,38 +46,26 @@ wsl -d Ubuntu-22.04 bash -lc 'ls ~/src/flexric/build/examples/ric/nearRT-RIC \
 
 ## Reproduce the main result
 
-**Main result — MINO confirms CVE-2026-37233 (cross-principal non-interference) by
-observation.** Deterministic; no API key required. Expected run time **≈ 1.5–2 min**
-(two ~35 s measurement windows).
+**Main result — the end-to-end pipeline evaluation on FlexRIC v2.0.0 against eight
+disclosed CVEs.** Discovery locates **8/8** ground-truth sites and proposes 63
+candidates across 9 patterns; confirmation yields 52 ledger entries that reduce, under
+an iFinder-aligned counting rule, to **39 distinct findings**, with **CVE recall 8/8**.
+The contribution is porting iFinder's agentic discovery-and-confirmation to the Near-RT
+RIC and adding **two oracles for silent (non-crash) bugs** — MINO (dual-xApp
+non-interference) and a residual-state/resource oracle — which are the *only* route to
+three CVEs (CVE-2026-37233, -37235, -37234) that leave the RIC alive and write no
+distinguishing crash log. **Six of the eight CVEs are confirmed fully autonomously by
+the pipeline; two require hand-built per-CVE harnesses** (future work) — keep these
+numbers separate; the combined 8/8 recall is not an autonomous-only result.
 
-```bash
-python -m agent_pipeline.runners.run_mino --victim-dur 35 --wsl-distro Ubuntu-22.04
-```
-
-The runner takes two passes on the *same* live FlexRIC stack, both using only
-legitimate xApp operations:
-
-- **CONTROL** — the victim KPM-monitor xApp alone.
-- **TEST** — the victim plus a second xApp that subscribes and unsubscribes early.
-  Both are assigned RIC Request ID 1; the flawed ownership check lets the second
-  principal's delete remove the victim's subscription.
-
-Expected verdict (`agent_pipeline/results/mino_result.json`): the victim's indication
-rate **collapses ≈ 16.8 → 1.2 ind/s (~93 % loss) while the RIC stays alive** — a
-cross-principal state change FlexRIC's own logs cannot witness. A reference capture of
-this output is committed at `results/mino_result.json` for comparison.
-
-## Full agentic pipeline
-
-`--mode full` is the end-to-end chain: **Discovery → Vetting → Agentic Exploitation
-(with orchestrator confirmation)** over all 9 patterns (PA1, PA2, PB1–PB3, PC1,
-PD1–PD3). It is LLM-driven (needs the API key), non-deterministic, and Stage 3 confirms
+Reproduce it with the full pipeline (LLM-driven, needs the API key). Stage 3 confirms
 each feasible candidate on the live testbed, so wall-time scales with the candidate
-count — expect several minutes to tens of minutes; **measure on your own setup before
-relying on a slot**. Outputs: `results/results_full.json` + `results/honest_ledger_full.json`.
+count — **several minutes to tens of minutes; measure on your own setup**. Outputs:
+`results/results_full.json` + `results/honest_ledger_full.json` (CVE recall + distinct-
+finding ledger). Reference captures of both are committed under `results/`.
 
 ```bash
-# End-to-end (discovery + confirmation) over all patterns
+# End-to-end (discovery + vetting + exploitation/confirmation) over all patterns
 python -m agent_pipeline.main --source <flexric-source> --mode full --model claude-haiku-5-5
 
 # Discovery only, all patterns (LLM, no testbed)
@@ -92,6 +80,25 @@ python -m agent_pipeline.main --source <flexric-source> --mode evaluate
 
 `--model` defaults to `claude-haiku-5-5` (cheapest); pass `claude-sonnet-5-5` for
 higher quality. See `python -m agent_pipeline.main --help` for all flags.
+
+### Deterministic single-result check (no API)
+
+Because the full run is LLM-driven and varies, each confirmed CVE also has a
+**deterministic** reproduction that needs only WSL + a built FlexRIC and no API key.
+For the flagship silent bug, MINO reproduces the CVE-2026-37233 verdict in **≈ 1.5–2
+min** (two ~35 s windows):
+
+```bash
+python -m agent_pipeline.runners.run_mino --victim-dur 35 --wsl-distro Ubuntu-22.04
+```
+
+Two passes on the same live stack, both using only legitimate xApp operations: CONTROL
+(victim KPM-monitor xApp alone) vs TEST (victim + a second xApp that unsubscribes
+early; both share RIC Request ID 1, so the flawed ownership check lets the second
+principal's delete remove the victim's subscription). Expected verdict
+(`results/mino_result.json`): the victim's indication rate **collapses ≈ 16.8 → 1.2
+ind/s (~93 % loss) while the RIC stays alive** — a cross-principal state change
+FlexRIC's logs cannot witness.
 
 ### Other confirmation runners (`agent_pipeline/runners/`)
 

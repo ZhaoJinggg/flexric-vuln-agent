@@ -28,9 +28,9 @@ logger = logging.getLogger(__name__)
 # Defaults
 # ---------------------------------------------------------------------------
 
-# Resolve the specs/ directory relative to this file's parent (the project
-# root) unless overridden by the SPEC_DIR environment variable.
-_DEFAULT_SPEC_DIR = str(Path(__file__).resolve().parent.parent / "specs")
+# Resolve the specs/ directory bundled inside this package (agent_pipeline/specs/)
+# unless overridden by the SPEC_DIR environment variable.
+_DEFAULT_SPEC_DIR = str(Path(__file__).resolve().parent / "specs")
 
 SPEC_FILES = {
     "e2ap": "O-RAN.WG3.E2AP-v02.03.docx",
