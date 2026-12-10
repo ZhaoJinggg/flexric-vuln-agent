@@ -92,5 +92,6 @@ agent_pipeline/        # == this repository root
 ├─ schema/            # data schemas
 ├─ prompts/           # agent prompt templates
 ├─ config/            # patterns.yaml, entry_points.yaml, ground_truth.yaml
-└─ results/           # run outputs and captured evidence
+├─ results/           # run outputs and captured evidence
+└─ runners/           # CLI drivers + per-CVE confirmation harnesses
 ```

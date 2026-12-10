@@ -31,5 +31,6 @@ desktop.ini
 .vscode/
 .idea/
 
-# CLI runner scripts + per-CVE confirmation harnesses + clean-room helpers (local-only)
-/runners/
+# Clean-room answer-key stash/restore shell helpers (local-only, never committed)
+/runners/_cr_stash_ea.sh
+/runners/_cr_restore_ea.sh
