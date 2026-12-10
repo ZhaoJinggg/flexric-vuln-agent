@@ -1,11 +1,3 @@
-"""Vetting Agent -- code-specification cross-checking to filter false positives.
-
-Implements iFinder's Vetting Agent (VA) adapted for the RIC:
-1. Locate the candidate's message in the O-RAN procedure specification
-2. Map prerequisite messages/states to code handlers
-3. Re-evaluate feasibility with the expanded context
-"""
-
 from __future__ import annotations
 
 import json

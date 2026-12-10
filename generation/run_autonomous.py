@@ -75,7 +75,7 @@ def _load_candidates(candidate_ids: list[str] | None = None,
 
     results_dir = Path(__file__).resolve().parent.parent / "results"
 
-    discovery_path = results_dir / "discovery_v2.json"
+    discovery_path = results_dir / "discovery" / "discovery_v2.json"
     aligned_path = results_dir / "aligned_full29.json"
 
     if not discovery_path.exists():

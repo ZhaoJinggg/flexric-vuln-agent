@@ -1,11 +1,3 @@
-"""Discovery Agent -- pattern-guided backward code analysis on FlexRIC source.
-
-Implements iFinder's Discovery Agent (DA) adapted for the RIC:
-1. Locate IE usages matching a vulnerability pattern
-2. Construct execution path via backward caller-chain analysis
-3. Check whether the required validation is missing
-"""
-
 from __future__ import annotations
 
 import json

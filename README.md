@@ -72,10 +72,10 @@ finding ledger). Reference captures of both are committed under `results/`.
 # End-to-end (discovery + vetting + exploitation/confirmation) over all patterns
 python -m agent_pipeline.main --source <flexric-source> --mode full --model claude-opus-4-5-20251101
 
-# Discovery only, all patterns (LLM, no testbed)
+# Discovery only, all patterns
 python -m agent_pipeline.main --source <flexric-source> --mode discovery_only
 
-# Discovery for ONE pattern (LLM, no testbed)
+# Discovery for ONE pattern
 python -m agent_pipeline.main --source <flexric-source> --mode single --pattern PB1
 
 # Evaluation harness across configurations
