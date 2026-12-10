@@ -70,7 +70,7 @@ finding ledger). Reference captures of both are committed under `results/`.
 
 ```bash
 # End-to-end (discovery + vetting + exploitation/confirmation) over all patterns
-python -m agent_pipeline.main --source <flexric-source> --mode full --model claude-haiku-5-5
+python -m agent_pipeline.main --source <flexric-source> --mode full --model claude-opus-4-5-20251101
 
 # Discovery only, all patterns (LLM, no testbed)
 python -m agent_pipeline.main --source <flexric-source> --mode discovery_only
@@ -82,9 +82,9 @@ python -m agent_pipeline.main --source <flexric-source> --mode single --pattern 
 python -m agent_pipeline.main --source <flexric-source> --mode evaluate
 ```
 
-`--model` defaults to `claude-haiku-5-5` (cheapest); pass `claude-sonnet-5-5` for
-higher quality. See `python -m agent_pipeline.main --help` for all flags.
-```
+`--model` defaults to `claude-opus-4-5-20251101` — the model pinned in
+`config/llm_settings.yaml` so runs match the reference; lighter models tend to refuse
+the security-testing prompts. See `python -m agent_pipeline.main --help` for all flags.
 
 `runners/` also holds clean-room helpers `_cr_stash_ea.sh` / `_cr_restore_ea.sh`, which
 physically stash the ground-truth answer key and per-CVE harnesses so the exploitation
