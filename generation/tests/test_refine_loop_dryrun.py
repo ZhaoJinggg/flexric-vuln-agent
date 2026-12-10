@@ -15,7 +15,7 @@ Or the module:  python -m agent_pipeline.generation.refine_loop
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass

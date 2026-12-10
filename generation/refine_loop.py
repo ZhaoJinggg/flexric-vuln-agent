@@ -277,7 +277,7 @@ def _demo() -> RefineResult:
             line_number=204,
             description="unchecked reference reachable via plugin_ric.c:204")
     except Exception:  # pragma: no cover - fallback keeps the demo standalone
-        from dataclasses import dataclass as _dc, field as _f
+        from dataclasses import dataclass as _dc
 
         @_dc
         class Candidate:  # type: ignore[no-redef]

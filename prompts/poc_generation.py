@@ -15,7 +15,6 @@ from ..testbed.poc_skeletons import (
     get_attack_spec,
     get_codec_example,
     get_protocol_path,
-    get_skeleton,
 )
 
 

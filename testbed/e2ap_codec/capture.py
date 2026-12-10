@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import os
 import struct
-import subprocess
 
 from ..runner import (
     POC_BUILD_DIR, _wsl_run, _wsl_write_file, FLEXRIC_BUILD, RIC_BIN, AGENT_BIN)

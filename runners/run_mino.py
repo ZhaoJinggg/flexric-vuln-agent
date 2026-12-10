@@ -306,7 +306,7 @@ def main() -> None:
 
     v = result["verdict"]
     print("=" * 60)
-    print(f"MINO / CVE-2026-37233 confirmation")
+    print("MINO / CVE-2026-37233 confirmation")
     print(f"  control: {result['control_indications']} ind | test: {result['test_indications']} ind "
           f"| window: {result['window_s']}s | RIC alive: {result['ric_alive']}")
     print(f"  victim rate {v['victim_rate_control']} -> {v['victim_rate_attack']} ind/s "

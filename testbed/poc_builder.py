@@ -44,7 +44,6 @@ def _sctp_poc_skeleton(
     """
     # Convert hex to C byte array
     clean_hex = payload_hex.replace(" ", "").replace("\n", "")
-    byte_count = len(clean_hex) // 2
     c_bytes = ", ".join(f"0x{clean_hex[i:i+2]}" for i in range(0, len(clean_hex), 2))
 
     return f"""\

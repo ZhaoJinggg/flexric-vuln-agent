@@ -57,7 +57,7 @@ def run_poc_template(
     print(f"  poc_exit_code: {result.poc_exit_code}")
     print(f"  ric_exit_code: {result.ric_exit_code}")
     if result.ric_stdout:
-        print(f"  ric_log (last 5 lines):")
+        print("  ric_log (last 5 lines):")
         for line in result.ric_stdout.splitlines()[-5:]:
             print(f"    {line}")
 

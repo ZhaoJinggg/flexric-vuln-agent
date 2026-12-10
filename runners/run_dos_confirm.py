@@ -14,22 +14,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
-import subprocess
 import sys
-import time
 
 from agent_pipeline.testbed.runner import (
-    TestbedRunner,
     _wsl_run,
     _wsl_write_file,
     POC_BUILD_DIR,
-    FLEXRIC_SRC,
     ASN_INCLUDE,
     NEAR_RIC_LIB,
-    RIC_BIN,
-    AGENT_BIN,
 )
 
 
@@ -343,7 +336,7 @@ def run_dos_confirmation(num_connections: int = 100) -> dict:
     _wsl_run(f"chmod +x {script_path}", timeout=5)
 
     # Run
-    print(f"[*] Running DoS PoC against testbed...")
+    print("[*] Running DoS PoC against testbed...")
     timeout = 90 + num_connections  # generous
     r = _wsl_run(f"bash {script_path} {poc_bin}", timeout=timeout)
     output = r.stdout + r.stderr

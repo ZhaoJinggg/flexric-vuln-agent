@@ -21,7 +21,7 @@ import re
 import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from .scenario_spec import ScenarioSpec
 

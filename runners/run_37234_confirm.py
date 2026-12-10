@@ -19,7 +19,6 @@ import re
 import sys
 
 from agent_pipeline.testbed.runner import (
-    TestbedRunner,
     _wsl_run,
     _wsl_write_file,
     POC_BUILD_DIR,
@@ -193,7 +192,7 @@ def main():
         print(output_json)
 
     if result.get("confirmed"):
-        print(f"\n[+] CVE-2026-37234 CONFIRMED: residual state after disconnect")
+        print("\n[+] CVE-2026-37234 CONFIRMED: residual state after disconnect")
     else:
         print(f"\n[-] NOT CONFIRMED: {result.get('note', result.get('error', 'unknown'))}")
 

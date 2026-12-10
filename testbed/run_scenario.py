@@ -11,19 +11,15 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
 from agent_pipeline.testbed.stateful_session import (
     AttackScenario,
-    SessionBuilder,
     build_scenario,
 )
 from agent_pipeline.testbed.runner import TestbedRunner, TestbedResult
 from agent_pipeline.confirmation.measurement_oracle import MeasurementOracle
-from agent_pipeline.confirmation.state_trace import StateTrace
-from agent_pipeline.confirmation.noninterference_oracle import NonInterferenceOracle
 
 
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "results"

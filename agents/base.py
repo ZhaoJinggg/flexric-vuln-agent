@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import os
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -317,7 +315,7 @@ class BaseAgent:
             self.usage.record(response)
 
             if response.stop_reason == "refusal":
-                print(f"    [WARNING] Model refused to respond (stop_reason=refusal)")
+                print("    [WARNING] Model refused to respond (stop_reason=refusal)")
                 return "[Model declined to analyze this candidate]"
 
             # Check if the model wants to use tools

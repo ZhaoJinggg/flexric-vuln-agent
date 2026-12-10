@@ -25,7 +25,6 @@ import enum
 import textwrap
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Optional
 
 
 # ---------------------------------------------------------------------------

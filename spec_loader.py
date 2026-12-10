@@ -13,7 +13,6 @@ import logging
 import os
 import re
 from pathlib import Path
-from typing import Optional
 
 try:
     from docx import Document as DocxDocument  # type: ignore[import-untyped]
@@ -110,11 +109,10 @@ def _extract_sections(doc_path: str) -> dict[str, str]:
     doc = DocxDocument(doc_path)
     sections: dict[str, str] = {}
     current_heading: str | None = None
-    current_level: int = 0
     current_body: list[str] = []
 
     def _flush() -> None:
-        nonlocal current_heading, current_body
+        nonlocal current_body
         if current_heading is not None:
             body_text = "\n".join(current_body).strip()
             if body_text:
@@ -161,18 +159,15 @@ def _extract_sections(doc_path: str) -> dict[str, str]:
 
         # Check if this is a heading
         is_heading = False
-        heading_level = 0
         if style_name:
             # Match Heading1, Heading2, ... or heading 1, heading 2, ...
             m = re.match(r"(?i)heading\s*(\d+)", style_name)
             if m:
                 is_heading = True
-                heading_level = int(m.group(1))
 
         if is_heading:
             _flush()
             current_heading = text.strip()
-            current_level = heading_level
         else:
             current_body.append(text)
 

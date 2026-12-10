@@ -21,9 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
-import time
 from pathlib import Path
 
 import yaml
@@ -38,8 +36,6 @@ from .agents.discovery import DiscoveryAgent
 from .agents.vetting import VettingAgent
 from .agents.exploitation_agentic import AgenticExploitationAgent
 from .agents.base import Candidate
-from .confirmation.crash_detector import CrashDetector
-from .confirmation.state_change_detector import StateChangeDetector
 from .evaluation.harness import EvaluationHarness
 
 
@@ -155,7 +151,6 @@ def run_full_pipeline(
     """Run the full three-agent pipeline."""
     patterns = config["patterns"]
     entry_points = flatten_entry_points(config["entry_points"])
-    testbed_cfg = config["llm"].get("testbed", {})
 
     print(f"Source directory: {source_dir}")
     print(f"Patterns: {len(patterns)}")
