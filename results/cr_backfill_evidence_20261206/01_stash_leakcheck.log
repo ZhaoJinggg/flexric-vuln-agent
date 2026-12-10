@@ -1,4 +1,0 @@
-=== LEAK CHECK ===
-CLEAN — ground_truth, per-CVE harnesses, and CVE-revealing results stashed to .cr_stash_ea/
-Kept: discovery_sim_*.json, patterns.yaml, entry_points.yaml, skill scripts
-Clean room ACTIVE for EA phase
