@@ -30,3 +30,6 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# CLI runner scripts + per-CVE confirmation harnesses + clean-room helpers (local-only)
+/runners/

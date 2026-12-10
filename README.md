@@ -6,18 +6,8 @@ E2AP/E2SM attack surface; **deterministic oracles** confirm them on a live testb
 observation* — crash site-matching, differential measurement, and multi-tenant
 non-interference (MINO).
 
-SEC 521 Network Security — course project artifact. This `README` covers setup, the
-command to reproduce the main result, required resources, expected run time, and the
-reused components (SEC 521 §7.5).
-
-> **This repository *is* the `agent_pipeline` package** — its files sit at the repo
-> root. Because the package is invoked as `python -m agent_pipeline...`, clone it into a
-> directory named `agent_pipeline` and run every command below from that directory's
-> **parent**:
->
 > ```bash
 > git clone https://github.com/ZhaoJinggg/flexric-vuln-agent.git agent_pipeline
-> # stay in this parent directory; it now contains ./agent_pipeline
 > ```
 
 ## Required resources
@@ -29,14 +19,14 @@ reused components (SEC 521 §7.5).
 | Python | 3.10+ on the Windows side |
 | API | `ANTHROPIC_API_KEY` for the LLM stages (discovery / vetting / exploitation) |
 
-The **deterministic confirmation runners** (e.g. `run_mino`) need only WSL + a built
-FlexRIC — **no API key and no API cost**. Only the LLM discovery/exploitation stages
-call the API.
+The **deterministic confirmation stage** (the oracles in `confirmation/`) needs only WSL
++ a built FlexRIC — **no API key and no API cost**. Only the LLM discovery/exploitation
+stages call the API.
 
 ## Setup
 
 ```bash
-pip install -r agent_pipeline/requirements.txt          # anthropic, pyyaml, rich, python-docx
+pip install -r agent_pipeline/requirements.txt          # install all required Python packages
 echo "ANTHROPIC_API_KEY=sk-ant-..." > .env              # git-ignored; LLM stages only
 ```
 
@@ -82,30 +72,25 @@ python -m agent_pipeline.main --source <flexric-source> --mode single --pattern 
 python -m agent_pipeline.main --source <flexric-source> --mode evaluate
 ```
 
-`--model` defaults to `claude-opus-4-5-20251101` — the model pinned in
-`config/llm_settings.yaml` so runs match the reference; lighter models tend to refuse
-the security-testing prompts. See `python -m agent_pipeline.main --help` for all flags.
-
-`runners/` also holds clean-room helpers `_cr_stash_ea.sh` / `_cr_restore_ea.sh`, which
-physically stash the ground-truth answer key and per-CVE harnesses so the exploitation
-agent runs blind.
+`--model` defaults to `claude-opus-4-5-20251101` — this model name is hardcoded and may need updating as models are versioned or deprecated; it is pinned in
+`config/llm_settings.yaml` so runs match the reference. Lighter models tend to refuse
+the security-testing prompts. All CLI flags are documented in the help command; see `python -m agent_pipeline.main --help` for a complete list of options.
 
 ## Directory layout
 
-The repository root is the package itself (clone it as `agent_pipeline/`):
+The repository root is the package itself:
 
 ```
 agent_pipeline/        # == this repository root
 ├─ main.py            # CLI entrypoint: discovery / vetting / exploitation, evaluation
 ├─ spec_loader.py     # O-RAN spec ingestion
 ├─ agents/            # LLM agents: discovery, vetting, agentic exploitation, oracle/judge
-├─ generation/        # ScenarioSpec generation + live scenario runner (incl. no-API path)
+├─ generation/        # ScenarioSpec generation + live scenario runner
 ├─ confirmation/      # oracles: crash detector, measurement, non-interference, dispatcher
 ├─ testbed/           # FlexRIC driver, PoC builder, vendored E2AP codec, stateful session
 ├─ evaluation/        # evaluation harness
 ├─ schema/            # data schemas
 ├─ prompts/           # agent prompt templates
 ├─ config/            # patterns.yaml, entry_points.yaml, ground_truth.yaml
-├─ results/           # run outputs and captured evidence (reference captures live here)
-└─ runners/           # CLI runners + per-CVE confirmation harnesses + clean-room scripts
+└─ results/           # run outputs and captured evidence
 ```
