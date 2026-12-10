@@ -19,10 +19,6 @@ non-interference (MINO).
 | Python | 3.10+ on the Windows side |
 | API | `ANTHROPIC_API_KEY` for the LLM stages (discovery / vetting / exploitation) |
 
-The **deterministic confirmation stage** (the oracles in `confirmation/`) needs only WSL
-+ a built FlexRIC — **no API key and no API cost**. Only the LLM discovery/exploitation
-stages call the API.
-
 ## Setup
 
 ```bash
@@ -52,7 +48,7 @@ distinguishing crash log. **Six of the eight CVEs are confirmed fully autonomous
 the pipeline; two require hand-built per-CVE harnesses** (future work) — keep these
 numbers separate; the combined 8/8 recall is not an autonomous-only result.
 
-Reproduce it with the full pipeline (LLM-driven, needs the API key). Stage 3 confirms
+Reproduce it with the full pipeline. Stage 3 confirms
 each feasible candidate on the live testbed, so wall-time scales with the candidate
 count — **several minutes to tens of minutes; measure on your own setup**. Outputs:
 `results/results_full.json` + `results/honest_ledger_full.json` (CVE recall + distinct-
